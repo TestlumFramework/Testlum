@@ -408,7 +408,7 @@
             <x:extension base="tns:abstractUiCommand">
                 <x:choice>
                     <x:element name="fromLocator" type="tns:nonEmptyString"/>
-                    <x:element name="fileName" type="tns:nonEmptyString"/>
+                    <x:element name="fileName" type="tns:fileNamePattern"/>
                 </x:choice>
                 <x:attribute name="toLocator" type="tns:nonEmptyString" use="required"/>
                 <x:attribute name="toLocatorStrategy" type="tns:locatorStrategy" default="locatorId"/>

@@ -91,9 +91,9 @@
 
     <x:simpleType name="expectedPattern">
         <x:restriction base="x:string">
-            <x:pattern value="expected_\d+.json"/>
-            <x:pattern value="expected_\{\{.+\}\}.json"/>
-            <x:pattern value="\{\{.+\}\}.json"/>
+            <x:pattern value="expected_\d+\.json"/>
+            <x:pattern value="expected_\{{2}\s*[a-zA-Z0-9_.\-]+\s*\}{2}\.json"/>
+            <x:pattern value="\{{2}\s*[a-zA-Z0-9_.\-]+\s*\}{2}\.json"/>
         </x:restriction>
     </x:simpleType>
 
@@ -139,7 +139,7 @@
     <x:complexType name="partFile">
         <x:attribute name="name" type="tns:nonEmptyString" use="required"/>
         <x:attribute name="contentType" type="tns:nonEmptyString"/>
-        <x:attribute name="fileName" type="tns:nonEmptyString" use="required"/>
+        <x:attribute name="fileName" type="tns:fileNamePattern" use="required"/>
     </x:complexType>
 
     <x:complexType name="file">
@@ -148,7 +148,9 @@
 
     <x:simpleType name="httpRequestFileExtension">
         <x:restriction base="x:string">
-            <x:pattern value=".+(\.(json|graphql|gql))"/>
+            <x:pattern value="[a-zA-Z0-9_.\-]*[a-zA-Z0-9_\-][a-zA-Z0-9_.\-]*\.(json|graphql|gql)"/>
+            <x:pattern value="([a-zA-Z0-9_.\-]*\{{2}\s*[a-zA-Z0-9_.\-]+\s*\}{2}[a-zA-Z0-9_.\-]*)+\.(json|graphql|gql)"/>
+            <x:pattern value="\{{2}\s*[a-zA-Z0-9_.\-]+\s*\}{2}"/>
         </x:restriction>
     </x:simpleType>
 

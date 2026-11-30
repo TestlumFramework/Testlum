@@ -34,7 +34,7 @@
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
                 <x:choice>
-                    <x:element name="upload" type="tns:nonEmptyString"/>
+                    <x:element name="upload" type="tns:fileNamePattern"/>
                     <x:element name="download" type="tns:s3FileDownload"/>
                     <x:element name="remove" type="tns:s3FileRemove"/>
                 </x:choice>
@@ -47,7 +47,7 @@
     <x:complexType name="s3FileDownload">
         <x:choice>
             <x:element name="value" type="tns:nonEmptyString"/>
-            <x:element name="file" type="tns:nonEmptyString"/>
+            <x:element name="file" type="tns:fileNamePattern"/>
         </x:choice>
         <x:attribute name="mode" type="tns:mode" default="strict"/>
     </x:complexType>

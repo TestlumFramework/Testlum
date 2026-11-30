@@ -308,4 +308,158 @@ class ScenarioSchemaValidationTest {
                 + "    </var>");
         assertThrows(RuntimeException.class, () -> parser.process(file));
     }
+
+    @Test
+    void acceptsValidFileNamesAcrossCommands(@TempDir final Path tempDir) throws IOException {
+        File file = createScenarioFile(tempDir,
+                "    <var comment=\"" + COMMENT + "\" name=\"fileVar\">\n"
+                + "        <file fileName=\"data-1_v2.0.json\"/>\n"
+                + "    </var>\n"
+                + "    <var comment=\"" + COMMENT + "\" name=\"pathVar\">\n"
+                + "        <path value=\"$.id\" fromFile=\"response-1_0.json\"/>\n"
+                + "    </var>\n"
+                + "    <var comment=\"" + COMMENT + "\" name=\"dynVar\">\n"
+                + "        <file fileName=\"{{dynamic_file.name}}\"/>\n"
+                + "    </var>\n"
+                + "    <web comment=\"" + COMMENT + "\">\n"
+                + "        <image comment=\"" + COMMENT + "\" file=\"screen-shot_1.2.png\">\n"
+                + "            <fullScreen/>\n"
+                + "        </image>\n"
+                + "        <image comment=\"" + COMMENT + "\" file=\"img_{{step_1}}.PNG\">\n"
+                + "            <fullScreen/>\n"
+                + "        </image>\n"
+                + "        <javascript comment=\"" + COMMENT + "\" file=\"helper-v1.0.js\"/>\n"
+                + "    </web>\n"
+                + "    <repeat comment=\"" + COMMENT + "\" variations=\"var-data_1.2.csv\">\n"
+                + "        <wait comment=\"" + COMMENT + "\" time=\"1\"/>\n"
+                + "    </repeat>\n"
+                + "    <migrate comment=\"" + COMMENT + "\" name=\"POSTGRES\">\n"
+                + "        <dataset>seed-data_v1.0.sql</dataset>\n"
+                + "    </migrate>\n"
+                + "    <http comment=\"" + COMMENT + "\" alias=\"DEFAULT\">\n"
+                + "        <post endpoint=\"/upload\">\n"
+                + "            <response code=\"200\"/>\n"
+                + "            <body>\n"
+                + "                <multipart>\n"
+                + "                    <file name=\"doc\" fileName=\"attach-1_0.pdf\"/>\n"
+                + "                </multipart>\n"
+                + "            </body>\n"
+                + "        </post>\n"
+                + "    </http>");
+        Scenario scenario = parser.process(file);
+        assertNotNull(scenario);
+    }
+
+    @Test
+    void acceptsSettingsVariationsWithDotsAndHyphens(@TempDir final Path tempDir) throws IOException {
+        String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                + "<scenario xmlns=\"http://www.testlum.com/testing/model/scenario\">\n"
+                + "    <overview>\n"
+                + "        <name>Test Scenario</name>\n"
+                + "        <description>Test scenario description min 10 chars</description>\n"
+                + "    </overview>\n"
+                + "    <settings>\n"
+                + "        <variations>test-data_v1.2.csv</variations>\n"
+                + "    </settings>\n"
+                + "    <wait comment=\"" + COMMENT + "\" time=\"1\"/>\n"
+                + "</scenario>";
+        Path file = tempDir.resolve("scenario.xml");
+        Files.writeString(file, xml);
+        Scenario scenario = parser.process(file.toFile());
+        assertNotNull(scenario);
+    }
+
+    @Test
+    void rejectsImageFileWithSpacesOrSpecialCharacters(@TempDir final Path tempDir) throws IOException {
+        File withSpace = createScenarioFile(tempDir,
+                "    <web comment=\"" + COMMENT + "\">\n"
+                + "        <image comment=\"" + COMMENT + "\" file=\"my image.png\">\n"
+                + "            <fullScreen/>\n"
+                + "        </image>\n"
+                + "    </web>");
+        assertThrows(RuntimeException.class, () -> parser.process(withSpace));
+
+        File withSpecial = createScenarioFile(tempDir,
+                "    <web comment=\"" + COMMENT + "\">\n"
+                + "        <image comment=\"" + COMMENT + "\" file=\"img$1.png\">\n"
+                + "            <fullScreen/>\n"
+                + "        </image>\n"
+                + "    </web>");
+        assertThrows(RuntimeException.class, () -> parser.process(withSpecial));
+    }
+
+    @Test
+    void rejectsFromFileAndFromPathWithSpecialCharacters(@TempDir final Path tempDir) throws IOException {
+        File fromFile = createScenarioFile(tempDir,
+                "    <var comment=\"" + COMMENT + "\" name=\"v1\">\n"
+                + "        <file fileName=\"bad file#1.txt\"/>\n"
+                + "    </var>");
+        assertThrows(RuntimeException.class, () -> parser.process(fromFile));
+
+        File fromPath = createScenarioFile(tempDir,
+                "    <var comment=\"" + COMMENT + "\" name=\"v2\">\n"
+                + "        <path value=\"/a\" fromFile=\"bad$file.xml\"/>\n"
+                + "    </var>");
+        assertThrows(RuntimeException.class, () -> parser.process(fromPath));
+    }
+
+    @Test
+    void rejectsMultipartDatasetAndJavascriptWithInvalidFileNames(@TempDir final Path tempDir) throws IOException {
+        File multipart = createScenarioFile(tempDir,
+                "    <http comment=\"" + COMMENT + "\" alias=\"DEFAULT\">\n"
+                + "        <post endpoint=\"/upload\">\n"
+                + "            <response code=\"200\"/>\n"
+                + "            <body>\n"
+                + "                <multipart>\n"
+                + "                    <file name=\"doc\" fileName=\"bad file.pdf\"/>\n"
+                + "                </multipart>\n"
+                + "            </body>\n"
+                + "        </post>\n"
+                + "    </http>");
+        assertThrows(RuntimeException.class, () -> parser.process(multipart));
+
+        File migrate = createScenarioFile(tempDir,
+                "    <migrate comment=\"" + COMMENT + "\" name=\"POSTGRES\">\n"
+                + "        <dataset>seed$data.sql</dataset>\n"
+                + "    </migrate>");
+        assertThrows(RuntimeException.class, () -> parser.process(migrate));
+
+        File js = createScenarioFile(tempDir,
+                "    <web comment=\"" + COMMENT + "\">\n"
+                + "        <javascript comment=\"" + COMMENT + "\" file=\"my script.js\"/>\n"
+                + "    </web>");
+        assertThrows(RuntimeException.class, () -> parser.process(js));
+    }
+
+    @Test
+    void rejectsDotOnlyFileNamesAndInvalidCsvNames(@TempDir final Path tempDir) throws IOException {
+        File dotOnly = createScenarioFile(tempDir,
+                "    <var comment=\"" + COMMENT + "\" name=\"v1\">\n"
+                + "        <file fileName=\"..\"/>\n"
+                + "    </var>");
+        assertThrows(RuntimeException.class, () -> parser.process(dotOnly));
+
+        File badCsv = createScenarioFile(tempDir,
+                "    <repeat comment=\"" + COMMENT + "\" variations=\"bad file.csv\">\n"
+                + "        <wait comment=\"" + COMMENT + "\" time=\"1\"/>\n"
+                + "    </repeat>");
+        assertThrows(RuntimeException.class, () -> parser.process(badCsv));
+    }
+
+    @Test
+    void acceptsShellFileWithArgumentsAndRejectsInvalidScriptName(@TempDir final Path tempDir) throws IOException {
+        File validShell = createScenarioFile(tempDir,
+                "    <shell comment=\"" + COMMENT + "\">\n"
+                + "        <shellFile>self-test.sh success</shellFile>\n"
+                + "        <shellFile>{{script_file}} {{arg_1}} {{arg_2}}</shellFile>\n"
+                + "    </shell>");
+        Scenario scenario = parser.process(validShell);
+        assertNotNull(scenario);
+
+        File invalidShell = createScenarioFile(tempDir,
+                "    <shell comment=\"" + COMMENT + "\">\n"
+                + "        <shellFile>bad$script.sh success</shellFile>\n"
+                + "    </shell>");
+        assertThrows(RuntimeException.class, () -> parser.process(invalidShell));
+    }
 }

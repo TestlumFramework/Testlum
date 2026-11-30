@@ -57,12 +57,12 @@
     </x:group>
 
     <x:complexType name="fromFile">
-        <x:attribute name="fileName" type="tns:nonEmptyString" use="required"/>
+        <x:attribute name="fileName" type="tns:fileNamePattern" use="required"/>
     </x:complexType>
 
     <x:complexType name="fromPath">
       <x:attribute name="value" type="tns:xjpathPattern" use="required"/>
-      <x:attribute name="fromFile" type="tns:nonEmptyString"/>
+      <x:attribute name="fromFile" type="tns:fileNamePattern"/>
       <x:attribute name="fromVar" type="tns:variableNamePattern"/>
     </x:complexType>
 

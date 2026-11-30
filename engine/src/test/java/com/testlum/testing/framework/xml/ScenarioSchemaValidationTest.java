@@ -445,4 +445,21 @@ class ScenarioSchemaValidationTest {
                 + "    </repeat>");
         assertThrows(RuntimeException.class, () -> parser.process(badCsv));
     }
+
+    @Test
+    void acceptsShellFileWithArgumentsAndRejectsInvalidScriptName(@TempDir final Path tempDir) throws IOException {
+        File validShell = createScenarioFile(tempDir,
+                "    <shell comment=\"" + COMMENT + "\">\n"
+                + "        <shellFile>self-test.sh success</shellFile>\n"
+                + "        <shellFile>{{script_file}} {{arg_1}} {{arg_2}}</shellFile>\n"
+                + "    </shell>");
+        Scenario scenario = parser.process(validShell);
+        assertNotNull(scenario);
+
+        File invalidShell = createScenarioFile(tempDir,
+                "    <shell comment=\"" + COMMENT + "\">\n"
+                + "        <shellFile>bad$script.sh success</shellFile>\n"
+                + "    </shell>");
+        assertThrows(RuntimeException.class, () -> parser.process(invalidShell));
+    }
 }

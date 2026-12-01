@@ -27,6 +27,12 @@ public final class WebhookMatchers {
         if (StringUtils.isBlank(matchValue)) {
             throw noMatchValueException(alias, endpoint, type);
         }
+        return strategyFor(type, endpoint, matchValue);
+    }
+
+    private static WebhookMatchStrategy strategyFor(final WebhookMatcherType type,
+                                                    final WebhookEndpoint endpoint,
+                                                    final String matchValue) {
         String key = endpoint.getMatcherKey();
         return switch (type) {
             case HEADER -> new HeaderMatchStrategy(key, matchValue, false);

@@ -23,7 +23,7 @@ public class WebhookUrlUtil {
 
     /**
      * Leading slash, no trailing slash (except the root path).
-     * */
+     */
     public static String normalizePath(final String path) {
         if (path == null || path.isEmpty()) {
             return "/";

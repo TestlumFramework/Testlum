@@ -39,18 +39,22 @@ public class WebhookBuffer {
         bucket.lock.lock();
         try {
             dropExpired(bucket);
-            while (bucket.webhooks.size() >= maxPerEndpoint) {
-                BufferedWebhook dropped = bucket.webhooks.removeFirst();
-                dropped.reply(endpoint.getResponseStatusCode());
-                log.warn("Webhook buffer for {} is full ({}), dropping the oldest unclaimed webhook: {}",
-                        endpoint, maxPerEndpoint, dropped.getRequest());
-            }
+            dropOldestWhileFull(bucket, endpoint);
             bucket.webhooks.addLast(webhook);
             bucket.arrived.signalAll();
         } finally {
             bucket.lock.unlock();
         }
         return webhook;
+    }
+
+    private void dropOldestWhileFull(final Bucket bucket, final WebhookEndpoint endpoint) {
+        while (bucket.webhooks.size() >= maxPerEndpoint) {
+            BufferedWebhook dropped = bucket.webhooks.removeFirst();
+            dropped.reply(endpoint.getResponseStatusCode());
+            log.warn("Webhook buffer for {} is full ({}), dropping the oldest unclaimed webhook: {}",
+                    endpoint, maxPerEndpoint, dropped.getRequest());
+        }
     }
 
     /**
@@ -63,23 +67,29 @@ public class WebhookBuffer {
         long deadline = System.nanoTime() + Math.max(0L, timeout.toNanos());
         bucket.lock.lock();
         try {
-            while (true) {
-                dropExpired(bucket);
-                Optional<BufferedWebhook> claimed = takeFirstMatching(bucket, matcher);
-                if (claimed.isPresent()) {
-                    return claimed;
-                }
-                long remaining = deadline - System.nanoTime();
-                if (remaining <= 0L) {
-                    return Optional.empty();
-                }
-                bucket.arrived.awaitNanos(remaining);
-            }
+            return awaitFirstMatching(bucket, matcher, deadline);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return Optional.empty();
         } finally {
             bucket.lock.unlock();
+        }
+    }
+
+    private Optional<BufferedWebhook> awaitFirstMatching(final Bucket bucket,
+                                                         final WebhookMatchStrategy matcher,
+                                                         final long deadline) throws InterruptedException {
+        while (true) {
+            dropExpired(bucket);
+            Optional<BufferedWebhook> claimed = takeFirstMatching(bucket, matcher);
+            if (claimed.isPresent()) {
+                return claimed;
+            }
+            long remaining = deadline - System.nanoTime();
+            if (remaining <= 0L) {
+                return Optional.empty();
+            }
+            bucket.arrived.awaitNanos(remaining);
         }
     }
 

@@ -14,7 +14,7 @@ import java.util.Map;
 
 public class InboundDtoMapper {
 
-    public InboundRequest toRequest(HttpExchange exchange) throws IOException {
+    public InboundRequest toRequest(final HttpExchange exchange) throws IOException {
         String method = exchange.getRequestMethod();
         String path = exchange.getRequestURI().getPath();
         String rawQuery = exchange.getRequestURI().getRawQuery();
@@ -31,7 +31,7 @@ public class InboundDtoMapper {
 
     }
 
-    private Map<String, List<String>> fetchRequestHeaders(HttpExchange exchange) {
+    private Map<String, List<String>> fetchRequestHeaders(final HttpExchange exchange) {
         Map<String, List<String>> headers = new HashMap<>();
         for (Map.Entry<String, List<String>> header : exchange.getRequestHeaders().entrySet()) {
             headers.put(header.getKey(), header.getValue());
@@ -39,7 +39,7 @@ public class InboundDtoMapper {
         return headers;
     }
 
-    private Map<String, List<String>> parseQuery(String rawQuery) {
+    private Map<String, List<String>> parseQuery(final String rawQuery) {
         Map<String, List<String>> queryParams = new HashMap<>();
         if (rawQuery == null || rawQuery.isEmpty()) {
             return queryParams;

@@ -69,7 +69,8 @@ public abstract class AbstractInterpreter<T extends AbstractCommand> {
         this.stringPrettifier = dependencies.getContext().getBean(StringPrettifier.class);
         this.stopScenarioOnFailure = dependencies.getContext().
                 getBean(GlobalTestConfiguration.class).isStopScenarioOnFailure();
-        this.contentResolver = new ContentResolver(fileSearcher, dependencies.getScenarioContext(), dependencies.getFile());
+        this.contentResolver = new ContentResolver(fileSearcher, dependencies.getScenarioContext(),
+                dependencies.getFile());
     }
 
     public final void apply(final T o, final CommandResult result) {

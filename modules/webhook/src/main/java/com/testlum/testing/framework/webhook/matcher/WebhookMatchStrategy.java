@@ -9,7 +9,8 @@ public interface WebhookMatchStrategy {
 
     boolean matches(InboundRequest request);
 
-    default boolean isValuePresent(String name, String expected, boolean contains, Map<String, List<String>> valuesMap) {
+    default boolean isValuePresent(final String name, final String expected, final boolean contains,
+                                   final Map<String, List<String>> valuesMap) {
         List<String> values = valuesMap.get(name);
         if (values == null || values.isEmpty()) {
             return false;

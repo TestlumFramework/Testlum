@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -91,8 +92,9 @@ class WebhookServerFlowTest {
         claim("42", Duration.ofSeconds(5)).reply(201);
         claim("7", Duration.ofSeconds(5)).reply(202);
 
-        assertEquals(201, mine.get(5, TimeUnit.SECONDS).statusCode());
-        assertEquals(202, other.get(5, TimeUnit.SECONDS).statusCode());
+        assertAll(
+                () -> assertEquals(201, mine.get(5, TimeUnit.SECONDS).statusCode()),
+                () -> assertEquals(202, other.get(5, TimeUnit.SECONDS).statusCode()));
     }
 
     @Test

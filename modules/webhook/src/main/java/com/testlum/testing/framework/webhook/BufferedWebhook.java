@@ -29,7 +29,7 @@ public final class BufferedWebhook {
     }
 
     /**
-     * Server side: waits up to the hold timeout for a step to choose the status.
+     * Waits up to the hold timeout for a step to choose the status.
      * <p>
      * @return the status to send to the webhook sender
      */

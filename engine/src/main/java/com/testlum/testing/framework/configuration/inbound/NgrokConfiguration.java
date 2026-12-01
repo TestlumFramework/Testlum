@@ -13,32 +13,18 @@ import org.springframework.context.annotation.Configuration;
 public class NgrokConfiguration {
 
     @Bean
-    public NgrokConfigProvider ngrokConfigProvider(GlobalTestConfiguration globalTestConfiguration) {
+    public NgrokConfigProvider ngrokConfigProvider(final GlobalTestConfiguration globalTestConfiguration) {
         HttpServer httpServer = globalTestConfiguration.getHttpServer();
         if (httpServer == null || httpServer.getNgrok() == null || !httpServer.isEnabled()) {
             return disabledNgrokConfigProvider();
         }
         Ngrok ngrokConfig = httpServer.getNgrok();
-        return new NgrokConfigProvider() {
-            @Override
-            public boolean isEnabled() {
-                return ngrokConfig.isEnabled();
-            }
-
-            @Override
-            public String authToken() {
-                return ngrokConfig.getAuthToken();
-            }
-
-            @Override
-            public String reservedDomain() {
-                return ngrokConfig.getReservedDomain();
-            }
-        };
+        return new NgrokConfigProviderImpl(ngrokConfig);
     }
 
     @Bean(destroyMethod = "stop")
-    public NgrokTunnel ngrokTunnel(NgrokConfigProvider config, InboundServer localServer) {
+    public NgrokTunnel ngrokTunnel(final NgrokConfigProvider config,
+                                   final InboundServer localServer) {
         if (!config.isEnabled()) {
             return null;
         }
@@ -46,22 +32,48 @@ public class NgrokConfiguration {
     }
 
     private NgrokConfigProvider disabledNgrokConfigProvider() {
-        return new NgrokConfigProvider() {
-            @Override
-            public boolean isEnabled() {
-                return false;
-            }
+        return new DisabledNgrokConfigProvider();
+    }
 
-            @Override
-            public String authToken() {
-                return "";
-            }
+    private class NgrokConfigProviderImpl implements NgrokConfigProvider {
+       private final Ngrok ngrokConfig;
 
-            @Override
-            public String reservedDomain() {
-                return "";
-            }
-        };
+
+        private NgrokConfigProviderImpl(final Ngrok ngrokConfig) {
+            this.ngrokConfig = ngrokConfig;
+        }
+
+        @Override
+        public boolean isEnabled() {
+            return ngrokConfig.isEnabled();
+        }
+
+        @Override
+        public String authToken() {
+            return ngrokConfig.getAuthToken();
+        }
+
+        @Override
+        public String reservedDomain() {
+            return ngrokConfig.getReservedDomain();
+        }
+    }
+
+    private class DisabledNgrokConfigProvider implements NgrokConfigProvider {
+        @Override
+        public boolean isEnabled() {
+            return false;
+        }
+
+        @Override
+        public String authToken() {
+            return "";
+        }
+
+        @Override
+        public String reservedDomain() {
+            return "";
+        }
     }
 
 }

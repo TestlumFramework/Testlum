@@ -11,9 +11,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Webhook integrations of all enabled environments.
- * <p>
- * All environments share one inbound server, so the same url path in several environments
- * is one route.
  */
 public class WebhookIntegrationRegistry {
 
@@ -34,9 +31,10 @@ public class WebhookIntegrationRegistry {
     private DefaultFrameworkException duplicateIntegrationException(final String env, final String alias,
                                                                     final WebhookEndpoint endpoint) {
         return new DefaultFrameworkException(
-                String.format("Webhook integration '%s' (env '%s') uses path %s, which is already configured " +
-                        "differently by another webhook integration. Webhook integrations sharing a path must " +
-                        "have the same path, responseStatusCode, holdTimeout and matcher", alias, env, endpoint.getPath()));
+                String.format("Webhook integration '%s' (env '%s') uses path %s, which is already configured "
+                        + "differently by another webhook integration. Webhook integrations sharing a path must "
+                        + "have the same path, responseStatusCode, holdTimeout and matcher",
+                        alias, env, endpoint.getPath()));
     }
 
     public Optional<WebhookEndpoint> find(final String alias, final String env) {

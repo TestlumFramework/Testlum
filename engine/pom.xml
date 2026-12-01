@@ -464,12 +464,6 @@
             <artifactId>testlum-auth</artifactId>
         </dependency>
 
-        <dependency>
-            <groupId>com.testlum</groupId>
-            <artifactId>testlum-http-inbound</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-
         <!--    TESTLUM UI PLUGINS    -->
 
         <dependency>

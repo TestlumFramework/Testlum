@@ -18,7 +18,7 @@ public class HeaderMatchStrategy implements WebhookMatchStrategy {
     }
 
     @Override
-    public boolean matches(InboundRequest request) {
+    public boolean matches(final InboundRequest request) {
         Map<String, List<String>> valuesMap = request.getHeaders();
         return isValuePresent(name, expected, contains, valuesMap);
     }

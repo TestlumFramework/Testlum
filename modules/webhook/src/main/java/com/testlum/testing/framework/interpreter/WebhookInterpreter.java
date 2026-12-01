@@ -30,7 +30,7 @@ import java.util.TreeMap;
 
 /**
  * Waits for a webhook on the endpoint of a webhook integration, replies to its sender
- * with status> and validates the received body and headers.
+ * with status and validates the received body and headers.
  */
 @Slf4j
 @InterpreterForClass(Webhook.class)
@@ -62,18 +62,21 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
         String alias = webhook.getAlias();
         WebhookEndpoint endpoint = findEndpoint(alias);
         checkInboundServerIsRunning();
-        Duration timeout = Duration.ofSeconds(webhook.getTimeout());
         int replyStatus = Objects.nonNull(webhook.getStatus())
                 ? webhook.getStatus() : endpoint.getResponseStatusCode();
         logWebhookInfo(alias, endpoint, webhook);
         addWebhookMetaData(alias, endpoint, webhook, replyStatus, result);
 
-        BufferedWebhook received = buffer
-                .claim(endpoint, WebhookMatchers.forStep(alias, endpoint, webhook.getMatchValue()), timeout)
-                .orElseThrow(() -> noWebhookReceived(alias, endpoint, webhook));
+        BufferedWebhook received = awaitWebhook(alias, endpoint, webhook);
         int sentStatus = received.reply(replyStatus);
         checkReplyStatusWasSent(alias, webhook, received, sentStatus);
         validate(webhook, received.getRequest(), result);
+    }
+
+    private BufferedWebhook awaitWebhook(final String alias, final WebhookEndpoint endpoint, final Webhook webhook) {
+        Duration timeout = Duration.ofSeconds(webhook.getTimeout());
+        return buffer.claim(endpoint, WebhookMatchers.forStep(alias, endpoint, webhook.getMatchValue()), timeout)
+                .orElseThrow(() -> noWebhookReceived(alias, endpoint, webhook));
     }
 
     private WebhookEndpoint findEndpoint(final String alias) {
@@ -131,8 +134,7 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
 
     /**
      * The sender gets the step's status only if the webhook was still held when the step claimed it.
-     * Otherwise, it already got the integration's responseStatusCode, and the scenario no longer
-     * tests what it intends to.
+     * Otherwise, it already got the integration's responseStatusCode
      */
     private void checkReplyStatusWasSent(final String alias,
                                          final Webhook webhook,

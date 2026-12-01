@@ -6,11 +6,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Transport-agnostic representation of an inbound HTTP response.
- * <p>
- * The response is immutable, ensuring that the contained data cannot be modified once
- * the instance is created. Headers are stored as a case-insensitive unmodifiable map
- * to ensure proper adherence to HTTP header standards.
+ * Representation of an inbound HTTP response.
  */
 public class InboundResponse {
 

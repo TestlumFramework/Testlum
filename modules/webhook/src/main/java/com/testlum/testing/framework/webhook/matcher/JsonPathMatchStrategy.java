@@ -19,7 +19,7 @@ public class JsonPathMatchStrategy implements WebhookMatchStrategy {
     }
 
     @Override
-    public boolean matches(InboundRequest request) {
+    public boolean matches(final InboundRequest request) {
         try {
             DocumentContext contextBody = JsonPath.parse(new ByteArrayInputStream(request.getBody()));
             Object actual = contextBody.read(toJsonPath(jsonPath));

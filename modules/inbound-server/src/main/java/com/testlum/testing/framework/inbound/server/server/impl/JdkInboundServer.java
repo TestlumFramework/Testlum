@@ -28,6 +28,9 @@ import java.util.concurrent.atomic.AtomicLong;
 @Slf4j
 public class JdkInboundServer implements InboundServer {
 
+    private static final int DEFAULT_MAX_THREADS = 10;
+    private static final long IDLE_THREAD_KEEP_ALIVE_SECONDS = 60L;
+
     private final boolean enabled;
     private final String host;
     private final int requestedPort;
@@ -37,63 +40,55 @@ public class JdkInboundServer implements InboundServer {
     private volatile HttpServer server; // server != null ? server is running : server is not running
     private volatile ThreadPoolExecutor executor;
     private volatile int boundPort = -1;
-
-    // Inject it
     private final InboundDtoMapper inboundDtoMapper = new InboundDtoMapper();
 
-    public JdkInboundServer(boolean enabled, String host, int requestedPort, int maxThreads,
-                            InboundRequestHandler handler) {
+    public JdkInboundServer(final boolean enabled, final String host, final int requestedPort,
+                            final int maxThreads, final InboundRequestHandler handler) {
         this.enabled = enabled;
         this.host = host == null ? "0.0.0.0" : host;
         this.requestedPort = requestedPort;
-        this.maxThreads = maxThreads <= 0 ? 10 : maxThreads;
+        this.maxThreads = maxThreads <= 0 ? DEFAULT_MAX_THREADS : maxThreads;
         this.handler = handler;
     }
 
     @Override
     public synchronized void start() {
         if (!enabled) {
-            throw new DefaultFrameworkException("Inbound server is disabled. " +
-                    "Please, enable it in the global config file.");
+            throw new DefaultFrameworkException("Inbound server is disabled. "
+                    + "Please, enable it in the global config file.");
         }
         if (server != null) {
-            // Log it
             return;
         }
+        HttpServer httpServer = startHttpServer();
+        this.server = httpServer;
+        this.boundPort = httpServer.getAddress().getPort();
+        logServerStarted();
+    }
+
+    private HttpServer startHttpServer() {
         try {
             HttpServer httpServer = HttpServer.create(new InetSocketAddress(host, requestedPort), 0);
-            // HTTP server does not make request-routing. It catches any requests.
             httpServer.createContext("/", this::dispatch);
             httpServer.setExecutor(buildExecutor());
             httpServer.start();
-
-            this.server = httpServer;
-            this.boundPort = httpServer.getAddress().getPort();
-            String displayHost = "0.0.0.0".equals(host) ? "localhost" : host;
-            log.info("============================================================");
-            log.info(" Testlum inbound HTTP server STARTED");
-            log.info("   listening on http://" + displayHost + ":" + boundPort);
-            log.info("   (any path; routing by correlation matchers)");
-            log.info("============================================================");
+            return httpServer;
         } catch (IOException e) {
             throw new DefaultFrameworkException("Failed to start inbound server on " + host + ":" + requestedPort, e);
         }
     }
 
-    private void dispatch(HttpExchange httpExchange) {
-        InboundResponse response;
-        try {
-            InboundRequest request = inboundDtoMapper.toRequest(httpExchange);
-            response = handler.handle(request);
-            // To provide a correct response - the handler's deal. But we have to double-check it.
-            if (response == null) {
-                response = InboundResponseFactory.internalError("handler returned null");
-            }
-        } catch (Exception e) {
-            log.error("Inbound request handler failed for {} {}",
-                    httpExchange.getRequestMethod(), httpExchange.getRequestURI(), e);
-            response = InboundResponseFactory.internalError("handler throws error: " + e.getMessage());
-        }
+    private void logServerStarted() {
+        String displayHost = "0.0.0.0".equals(host) ? "localhost" : host;
+        log.info("============================================================");
+        log.info(" Testlum inbound HTTP server STARTED");
+        log.info("   listening on http://" + displayHost + ":" + boundPort);
+        log.info("   (routed by URL path to webhook integrations; unknown paths get 404)");
+        log.info("============================================================");
+    }
+
+    private void dispatch(final HttpExchange httpExchange) {
+        InboundResponse response = handleSafely(httpExchange);
         try {
             writeResponse(httpExchange, response);
         } catch (IOException e) {
@@ -104,30 +99,37 @@ public class JdkInboundServer implements InboundServer {
         }
     }
 
-    /**
-     * Custom cache-style executor. Core = 0. Threads get created on demand
-     * and live @{code keepAlive} time. Synchronous queue so that every request
-     * searches for a free/new thread.
-     */
+    private InboundResponse handleSafely(final HttpExchange httpExchange) {
+        try {
+            InboundRequest request = inboundDtoMapper.toRequest(httpExchange);
+            InboundResponse response = handler.handle(request);
+            return response == null ? InboundResponseFactory.internalError("handler returned null") : response;
+        } catch (Exception e) {
+            log.error("Inbound request handler failed for {} {}",
+                    httpExchange.getRequestMethod(), httpExchange.getRequestURI(), e);
+            return InboundResponseFactory.internalError("handler throws error: " + e.getMessage());
+        }
+    }
+
     private ThreadPoolExecutor buildExecutor() {
         ThreadFactory threadFactory = new ThreadFactory() {
 
             private final AtomicLong threadNumber = new AtomicLong();
 
             @Override
-            public Thread newThread(Runnable r) {
+            public Thread newThread(final Runnable r) {
                 Thread newThread = new Thread(r, "testlum-inbound-server-thread-" + threadNumber.incrementAndGet());
-                newThread.setDaemon(true); // not to keep JVM alive because of this thread
+                newThread.setDaemon(true);
                 return newThread;
             }
         };
-        ThreadPoolExecutor threadPoolExecutor = new ThreadPoolExecutor(
-                0, maxThreads, 60L, TimeUnit.SECONDS, new SynchronousQueue<>(), threadFactory);
+        ThreadPoolExecutor threadPoolExecutor = new ThreadPoolExecutor(0, maxThreads,
+                IDLE_THREAD_KEEP_ALIVE_SECONDS, TimeUnit.SECONDS, new SynchronousQueue<>(), threadFactory);
         this.executor = threadPoolExecutor;
         return threadPoolExecutor;
     }
 
-    private void writeResponse(HttpExchange httpExchange, InboundResponse response) throws IOException {
+    private void writeResponse(final HttpExchange httpExchange, final InboundResponse response) throws IOException {
         Headers responseHeaders = httpExchange.getResponseHeaders();
         responseHeaders.putAll(response.getHeaders());
 
@@ -145,7 +147,7 @@ public class JdkInboundServer implements InboundServer {
 
 
     @Override
-    public void stop(Duration grace) {
+    public void stop(final Duration grace) {
         if (server == null) {
             return;
         }
@@ -153,21 +155,25 @@ public class JdkInboundServer implements InboundServer {
         try {
             server.stop(graceSeconds);
         } finally {
-            if (executor != null) {
-                executor.shutdown();
-                try {
-                    if (!executor.awaitTermination(graceSeconds + 1L, TimeUnit.SECONDS)) {
-                        executor.shutdownNow();
-                    }
-                } catch (InterruptedException e) {
-                    executor.shutdownNow();
-                    Thread.currentThread().interrupt();
-                }
-            }
+            shutdownExecutor(graceSeconds);
         }
         server = null;
         executor = null;
-        // Log that server has stopped
+    }
+
+    private void shutdownExecutor(final int graceSeconds) {
+        if (executor == null) {
+            return;
+        }
+        executor.shutdown();
+        try {
+            if (!executor.awaitTermination(graceSeconds + 1L, TimeUnit.SECONDS)) {
+                executor.shutdownNow();
+            }
+        } catch (InterruptedException e) {
+            executor.shutdownNow();
+            Thread.currentThread().interrupt();
+        }
     }
 
     @Override

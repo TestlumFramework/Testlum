@@ -9,7 +9,7 @@ public class AlwaysMatchStrategy implements WebhookMatchStrategy {
 
 
     @Override
-    public boolean matches(InboundRequest request) {
+    public boolean matches(final InboundRequest request) {
         return true;
     }
 }

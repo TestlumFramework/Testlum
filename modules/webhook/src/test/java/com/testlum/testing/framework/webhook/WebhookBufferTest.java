@@ -81,8 +81,8 @@ class WebhookBufferTest {
         small.add(webhookFor("2"), endpoint);
         small.add(webhookFor("3"), endpoint);
 
-        assertEquals(2, small.size(endpoint));
         assertTrue(oldest.isReplied());
+        assertEquals(2, small.size(endpoint));
         assertEquals(200, oldest.reply(500), "the sender already got the default status");
     }
 

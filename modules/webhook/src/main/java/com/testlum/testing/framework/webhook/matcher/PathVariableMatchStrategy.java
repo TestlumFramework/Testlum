@@ -19,7 +19,7 @@ public class PathVariableMatchStrategy implements WebhookMatchStrategy {
     }
 
     @Override
-    public boolean matches(InboundRequest request) {
+    public boolean matches(final InboundRequest request) {
         Pattern pattern = endpoint.pathPatternWith(variable, value);
         return pattern.matcher(WebhookUrlUtil.normalizePath(request.getPath())).matches();
     }

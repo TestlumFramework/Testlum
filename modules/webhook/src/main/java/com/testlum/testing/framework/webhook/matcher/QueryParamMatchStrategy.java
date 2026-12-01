@@ -18,7 +18,7 @@ public class QueryParamMatchStrategy implements WebhookMatchStrategy {
     }
 
     @Override
-    public boolean matches(InboundRequest request) {
+    public boolean matches(final InboundRequest request) {
         Map<String, List<String>> valuesMap = request.getQueryParams();
         return isValuePresent(name, expected, contains, valuesMap);
     }

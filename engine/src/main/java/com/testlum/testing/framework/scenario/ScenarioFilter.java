@@ -84,7 +84,7 @@ public class ScenarioFilter {
 
     private List<MappingResult> filterIsActive(final List<MappingResult> original) {
         return filterBy(original, e -> e.scenario.getSettings().isActive(),
-                e -> ScenarioStatusRegistry.registerSkipped(e.file, LogMessage.SCENARIO_SKIPPED_INACTIVE));
+                e -> ScenarioStatusRegistry.registerSkipped(e, LogMessage.SCENARIO_SKIPPED_INACTIVE));
     }
 
     private List<MappingResult> filterScenariosIfOnlyThis(final List<MappingResult> original) {
@@ -96,7 +96,7 @@ public class ScenarioFilter {
         activeScenarios.stream()
                 .filter(e -> !scenariosWithOnlyThisEnabled.contains(e))
                 .forEach(e -> ScenarioStatusRegistry.registerSkipped(
-                        e.file, LogMessage.SCENARIO_SKIPPED_ONLY_THIS));
+                        e, LogMessage.SCENARIO_SKIPPED_ONLY_THIS));
     }
 
     private List<MappingResult> filterScenariosByTags(final List<MappingResult> activeScenarios) {
@@ -125,14 +125,14 @@ public class ScenarioFilter {
     private boolean isMatchesTags(final MappingResult entry, final List<String> enabledTags) {
         if (entry.scenario.getSettings().getTags() == null) {
             logUtil.logScenarioWithoutTags(entry.file.getPath());
-            ScenarioStatusRegistry.registerSkipped(entry.file, LogMessage.SCENARIO_SKIPPED_WITHOUT_TAGS);
+            ScenarioStatusRegistry.registerSkipped(entry, LogMessage.SCENARIO_SKIPPED_WITHOUT_TAGS);
             return false;
         }
         List<String> scenarioTags =
                 Arrays.asList((entry.scenario.getSettings().getTags()).split(DelimiterConstant.COMMA));
         boolean matches = scenarioTags.stream().anyMatch(enabledTags::contains);
         if (!matches) {
-            ScenarioStatusRegistry.registerSkipped(entry.file, LogMessage.SCENARIO_SKIPPED_TAGS_NOT_MATCH);
+            ScenarioStatusRegistry.registerSkipped(entry, LogMessage.SCENARIO_SKIPPED_TAGS_NOT_MATCH);
         }
         return matches;
     }

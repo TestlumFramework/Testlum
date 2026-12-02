@@ -1,5 +1,6 @@
 package com.testlum.starter.summary;
 
+import com.testlum.testing.framework.scenario.ScenarioCollector.MappingResult;
 import com.testlum.testing.framework.scenario.ScenarioStatusRegistry;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,8 +48,8 @@ class ExecutionCountsTest {
         @Test
         void readsRunsFromSummaryAndScenariosFromRegistry() {
             ScenarioStatusRegistry.registerInvalid(new File("broken.xml"), "xsd");
-            ScenarioStatusRegistry.registerSkipped(new File("off.xml"), "inactive");
-            ScenarioStatusRegistry.registerSkipped(new File("tagged.xml"), "tags");
+            ScenarioStatusRegistry.registerSkipped(new MappingResult(new File("off.xml"), null, null), "inactive");
+            ScenarioStatusRegistry.registerSkipped(new MappingResult(new File("tagged.xml"), null, null), "tags");
 
             ExecutionCounts counts = ExecutionCounts.of(summary(8, 2, 0));
 

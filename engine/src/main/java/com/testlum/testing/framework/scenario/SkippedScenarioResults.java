@@ -3,6 +3,8 @@ package com.testlum.testing.framework.scenario;
 import com.testlum.testing.model.scenario.Scenario;
 import com.testlum.testing.report.ScenarioResult;
 
+import java.io.File;
+
 /**
  * Builds results for scenarios that were not executed, so reporting can show them with the reason: as skipped
  * when the scenario was deliberately left out, as failed when it was expected to run but could not.
@@ -19,12 +21,24 @@ public final class SkippedScenarioResults {
      */
     public static ScenarioResult of(final ScenarioArguments args, final String cause) {
         ScenarioResult result = skipped(args.getFile().getPath(), cause);
-        setScenarioDetails(args, result);
+        setScenarioDetails(args.getScenario(), result);
         result.setBrowser(args.getBrowser());
         result.setMobilebrowserDevice(args.getMobileBrowserDevice());
         result.setNativeDevice(args.getNativeDevice());
         result.setEnvironment(args.getEnvironment());
         result.setVariation(args.getVariations());
+        return result;
+    }
+
+    /**
+     * @param file     a scenario file filtered out before the run (inactive, another one is onlyThis, tags)
+     * @param scenario the parsed scenario, or {@code null} when it was not parsed
+     * @param cause    why the scenario was filtered out
+     * @return a skipped result with no run axes: a filtered-out scenario is reported once per file
+     */
+    public static ScenarioResult filteredOut(final File file, final Scenario scenario, final String cause) {
+        ScenarioResult result = skipped(file.getPath(), cause);
+        setScenarioDetails(scenario, result);
         return result;
     }
 
@@ -55,8 +69,7 @@ public final class SkippedScenarioResults {
         return result;
     }
 
-    private static void setScenarioDetails(final ScenarioArguments args, final ScenarioResult result) {
-        Scenario scenario = args.getScenario();
+    private static void setScenarioDetails(final Scenario scenario, final ScenarioResult result) {
         if (scenario != null) {
             result.setOverview(scenario.getOverview());
             result.setName(scenario.getOverview() == null ? result.getName() : scenario.getOverview().getName());

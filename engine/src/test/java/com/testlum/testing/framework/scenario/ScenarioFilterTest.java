@@ -298,6 +298,25 @@ class ScenarioFilterTest {
         }
 
         @Test
+        void skippedEntriesKeepTheParsedScenarioOrderedByPath() {
+            final List<MappingResult> input = new ArrayList<>();
+            final MappingResult inactive = validResult("c.xml", false, false, null);
+            final MappingResult losingToOnlyThis = validResult("a.xml", true, false, null);
+            input.add(inactive);
+            input.add(losingToOnlyThis);
+            input.add(validResult("b.xml", true, true, null));
+
+            filter.filterScenarios(input);
+
+            final List<Map.Entry<MappingResult, String>> skipped = ScenarioStatusRegistry.getSkippedEntries();
+            assertEquals(2, skipped.size());
+            assertSame(losingToOnlyThis, skipped.get(0).getKey());
+            assertEquals(LogMessage.SCENARIO_SKIPPED_ONLY_THIS, skipped.get(0).getValue());
+            assertSame(inactive, skipped.get(1).getKey());
+            assertEquals(LogMessage.SCENARIO_SKIPPED_INACTIVE, skipped.get(1).getValue());
+        }
+
+        @Test
         void nothingIsRegisteredWhenOnlyThisIsAbsent() {
             final List<MappingResult> input = new ArrayList<>();
             input.add(validResult("a.xml", true, false, null));

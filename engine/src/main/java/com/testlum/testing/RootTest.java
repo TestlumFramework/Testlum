@@ -132,6 +132,9 @@ public class RootTest {
         ReportingService reportingService = ctx.getBean(ReportingService.class);
         invalid.forEach((path, reason) ->
                 reportingService.onScenarioFinished(SkippedScenarioResults.invalid(path, reason)));
+        ScenarioStatusRegistry.getSkippedEntries().forEach(entry ->
+                reportingService.onScenarioFinished(SkippedScenarioResults.filteredOut(
+                        entry.getKey().file, entry.getKey().scenario, entry.getValue())));
         GlobalScenarioStatCollector globalScenarioStatCollector = ctx.getBean(GlobalScenarioStatCollector.class);
         reportingService.onRunFinished(globalScenarioStatCollector);
 

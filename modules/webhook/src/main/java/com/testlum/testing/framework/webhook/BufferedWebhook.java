@@ -3,19 +3,19 @@ package com.testlum.testing.framework.webhook;
 import com.testlum.testing.framework.inbound.server.dto.InboundRequest;
 import lombok.Getter;
 
-import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 
 /**
  * A received webhook waiting in {@link WebhookBuffer} for a <webhook> step.
  * <p>
- * The sender's connection stays open while the webhook waits
+ * The sender's connection stays open until a step claims the webhook and replies with its status,
+ * or until the buffer releases the webhook unclaimed and replies with 404.
  */
 @Getter
 public final class BufferedWebhook {
+
+    public static final int NOT_CLAIMED_STATUS = 404;
 
     private final InboundRequest request;
     private final WebhookEndpoint endpoint;
@@ -29,22 +29,19 @@ public final class BufferedWebhook {
     }
 
     /**
-     * Waits up to the hold timeout for a step to choose the status.
+     * Waits until a step replies or the buffer releases the webhook.
      * <p>
      * @return the status to send to the webhook sender
      */
     public int awaitReplyStatus() {
-        Duration hold = endpoint.getHoldTimeout();
-        if (!hold.isZero()) {
-            try {
-                return replyStatus.get(hold.toMillis(), TimeUnit.MILLISECONDS);
-            } catch (TimeoutException | ExecutionException e) {
-                // reply with the default status
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
+        try {
+            return replyStatus.get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return releaseUnclaimed();
+        } catch (ExecutionException e) {
+            throw new IllegalStateException("Reply status of a webhook is never completed exceptionally", e);
         }
-        return reply(endpoint.getResponseStatusCode());
     }
 
     /**
@@ -57,11 +54,11 @@ public final class BufferedWebhook {
         return replyStatus.join();
     }
 
-    public boolean isReplied() {
-        return replyStatus.isDone();
+    public int releaseUnclaimed() {
+        return reply(NOT_CLAIMED_STATUS);
     }
 
-    public Duration getAge() {
-        return Duration.ofNanos(System.nanoTime() - receivedAtNanos);
+    public boolean isReplied() {
+        return replyStatus.isDone();
     }
 }

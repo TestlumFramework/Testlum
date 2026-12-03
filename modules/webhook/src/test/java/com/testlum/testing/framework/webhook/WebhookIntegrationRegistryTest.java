@@ -3,8 +3,6 @@ package com.testlum.testing.framework.webhook;
 import com.testlum.testing.framework.exception.DefaultFrameworkException;
 import org.junit.jupiter.api.Test;
 
-import java.time.Duration;
-
 import static com.testlum.testing.framework.webhook.WebhookEndpointTest.endpoint;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -28,10 +26,9 @@ class WebhookIntegrationRegistryTest {
     void samePathWithDifferentSettingsIsRejected() {
         WebhookIntegrationRegistry registry = new WebhookIntegrationRegistry();
         registry.register("dev", "A", endpoint("https://x.app/hooks/pay", WebhookMatcherType.NONE, null));
-        WebhookEndpoint otherStatus = new WebhookEndpoint("https://x.app/hooks/pay", 202,
-                Duration.ofSeconds(5), WebhookMatcherType.NONE, null);
+        WebhookEndpoint otherMatcher = endpoint("https://x.app/hooks/pay", WebhookMatcherType.HEADER, "X-Id");
 
-        assertThrows(DefaultFrameworkException.class, () -> registry.register("dev", "B", otherStatus));
+        assertThrows(DefaultFrameworkException.class, () -> registry.register("dev", "B", otherMatcher));
     }
 
     @Test

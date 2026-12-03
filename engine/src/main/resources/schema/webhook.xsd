@@ -11,7 +11,7 @@
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
                 <x:sequence>
-                    <x:element name="status" type="tns:codePattern" minOccurs="0"/>
+                    <x:element name="status" type="tns:codePattern" minOccurs="0" default="200" />
                     <x:element name="expected" type="tns:expectedPattern" minOccurs="0"/>
                     <x:element name="headers" type="tns:webhookHeaders" minOccurs="0"/>
                 </x:sequence>

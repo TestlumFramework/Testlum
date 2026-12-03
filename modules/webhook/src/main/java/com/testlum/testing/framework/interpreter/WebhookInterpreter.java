@@ -30,12 +30,13 @@ import java.util.TreeMap;
 
 /**
  * Waits for a webhook on the endpoint of a webhook integration, replies to its sender
- * with status and validates the received body and headers.
+ * with the step's status (200 by default) and validates the received body and headers.
  */
 @Slf4j
 @InterpreterForClass(Webhook.class)
 public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
 
+    private static final int DEFAULT_REPLY_STATUS = 200;
     private static final String ENDPOINT = "Endpoint";
     private static final String MATCH_VALUE = "Match value";
     private static final String TIMEOUT = "Timeout";
@@ -64,15 +65,13 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
         String alias = webhook.getAlias();
         WebhookEndpoint endpoint = findEndpoint(alias);
         checkInboundServerIsRunning();
-        int replyStatus = Objects.nonNull(webhook.getStatus())
-                ? webhook.getStatus() : endpoint.getResponseStatusCode();
+        int replyStatus = Objects.nonNull(webhook.getStatus()) ? webhook.getStatus() : DEFAULT_REPLY_STATUS;
         logWebhookInfo(alias, endpoint, webhook);
         addWebhookMetaData(alias, endpoint, webhook, replyStatus, result);
 
         BufferedWebhook received = awaitWebhook(alias, endpoint, webhook);
         addReceivedRequest(received.getRequest(), result);
-        int sentStatus = received.reply(replyStatus);
-        checkReplyStatusWasSent(alias, webhook, received, sentStatus);
+        log.info(REPLY_STATUS_LOG, received.reply(replyStatus));
         validate(webhook, received.getRequest(), result);
     }
 
@@ -140,25 +139,6 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
             result.setExpected(stringPrettifier.asJsonResult(expectedBody));
             validator.validateBody(expectedBody, actualBody);
         }
-    }
-
-    /**
-     * The sender gets the step's status only if the webhook was still held when the step claimed it.
-     * Otherwise, it already got the integration's responseStatusCode
-     */
-    private void checkReplyStatusWasSent(final String alias,
-                                         final Webhook webhook,
-                                         final BufferedWebhook received,
-                                         final int sentStatus) {
-        if (Objects.nonNull(webhook.getStatus()) && webhook.getStatus() != sentStatus) {
-            throw new DefaultFrameworkException(String.format(
-                    "Webhook on alias '%s' arrived %ds before this step claimed it and was already answered with "
-                            + "%d after the integration's holdTimeout (%ds), so <status>%d</status> couldn't be sent. "
-                            + "Increase holdTimeout of the webhook integration.",
-                    alias, received.getAge().toSeconds(), sentStatus,
-                    received.getEndpoint().getHoldTimeout().toSeconds(), webhook.getStatus()));
-        }
-        log.info(REPLY_STATUS_LOG, sentStatus);
     }
 
     private DefaultFrameworkException noWebhookReceived(final String alias,

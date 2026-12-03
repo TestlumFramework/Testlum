@@ -13,7 +13,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import java.time.Duration;
 import java.util.Objects;
 import java.util.stream.Stream;
 
@@ -22,11 +21,10 @@ import java.util.stream.Stream;
 public class WebhookConfiguration {
 
     private static final int MAX_BUFFERED_PER_ENDPOINT = 100;
-    private static final Duration UNCLAIMED_RETENTION = Duration.ofMinutes(5);
 
     @Bean
     public WebhookBuffer webhookBuffer() {
-        return new WebhookBuffer(MAX_BUFFERED_PER_ENDPOINT, UNCLAIMED_RETENTION);
+        return new WebhookBuffer(MAX_BUFFERED_PER_ENDPOINT);
     }
 
     @Bean
@@ -53,8 +51,7 @@ public class WebhookConfiguration {
 
     private WebhookEndpoint toEndpoint(final Webhook webhook) {
         MatcherRule rule = resolveRule(webhook.getMatcher());
-        return new WebhookEndpoint(webhook.getUrl(), webhook.getResponseStatusCode(),
-                Duration.ofSeconds(webhook.getHoldTimeout()), rule.type(), rule.key());
+        return new WebhookEndpoint(webhook.getUrl(), rule.type(), rule.key());
     }
 
     private static MatcherRule resolveRule(final Matcher matcher) {

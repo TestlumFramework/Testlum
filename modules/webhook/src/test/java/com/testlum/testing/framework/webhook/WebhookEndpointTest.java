@@ -4,7 +4,6 @@ import com.testlum.testing.framework.exception.DefaultFrameworkException;
 import com.testlum.testing.framework.util.WebhookUrlUtil;
 import org.junit.jupiter.api.Test;
 
-import java.time.Duration;
 import java.util.Map;
 import java.util.Set;
 
@@ -117,6 +116,6 @@ class WebhookEndpointTest {
     }
 
     static WebhookEndpoint endpoint(final String url, final WebhookMatcherType type, final String key) {
-        return new WebhookEndpoint(url, 200, Duration.ofSeconds(5), type, key);
+        return new WebhookEndpoint(url, type, key);
     }
 }

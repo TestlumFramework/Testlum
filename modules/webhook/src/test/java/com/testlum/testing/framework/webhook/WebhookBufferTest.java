@@ -2,6 +2,7 @@ package com.testlum.testing.framework.webhook;
 
 import com.testlum.testing.framework.inbound.server.dto.InboundRequest;
 import com.testlum.testing.framework.webhook.matcher.WebhookMatchStrategy;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -13,7 +14,9 @@ import java.util.concurrent.TimeUnit;
 
 import static com.testlum.testing.framework.webhook.WebhookEndpointTest.endpoint;
 import static com.testlum.testing.framework.webhook.WebhookMatchersTest.request;
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -21,7 +24,13 @@ class WebhookBufferTest {
 
     private final WebhookEndpoint endpoint =
             endpoint("https://x.app/hook", WebhookMatcherType.HEADER, "X-User-Id");
-    private final WebhookBuffer buffer = new WebhookBuffer(100, Duration.ofMinutes(5));
+    private final WebhookBuffer buffer = new WebhookBuffer(100);
+    private long scenarioStart;
+
+    @BeforeEach
+    void startScenario() {
+        scenarioStart = buffer.scenarioStarted();
+    }
 
     @Test
     void claimsWebhookThatArrivedBeforeTheStep() {
@@ -76,23 +85,61 @@ class WebhookBufferTest {
 
     @Test
     void dropsOldestWhenFullAndRepliesToItsSender() {
-        WebhookBuffer small = new WebhookBuffer(2, Duration.ofMinutes(5));
+        WebhookBuffer small = new WebhookBuffer(2);
+        small.scenarioStarted();
         BufferedWebhook oldest = small.add(webhookFor("1"), endpoint);
         small.add(webhookFor("2"), endpoint);
         small.add(webhookFor("3"), endpoint);
 
         assertTrue(oldest.isReplied());
         assertEquals(2, small.size(endpoint));
-        assertEquals(200, oldest.reply(500), "the sender already got the default status");
+        assertEquals(404, oldest.reply(500), "the sender already got 404");
     }
 
     @Test
-    void dropsWebhooksNobodyClaimedWithinRetention() throws Exception {
-        WebhookBuffer shortRetention = new WebhookBuffer(100, Duration.ofMillis(100));
-        shortRetention.add(webhookFor("42"), endpoint);
-        TimeUnit.MILLISECONDS.sleep(200);
+    void keepsUnclaimedWebhookUntilTheScenarioFinishesThenRepliesNotFound() {
+        BufferedWebhook unclaimed = buffer.add(webhookFor("42"), endpoint);
+        assertFalse(unclaimed.isReplied(), "the sender waits while the scenario runs");
 
-        assertTrue(shortRetention.claim(endpoint, matcherFor("42"), Duration.ZERO).isEmpty());
+        buffer.scenarioFinished(scenarioStart);
+
+        assertEquals(404, unclaimed.reply(200), "the sender got 404");
+        assertEquals(0, buffer.size(endpoint));
+    }
+
+    @Test
+    void claimedWebhookKeepsTheStatusOfTheStep() {
+        BufferedWebhook claimed = buffer.add(webhookFor("42"), endpoint);
+        buffer.claim(endpoint, matcherFor("42"), Duration.ZERO).orElseThrow().reply(201);
+
+        buffer.scenarioFinished(scenarioStart);
+
+        assertEquals(201, claimed.reply(404));
+    }
+
+    @Test
+    void webhookArrivingWhileNoScenarioRunsGetsNotFoundAtOnce() {
+        buffer.scenarioFinished(scenarioStart);
+
+        BufferedWebhook orphan = buffer.add(webhookFor("42"), endpoint);
+
+        assertEquals(404, orphan.awaitReplyStatus());
+        assertEquals(0, buffer.size(endpoint));
+    }
+
+    @Test
+    void parallelScenarioKeepsOnlyWebhooksThatArrivedWhileItRuns() {
+        BufferedWebhook beforeSecondScenario = buffer.add(webhookFor("1"), endpoint);
+        long secondScenarioStart = buffer.scenarioStarted();
+        BufferedWebhook duringBothScenarios = buffer.add(webhookFor("2"), endpoint);
+
+        buffer.scenarioFinished(scenarioStart);
+        assertAll(
+                () -> assertTrue(beforeSecondScenario.isReplied(), "only the finished scenario could claim it"),
+                () -> assertFalse(duringBothScenarios.isReplied(), "the second scenario can still claim it"));
+        buffer.scenarioFinished(secondScenarioStart);
+
+        assertEquals(404, duringBothScenarios.reply(200), "released when the second scenario finished too");
     }
 
     private InboundRequest webhookFor(final String userId) {

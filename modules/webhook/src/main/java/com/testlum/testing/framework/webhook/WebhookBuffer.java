@@ -6,10 +6,13 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.time.Duration;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
@@ -18,42 +21,75 @@ import java.util.concurrent.locks.ReentrantLock;
  * Received webhooks that no <webhook> step has claimed yet, kept per endpoint in arrival order.
  * <p>
  * Webhooks are buffered because they often arrive before the step that waits for them starts.
- * Claimed webhooks leave the buffer; unclaimed ones are dropped after the retention period
- * or when the endpoint's buffer is full.
+ * A claimed webhook leaves the buffer. An unclaimed one stays until the scenario it arrived in finishes.
  */
 @Slf4j
 public class WebhookBuffer {
 
     private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
     private final int maxPerEndpoint;
-    private final Duration retention;
 
-    public WebhookBuffer(final int maxPerEndpoint, final Duration retention) {
+    /**
+     * Start times of the running scenarios
+     */
+    private final List<Long> runningScenarioStarts = new ArrayList<>();
+
+    public WebhookBuffer(final int maxPerEndpoint) {
         this.maxPerEndpoint = Math.max(1, maxPerEndpoint);
-        this.retention = retention;
+    }
+
+    public long scenarioStarted() {
+        synchronized (runningScenarioStarts) {
+            long start = System.nanoTime();
+            runningScenarioStarts.add(start);
+            return start;
+        }
+    }
+
+    /**
+     * Releases the unclaimed webhooks that no running scenario can claim anymore
+     */
+    public void scenarioFinished(final long scenarioStart) {
+        synchronized (runningScenarioStarts) {
+            runningScenarioStarts.remove(scenarioStart);
+            OptionalLong oldestRunningStart = runningScenarioStarts.isEmpty()
+                    ? OptionalLong.empty() : OptionalLong.of(runningScenarioStarts.get(0));
+            buckets.values().forEach(bucket -> releaseReceivedBefore(bucket, oldestRunningStart));
+        }
     }
 
     public BufferedWebhook add(final InboundRequest request, final WebhookEndpoint endpoint) {
-        BufferedWebhook webhook = new BufferedWebhook(request, endpoint);
-        Bucket bucket = bucket(endpoint);
+        synchronized (runningScenarioStarts) {
+            BufferedWebhook webhook = new BufferedWebhook(request, endpoint);
+            if (runningScenarioStarts.isEmpty()) {
+                webhook.releaseUnclaimed();
+                log.warn("No scenario is running to claim the webhook, its sender gets {}: {}",
+                        BufferedWebhook.NOT_CLAIMED_STATUS, request);
+            } else {
+                addToBucket(webhook, bucket(endpoint));
+            }
+            return webhook;
+        }
+    }
+
+    private void addToBucket(final BufferedWebhook webhook, final Bucket bucket) {
         bucket.lock.lock();
         try {
-            dropExpired(bucket);
-            dropOldestWhileFull(bucket, endpoint);
+            dropOldestWhileFull(bucket, webhook.getEndpoint());
             bucket.webhooks.addLast(webhook);
             bucket.arrived.signalAll();
         } finally {
             bucket.lock.unlock();
         }
-        return webhook;
     }
 
     private void dropOldestWhileFull(final Bucket bucket, final WebhookEndpoint endpoint) {
         while (bucket.webhooks.size() >= maxPerEndpoint) {
             BufferedWebhook dropped = bucket.webhooks.removeFirst();
-            dropped.reply(endpoint.getResponseStatusCode());
-            log.warn("Webhook buffer for {} is full ({}), dropping the oldest unclaimed webhook: {}",
-                    endpoint, maxPerEndpoint, dropped.getRequest());
+            dropped.releaseUnclaimed();
+            log.warn("Webhook buffer for {} is full ({}), dropping the oldest unclaimed webhook, "
+                            + "its sender gets {}: {}",
+                    endpoint, maxPerEndpoint, BufferedWebhook.NOT_CLAIMED_STATUS, dropped.getRequest());
         }
     }
 
@@ -80,7 +116,6 @@ public class WebhookBuffer {
                                                          final WebhookMatchStrategy matcher,
                                                          final long deadline) throws InterruptedException {
         while (true) {
-            dropExpired(bucket);
             Optional<BufferedWebhook> claimed = takeFirstMatching(bucket, matcher);
             if (claimed.isPresent()) {
                 return claimed;
@@ -100,7 +135,6 @@ public class WebhookBuffer {
         Bucket bucket = bucket(endpoint);
         bucket.lock.lock();
         try {
-            dropExpired(bucket);
             return bucket.webhooks.size();
         } finally {
             bucket.lock.unlock();
@@ -128,17 +162,31 @@ public class WebhookBuffer {
         }
     }
 
-    private void dropExpired(final Bucket bucket) {
-        Iterator<BufferedWebhook> iterator = bucket.webhooks.iterator();
-        while (iterator.hasNext()) {
-            BufferedWebhook webhook = iterator.next();
-            if (webhook.getAge().compareTo(retention) <= 0) {
-                return;
+    /**
+     * Webhooks are in arrival order, so releasing stops at the first one that is kept.
+     */
+    private void releaseReceivedBefore(final Bucket bucket, final OptionalLong oldestRunningStart) {
+        bucket.lock.lock();
+        try {
+            BufferedWebhook oldest = bucket.webhooks.peekFirst();
+            while (oldest != null && !receivedSince(oldest, oldestRunningStart)) {
+                bucket.webhooks.removeFirst();
+                releaseUnclaimed(oldest);
+                oldest = bucket.webhooks.peekFirst();
             }
-            iterator.remove();
-            webhook.reply(webhook.getEndpoint().getResponseStatusCode());
-            log.info("Dropping webhook nobody claimed within {}s: {}", retention.toSeconds(), webhook.getRequest());
+        } finally {
+            bucket.lock.unlock();
         }
+    }
+
+    private static boolean receivedSince(final BufferedWebhook webhook, final OptionalLong start) {
+        return start.isPresent() && webhook.getReceivedAtNanos() - start.getAsLong() >= 0;
+    }
+
+    private static void releaseUnclaimed(final BufferedWebhook webhook) {
+        webhook.releaseUnclaimed();
+        log.info("Scenario finished and nobody claimed the webhook, its sender gets {}: {}",
+                BufferedWebhook.NOT_CLAIMED_STATUS, webhook.getRequest());
     }
 
     private Bucket bucket(final WebhookEndpoint endpoint) {

@@ -35,7 +35,7 @@ public class WebhookIntegrationRegistry {
         return new DefaultFrameworkException(
                 String.format("Webhook integration '%s' (env '%s') uses path %s, which is already configured "
                         + "differently by another webhook integration. Webhook integrations sharing a path must "
-                        + "have the same path, responseStatusCode, holdTimeout and matcher",
+                        + "have the same matcher and the same names of path variables",
                         alias, env, endpoint.getPath()));
     }
 

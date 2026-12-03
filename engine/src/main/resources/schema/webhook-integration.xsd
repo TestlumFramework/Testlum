@@ -31,21 +31,6 @@
                         </x:documentation>
                     </x:annotation>
                 </x:attribute>
-                <x:attribute name="responseStatusCode" default="200">
-                    <x:simpleType>
-                        <x:restriction base="x:int">
-                            <x:minInclusive value="200"/>
-                            <x:maxInclusive value="599"/>
-                        </x:restriction>
-                    </x:simpleType>
-                </x:attribute>
-                <x:attribute name="holdTimeout" default="5">
-                    <x:simpleType>
-                        <x:restriction base="x:int">
-                            <x:minInclusive value="0"/>
-                        </x:restriction>
-                    </x:simpleType>
-                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>

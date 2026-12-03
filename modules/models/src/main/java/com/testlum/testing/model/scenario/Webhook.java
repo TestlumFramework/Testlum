@@ -6,6 +6,8 @@ import jakarta.xml.bind.annotation.XmlAccessorType;
 import jakarta.xml.bind.annotation.XmlAttribute;
 import jakarta.xml.bind.annotation.XmlType;
 
+import java.math.BigInteger;
+
 
 /**
  * <p>Java class for webhook complex type.
@@ -17,7 +19,7 @@ import jakarta.xml.bind.annotation.XmlType;
  *   &lt;complexContent&gt;
  *     &lt;extension base="{http://www.testlum.com/testing/model/scenario}abstractCommand"&gt;
  *       &lt;sequence&gt;
- *         &lt;element name="status" type="{http://www.testlum.com/testing/model/scenario}codePattern" minOccurs="0"/&gt;
+ *         &lt;element name="status" type="{http://www.testlum.com/testing/model/scenario}codePattern" minOccurs="0" default="200"/&gt;
  *         &lt;element name="expected" type="{http://www.testlum.com/testing/model/scenario}expectedPattern" minOccurs="0"/&gt;
  *         &lt;element name="headers" type="{http://www.testlum.com/testing/model/scenario}webhookHeaders" minOccurs="0"/&gt;
  *       &lt;/sequence&gt;
@@ -60,7 +62,11 @@ public class Webhook
      *
      */
     public Integer getStatus() {
-        return status;
+        if (status == null) {
+            return 200;
+        } else {
+            return status;
+        }
     }
 
     /**

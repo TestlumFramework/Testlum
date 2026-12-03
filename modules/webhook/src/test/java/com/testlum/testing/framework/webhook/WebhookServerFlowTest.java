@@ -17,28 +17,30 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WebhookServerFlowTest {
 
-    private static final Duration HOLD = Duration.ofSeconds(2);
-
     private final HttpClient sender = HttpClient.newHttpClient();
-    private final WebhookBuffer buffer = new WebhookBuffer(100, Duration.ofMinutes(5));
+    private final WebhookBuffer buffer = new WebhookBuffer(100);
     private final WebhookEndpoint endpoint = new WebhookEndpoint(
-            "https://my.ngrok.app/hooks/payment", 200, HOLD, WebhookMatcherType.BODY_KEY, "userId");
+            "https://my.ngrok.app/hooks/payment", WebhookMatcherType.BODY_KEY, "userId");
     private JdkInboundServer server;
+    private long scenarioStart;
 
     @BeforeEach
-    void startServer() {
+    void startServerAndScenario() {
         WebhookIntegrationRegistry registry = new WebhookIntegrationRegistry();
         registry.register("dev", "PAYMENT", endpoint);
         server = new JdkInboundServer(true, "127.0.0.1", 0, 10, new WebhookRequestHandler(registry, buffer));
         server.start();
+        scenarioStart = buffer.scenarioStarted();
     }
 
     @AfterEach
-    void stopServer() {
+    void finishScenarioAndStopServer() {
+        buffer.scenarioFinished(scenarioStart);
         server.stop(Duration.ZERO);
     }
 
@@ -76,12 +78,22 @@ class WebhookServerFlowTest {
     }
 
     @Test
-    void unclaimedWebhookGetsDefaultStatusAfterHoldButCanStillBeValidated() throws Exception {
+    void unclaimedWebhookGetsNotFoundWhenTheScenarioFinishes() throws Exception {
         CompletableFuture<HttpResponse<String>> delivery = send("/hooks/payment", "{\"userId\": \"42\"}");
+        TimeUnit.MILLISECONDS.sleep(500);
+        assertEquals(1, buffer.size(endpoint));
+        assertFalse(delivery.isDone(), "the sender is still waiting for the reply");
 
-        assertEquals(200, delivery.get(HOLD.toSeconds() + 5, TimeUnit.SECONDS).statusCode());
-        BufferedWebhook late = claim("42", Duration.ZERO);
-        assertEquals(200, late.reply(500), "too late: the sender already got the default status");
+        buffer.scenarioFinished(scenarioStart);
+
+        assertEquals(404, delivery.get(5, TimeUnit.SECONDS).statusCode());
+    }
+
+    @Test
+    void webhookArrivingWhileNoScenarioRunsGetsNotFound() throws Exception {
+        buffer.scenarioFinished(scenarioStart);
+
+        assertEquals(404, send("/hooks/payment", "{\"userId\": \"42\"}").get(5, TimeUnit.SECONDS).statusCode());
     }
 
     @Test

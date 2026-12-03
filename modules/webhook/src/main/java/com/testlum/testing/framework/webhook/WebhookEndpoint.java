@@ -8,7 +8,6 @@ import org.springframework.web.util.pattern.PathPattern;
 import org.springframework.web.util.pattern.PathPatternParser;
 import org.springframework.web.util.pattern.PatternParseException;
 
-import java.time.Duration;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Objects;
@@ -33,8 +32,6 @@ public final class WebhookEndpoint {
     private static final int REGEX = 3;
 
     private final String path;
-    private final int responseStatusCode;
-    private final Duration holdTimeout;
     private final WebhookMatcherType matcherType;
     private final String matcherKey;
     private final PathPattern pathPattern;
@@ -48,13 +45,9 @@ public final class WebhookEndpoint {
     private final Set<String> pathVariables;
 
     public WebhookEndpoint(final String url,
-                           final int responseStatusCode,
-                           final Duration holdTimeout,
                            final WebhookMatcherType matcherType,
                            final String matcherKey) {
         this.path = WebhookUrlUtil.pathOf(url);
-        this.responseStatusCode = responseStatusCode;
-        this.holdTimeout = holdTimeout == null || holdTimeout.isNegative() ? Duration.ZERO : holdTimeout;
         this.matcherType = matcherType == null ? WebhookMatcherType.NONE : matcherType;
         this.matcherKey = matcherKey;
         this.pathPattern = parsePattern(path);
@@ -88,8 +81,6 @@ public final class WebhookEndpoint {
      */
     public boolean sameSettingsAs(final WebhookEndpoint other) {
         return path.equals(other.path)
-                && responseStatusCode == other.responseStatusCode
-                && holdTimeout.equals(other.holdTimeout)
                 && matcherType == other.matcherType
                 && Objects.equals(matcherKey, other.matcherKey);
     }

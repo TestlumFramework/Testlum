@@ -1,8 +1,10 @@
 package com.testlum.testing.framework.webhook;
 
 import com.testlum.testing.framework.exception.DefaultFrameworkException;
+import org.springframework.web.util.pattern.PathPattern;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -42,12 +44,9 @@ public class WebhookIntegrationRegistry {
     }
 
     public Optional<WebhookEndpoint> findByRequestPath(final String requestPath) {
-        Optional<WebhookEndpoint> exact = endpoints.stream()
-                .filter(e -> !e.hasPathVariables() && e.matchesPath(requestPath))
-                .findFirst();
-        return exact.isPresent() ? exact : endpoints.stream()
-                .filter(e -> e.hasPathVariables() && e.matchesPath(requestPath))
-                .findFirst();
+        return endpoints.stream()
+                .filter(e -> e.matchesPath(requestPath))
+                .min(Comparator.comparing(WebhookEndpoint::getPathPattern, PathPattern.SPECIFICITY_COMPARATOR));
     }
 
     public List<WebhookEndpoint> getEndpoints() {

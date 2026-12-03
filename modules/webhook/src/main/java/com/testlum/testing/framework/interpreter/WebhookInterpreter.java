@@ -40,7 +40,9 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
     private static final String MATCH_VALUE = "Match value";
     private static final String TIMEOUT = "Timeout";
     private static final String REPLY_STATUS = "Reply status";
+    private static final String RECEIVED_REQUEST = "Received request";
     private static final String RECEIVED_HEADERS = "Received headers";
+    private static final String RECEIVED_REQUEST_LOG = LogFormat.table(RECEIVED_REQUEST);
     private static final String MATCH_VALUE_LOG = LogFormat.table(MATCH_VALUE);
     private static final String TIMEOUT_LOG = LogFormat.table(TIMEOUT);
     private static final String REPLY_STATUS_LOG = LogFormat.table(REPLY_STATUS);
@@ -68,6 +70,7 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
         addWebhookMetaData(alias, endpoint, webhook, replyStatus, result);
 
         BufferedWebhook received = awaitWebhook(alias, endpoint, webhook);
+        addReceivedRequest(received.getRequest(), result);
         int sentStatus = received.reply(replyStatus);
         checkReplyStatusWasSent(alias, webhook, received, sentStatus);
         validate(webhook, received.getRequest(), result);
@@ -91,6 +94,13 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
             throw new DefaultFrameworkException("<webhook> needs the inbound HTTP server. "
                     + "Enable it in the global config: <httpServer enabled=\"true\">");
         }
+    }
+
+    private void addReceivedRequest(final InboundRequest request, final CommandResult result) {
+        String received = request.getMethod() + " " + request.getPath()
+                + request.getRawQuery().map(query -> "?" + query).orElse("");
+        log.info(RECEIVED_REQUEST_LOG, received);
+        result.put(RECEIVED_REQUEST, received);
     }
 
     private void validate(final Webhook webhook, final InboundRequest request, final CommandResult result) {

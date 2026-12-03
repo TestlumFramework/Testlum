@@ -46,4 +46,36 @@ class WebhookIntegrationRegistryTest {
         assertSame(byId, registry.findByRequestPath("/orders/42").orElseThrow());
         assertTrue(registry.findByRequestPath("/payments/42").isEmpty());
     }
+
+    @Test
+    void mostSpecificPatternGetsTheWebhookWhateverTheRegistrationOrder() {
+        WebhookIntegrationRegistry registry = new WebhookIntegrationRegistry();
+        WebhookEndpoint everything = endpoint("https://x.app/**", WebhookMatcherType.NONE, null);
+        WebhookEndpoint hooks = endpoint("https://x.app/hooks/**", WebhookMatcherType.NONE, null);
+        WebhookEndpoint oneSegment = endpoint("https://x.app/hooks/*", WebhookMatcherType.NONE, null);
+        WebhookEndpoint refundByUser = endpoint("https://x.app/hooks/refunds/{userId}", WebhookMatcherType.NONE, null);
+        WebhookEndpoint refunds = endpoint("https://x.app/hooks/refunds", WebhookMatcherType.NONE, null);
+        registry.register("dev", "EVERYTHING", everything);
+        registry.register("dev", "HOOKS", hooks);
+        registry.register("dev", "ONE_SEGMENT", oneSegment);
+        registry.register("dev", "REFUND_BY_USER", refundByUser);
+        registry.register("dev", "REFUNDS", refunds);
+
+        assertSame(refunds, registry.findByRequestPath("/hooks/refunds").orElseThrow());
+        assertSame(refundByUser, registry.findByRequestPath("/hooks/refunds/42").orElseThrow());
+        assertSame(oneSegment, registry.findByRequestPath("/hooks/payments").orElseThrow());
+        assertSame(hooks, registry.findByRequestPath("/hooks/refunds/42/items").orElseThrow());
+        assertSame(hooks, registry.findByRequestPath("/hooks").orElseThrow());
+        assertSame(everything, registry.findByRequestPath("/other").orElseThrow());
+        assertSame(everything, registry.findByRequestPath("/").orElseThrow());
+    }
+
+    @Test
+    void samePatternWithAnotherVariableNameIsRejected() {
+        WebhookIntegrationRegistry registry = new WebhookIntegrationRegistry();
+        registry.register("dev", "A", endpoint("https://x.app/orders/{id}", WebhookMatcherType.NONE, null));
+        WebhookEndpoint otherName = endpoint("https://x.app/orders/{orderId}", WebhookMatcherType.NONE, null);
+
+        assertThrows(DefaultFrameworkException.class, () -> registry.register("dev", "B", otherName));
+    }
 }

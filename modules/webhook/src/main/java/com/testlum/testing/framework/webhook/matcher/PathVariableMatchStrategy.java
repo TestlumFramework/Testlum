@@ -1,10 +1,7 @@
 package com.testlum.testing.framework.webhook.matcher;
 
 import com.testlum.testing.framework.inbound.server.dto.InboundRequest;
-import com.testlum.testing.framework.util.WebhookUrlUtil;
 import com.testlum.testing.framework.webhook.WebhookEndpoint;
-
-import java.util.regex.Pattern;
 
 public class PathVariableMatchStrategy implements WebhookMatchStrategy {
 
@@ -20,7 +17,6 @@ public class PathVariableMatchStrategy implements WebhookMatchStrategy {
 
     @Override
     public boolean matches(final InboundRequest request) {
-        Pattern pattern = endpoint.pathPatternWith(variable, value);
-        return pattern.matcher(WebhookUrlUtil.normalizePath(request.getPath())).matches();
+        return value.equals(endpoint.extractPathVariables(request.getPath()).get(variable));
     }
 }

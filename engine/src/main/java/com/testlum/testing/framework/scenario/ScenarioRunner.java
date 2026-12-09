@@ -13,6 +13,7 @@ import com.testlum.testing.framework.interpreter.lib.ui.MockDriver;
 import com.testlum.testing.framework.report.CommandResult;
 import com.testlum.testing.framework.report.ScenarioResult;
 import com.testlum.testing.framework.util.*;
+import com.testlum.testing.framework.webhook.WebhookBuffer;
 import com.testlum.testing.model.global_config.AbstractBrowser;
 import com.testlum.testing.model.global_config.GlobalTestConfiguration;
 import com.testlum.testing.model.global_config.Safari;
@@ -58,6 +59,7 @@ public class ScenarioRunner {
     private final LogUtil logUtil;
     private final InterpreterScanner interpreterScanner;
     private final WebDownloadUtil webDownloadUtil;
+    private final WebhookBuffer webhookBuffer;
 
     private Path scenarioDir;
     private Set<String> preExistingFiles;
@@ -77,6 +79,7 @@ public class ScenarioRunner {
         this.logUtil = ctx.getBean(LogUtil.class);
         this.interpreterScanner = ctx.getBean(InterpreterScanner.class);
         this.webDownloadUtil = ctx.getBean(WebDownloadUtil.class);
+        this.webhookBuffer = ctx.getBean(WebhookBuffer.class);
         this.stopScenarioOnFailure = ctx.getBean(GlobalTestConfiguration.class).isStopScenarioOnFailure();
         this.scenarioDir = webDownloadUtil.resolveScenarioDir(scenarioArguments.getFile());
         this.dependencies = createDependencies();
@@ -125,14 +128,21 @@ public class ScenarioRunner {
     }
 
     private void runScenarioCommands() {
-        try {
+        try (WebhookBuffer.ScenarioScope ignored = webhookBuffer.scenarioStarted()) {
             runCommands(scenarioArguments.getScenario().getCommands());
         } catch (StopSignalException ignore) {
             log.error(EXECUTION_STOP_SIGNAL_LOG);
         } finally {
+            cleanupAfterScenario();
+        }
+    }
+
+    private void cleanupAfterScenario() {
+        try {
             if (scenarioArguments.isContainsUiSteps()) {
                 quitUiDrivers();
             }
+        } finally {
             cleanupDownloadedFiles();
         }
     }

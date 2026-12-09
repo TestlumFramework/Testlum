@@ -1445,4 +1445,28 @@ public class ObjectFactory {
         return new LambdaBody();
     }
 
+    /**
+     * Create an instance of {@link Webhook }
+     *
+     */
+    public Webhook createWebhook() {
+        return new Webhook();
+    }
+
+    /**
+     * Create an instance of {@link WebhookHeader }
+     *
+     */
+    public WebhookHeader createWebhookHeader() {
+        return new WebhookHeader();
+    }
+
+    /**
+     * Create an instance of {@link WebhookHeaders }
+     *
+     */
+    public WebhookHeaders createWebhookHeaders() {
+        return new WebhookHeaders();
+    }
+
 }

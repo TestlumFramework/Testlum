@@ -419,6 +419,12 @@
 
         <dependency>
             <groupId>com.testlum</groupId>
+            <artifactId>testlum-webhook</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.testlum</groupId>
             <artifactId>testlum-shell</artifactId>
         </dependency>
 

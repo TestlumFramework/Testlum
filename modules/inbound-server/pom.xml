@@ -1,0 +1,81 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.testlum</groupId>
+        <artifactId>modules</artifactId>
+        <version>3.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>testlum-inbound-server</artifactId>
+
+    <properties>
+        <ngrok.version>1.1.1</ngrok.version>
+        <ngrok.osx.classifier>osx-aarch_64</ngrok.osx.classifier>
+    </properties>
+
+    <dependencies>
+
+        <dependency>
+            <groupId>com.testlum</groupId>
+            <artifactId>testlum-shared-util</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.ngrok</groupId>
+            <artifactId>ngrok-java</artifactId>
+            <version>${ngrok.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.ngrok</groupId>
+            <artifactId>ngrok-java-native</artifactId>
+            <version>${ngrok.version}</version>
+            <classifier>${ngrok.osx.classifier}</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.ngrok</groupId>
+            <artifactId>ngrok-java-native</artifactId>
+            <version>${ngrok.version}</version>
+            <classifier>windows-x86_64</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.ngrok</groupId>
+            <artifactId>ngrok-java-native</artifactId>
+            <version>${ngrok.version}</version>
+            <classifier>windows-x86_32</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.ngrok</groupId>
+            <artifactId>ngrok-java-native</artifactId>
+            <version>${ngrok.version}</version>
+            <classifier>linux-x86_64</classifier>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.ngrok</groupId>
+            <artifactId>ngrok-java-native</artifactId>
+            <version>${ngrok.version}</version>
+            <classifier>linux-x86_32</classifier>
+            <scope>runtime</scope>
+        </dependency>
+    </dependencies>
+
+    <profiles>
+        <profile>
+            <id>intel-mac</id>
+            <activation>
+                <os>
+                    <family>mac</family>
+                    <arch>x86_64</arch>
+                </os>
+            </activation>
+            <properties>
+                <ngrok.osx.classifier>osx-x86_64</ngrok.osx.classifier>
+            </properties>
+        </profile>
+    </profiles>
+</project>

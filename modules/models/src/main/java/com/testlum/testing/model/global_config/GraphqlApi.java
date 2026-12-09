@@ -8,19 +8,19 @@ import jakarta.xml.bind.annotation.XmlType;
 
 
 /**
- * <p>Java class for graphqlApi complex type.
+ * &lt;p&gt;Java class for graphqlApi complex type&lt;/p&gt;.
  * 
- * <p>The following schema fragment specifies the expected content contained within this class.
+ * &lt;p&gt;The following schema fragment specifies the expected content contained within this class.&lt;/p&gt;
  * 
- * <pre>
+ * &lt;pre&gt;{&#064;code
  * &lt;complexType name="graphqlApi"&gt;
  *   &lt;complexContent&gt;
  *     &lt;extension base="{http://www.testlum.com/testing/model/global-config}integration"&gt;
- *       &lt;attribute name="url" use="required" type="{http://www.testlum.com/testing/model/global-config}nonEmptyString" /&gt;
+ *       &lt;attribute name="url" use="required" type="{http://www.testlum.com/testing/model/global-config}url" /&gt;
  *     &lt;/extension&gt;
  *   &lt;/complexContent&gt;
  * &lt;/complexType&gt;
- * </pre>
+ * }&lt;/pre&gt;
  * 
  * 
  */

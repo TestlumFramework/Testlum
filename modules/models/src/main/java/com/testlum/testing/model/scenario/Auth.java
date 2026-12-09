@@ -13,9 +13,9 @@ import jakarta.xml.bind.annotation.XmlType;
 
 /**
  * &lt;p&gt;Java class for auth complex type&lt;/p&gt;.
- *
+ * 
  * &lt;p&gt;The following schema fragment specifies the expected content contained within this class.&lt;/p&gt;
- *
+ * 
  * &lt;pre&gt;{&#064;code
  * &lt;complexType name="auth"&gt;
  *   &lt;complexContent&gt;
@@ -49,7 +49,7 @@ import jakarta.xml.bind.annotation.XmlType;
  *         &lt;element name="ai" type="{http://www.testlum.com/testing/model/scenario}ai"/&gt;
  *         &lt;element name="websocket" type="{http://www.testlum.com/testing/model/scenario}websocket"/&gt;
  *       &lt;/choice&gt;
- *       &lt;attribute name="strategyAlias" type="{http://www.testlum.com/testing/model/scenario}nonEmptyString" default="DEFAULT" /&gt;
+ *       &lt;attribute name="strategyAlias" use="required" type="{http://www.testlum.com/testing/model/scenario}nonEmptyString" /&gt;
  *       &lt;attribute name="credentials" use="required" type="{http://www.testlum.com/testing/model/scenario}jsonFileExtension" /&gt;
  *       &lt;attribute name="tokenVariable" type="{http://www.testlum.com/testing/model/scenario}nonEmptyString" /&gt;
  *       &lt;attribute name="autoLogout" type="{http://www.w3.org/2001/XMLSchema}boolean" default="true" /&gt;
@@ -57,8 +57,8 @@ import jakarta.xml.bind.annotation.XmlType;
  *   &lt;/complexContent&gt;
  * &lt;/complexType&gt;
  * }&lt;/pre&gt;
- *
- *
+ * 
+ * 
  */
 @XmlAccessorType(XmlAccessType.FIELD)
 @XmlType(name = "auth", propOrder = {
@@ -98,7 +98,7 @@ public class Auth
         @XmlElement(name = "websocket", type = Websocket.class)
     })
     protected List<AbstractCommand> commands;
-    @XmlAttribute(name = "strategyAlias")
+    @XmlAttribute(name = "strategyAlias", required = true)
     protected String strategyAlias;
     @XmlAttribute(name = "credentials", required = true)
     protected String credentials;
@@ -109,20 +109,20 @@ public class Auth
 
     /**
      * Gets the value of the commands property.
-     *
+     * 
      * <p>This accessor method returns a reference to the live list,
      * not a snapshot. Therefore any modification you make to the
      * returned list will be present inside the Jakarta XML Binding object.
      * This is why there is not a {@code set} method for the commands property.</p>
-     *
+     * 
      * <p>
      * For example, to add a new item, do as follows:
      * </p>
      * <pre>
      * getCommands().add(newItem);
      * </pre>
-     *
-     *
+     * 
+     * 
      * <p>
      * Objects of the following type(s) are allowed in the list
      * {@link Ai }
@@ -153,8 +153,8 @@ public class Auth
      * {@link Web }
      * {@link Websocket }
      * </p>
-     *
-     *
+     * 
+     * 
      * @return
      *     The value of the commands property.
      */
@@ -167,27 +167,23 @@ public class Auth
 
     /**
      * Gets the value of the strategyAlias property.
-     *
+     * 
      * @return
      *     possible object is
      *     {@link String }
-     *
+     *     
      */
     public String getStrategyAlias() {
-        if (strategyAlias == null) {
-            return "DEFAULT";
-        } else {
-            return strategyAlias;
-        }
+        return strategyAlias;
     }
 
     /**
      * Sets the value of the strategyAlias property.
-     *
+     * 
      * @param value
      *     allowed object is
      *     {@link String }
-     *
+     *     
      */
     public void setStrategyAlias(String value) {
         this.strategyAlias = value;
@@ -195,11 +191,11 @@ public class Auth
 
     /**
      * Gets the value of the credentials property.
-     *
+     * 
      * @return
      *     possible object is
      *     {@link String }
-     *
+     *     
      */
     public String getCredentials() {
         return credentials;
@@ -207,11 +203,11 @@ public class Auth
 
     /**
      * Sets the value of the credentials property.
-     *
+     * 
      * @param value
      *     allowed object is
      *     {@link String }
-     *
+     *     
      */
     public void setCredentials(String value) {
         this.credentials = value;
@@ -219,11 +215,11 @@ public class Auth
 
     /**
      * Gets the value of the tokenVariable property.
-     *
+     * 
      * @return
      *     possible object is
      *     {@link String }
-     *
+     *     
      */
     public String getTokenVariable() {
         return tokenVariable;
@@ -231,11 +227,11 @@ public class Auth
 
     /**
      * Sets the value of the tokenVariable property.
-     *
+     * 
      * @param value
      *     allowed object is
      *     {@link String }
-     *
+     *     
      */
     public void setTokenVariable(String value) {
         this.tokenVariable = value;
@@ -243,11 +239,11 @@ public class Auth
 
     /**
      * Gets the value of the autoLogout property.
-     *
+     * 
      * @return
      *     possible object is
      *     {@link Boolean }
-     *
+     *     
      */
     public boolean isAutoLogout() {
         if (autoLogout == null) {
@@ -259,11 +255,11 @@ public class Auth
 
     /**
      * Sets the value of the autoLogout property.
-     *
+     * 
      * @param value
      *     allowed object is
      *     {@link Boolean }
-     *
+     *     
      */
     public void setAutoLogout(Boolean value) {
         this.autoLogout = value;

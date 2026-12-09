@@ -9,21 +9,21 @@ import jakarta.xml.bind.annotation.XmlType;
 
 /**
  * &lt;p&gt;Java class for jwtAuthStrategy complex type&lt;/p&gt;.
- *
+ * 
  * &lt;p&gt;The following schema fragment specifies the expected content contained within this class.&lt;/p&gt;
- *
+ * 
  * &lt;pre&gt;{&#064;code
  * &lt;complexType name="jwtAuthStrategy"&gt;
  *   &lt;complexContent&gt;
  *     &lt;extension base="{http://www.testlum.com/testing/model/global-config}authStrategy"&gt;
- *       &lt;attribute name="loginEndpoint" use="required" type="{http://www.testlum.com/testing/model/global-config}url" /&gt;
- *       &lt;attribute name="tokenName" type="{http://www.testlum.com/testing/model/global-config}nonEmptyString" default="token" /&gt;
+ *       &lt;attribute name="loginEndpoint" use="required" type="{http://www.testlum.com/testing/model/global-config}nonEmptyString" /&gt;
+ *       &lt;attribute name="tokenName" use="required" type="{http://www.testlum.com/testing/model/global-config}nonEmptyString" /&gt;
  *     &lt;/extension&gt;
  *   &lt;/complexContent&gt;
  * &lt;/complexType&gt;
  * }&lt;/pre&gt;
- *
- *
+ * 
+ * 
  */
 @XmlAccessorType(XmlAccessType.FIELD)
 @XmlType(name = "jwtAuthStrategy")
@@ -33,16 +33,16 @@ public class JwtAuthStrategy
 
     @XmlAttribute(name = "loginEndpoint", required = true)
     protected String loginEndpoint;
-    @XmlAttribute(name = "tokenName")
+    @XmlAttribute(name = "tokenName", required = true)
     protected String tokenName;
 
     /**
      * Gets the value of the loginEndpoint property.
-     *
+     * 
      * @return
      *     possible object is
      *     {@link String }
-     *
+     *     
      */
     public String getLoginEndpoint() {
         return loginEndpoint;
@@ -50,11 +50,11 @@ public class JwtAuthStrategy
 
     /**
      * Sets the value of the loginEndpoint property.
-     *
+     * 
      * @param value
      *     allowed object is
      *     {@link String }
-     *
+     *     
      */
     public void setLoginEndpoint(String value) {
         this.loginEndpoint = value;
@@ -62,27 +62,23 @@ public class JwtAuthStrategy
 
     /**
      * Gets the value of the tokenName property.
-     *
+     * 
      * @return
      *     possible object is
      *     {@link String }
-     *
+     *     
      */
     public String getTokenName() {
-        if (tokenName == null) {
-            return "token";
-        } else {
-            return tokenName;
-        }
+        return tokenName;
     }
 
     /**
      * Sets the value of the tokenName property.
-     *
+     * 
      * @param value
      *     allowed object is
      *     {@link String }
-     *
+     *     
      */
     public void setTokenName(String value) {
         this.tokenName = value;

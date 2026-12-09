@@ -27,7 +27,7 @@ class WebhookServerFlowTest {
     private final WebhookEndpoint endpoint = new WebhookEndpoint(
             "https://my.ngrok.app/hooks/payment", WebhookMatcherType.BODY_KEY, "userId");
     private JdkInboundServer server;
-    private long scenarioStart;
+    private WebhookBuffer.ScenarioScope scenario;
 
     @BeforeEach
     void startServerAndScenario() {
@@ -35,12 +35,12 @@ class WebhookServerFlowTest {
         registry.register("dev", "PAYMENT", endpoint);
         server = new JdkInboundServer(true, "127.0.0.1", 0, 10, new WebhookRequestHandler(registry, buffer));
         server.start();
-        scenarioStart = buffer.scenarioStarted();
+        scenario = buffer.scenarioStarted();
     }
 
     @AfterEach
     void finishScenarioAndStopServer() {
-        buffer.scenarioFinished(scenarioStart);
+        scenario.close();
         server.stop(Duration.ZERO);
     }
 
@@ -84,14 +84,14 @@ class WebhookServerFlowTest {
         assertEquals(1, buffer.size(endpoint));
         assertFalse(delivery.isDone(), "the sender is still waiting for the reply");
 
-        buffer.scenarioFinished(scenarioStart);
+        scenario.close();
 
         assertEquals(404, delivery.get(5, TimeUnit.SECONDS).statusCode());
     }
 
     @Test
     void webhookArrivingWhileNoScenarioRunsGetsNotFound() throws Exception {
-        buffer.scenarioFinished(scenarioStart);
+        scenario.close();
 
         assertEquals(404, send("/hooks/payment", "{\"userId\": \"42\"}").get(5, TimeUnit.SECONDS).statusCode());
     }

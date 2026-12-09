@@ -18,17 +18,12 @@ public class InboundDtoMapper {
         String method = exchange.getRequestMethod();
         String path = exchange.getRequestURI().getPath();
         String rawQuery = exchange.getRequestURI().getRawQuery();
-
         Map<String, List<String>> headers = fetchRequestHeaders(exchange);
-
         byte[] body;
         try (InputStream inputStream = exchange.getRequestBody()) {
             body = inputStream.readAllBytes();
         }
-
-        return new InboundRequest(method, path, rawQuery, headers,
-                parseQuery(rawQuery), body);
-
+        return new InboundRequest(method, path, rawQuery, headers, parseQuery(rawQuery), body);
     }
 
     private Map<String, List<String>> fetchRequestHeaders(final HttpExchange exchange) {

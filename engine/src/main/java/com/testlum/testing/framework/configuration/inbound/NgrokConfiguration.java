@@ -16,30 +16,21 @@ public class NgrokConfiguration {
     public NgrokConfigProvider ngrokConfigProvider(final GlobalTestConfiguration globalTestConfiguration) {
         HttpServer httpServer = globalTestConfiguration.getHttpServer();
         if (httpServer == null || httpServer.getNgrok() == null || !httpServer.isEnabled()) {
-            return disabledNgrokConfigProvider();
+            return new DisabledNgrokConfigProvider();
         }
-        Ngrok ngrokConfig = httpServer.getNgrok();
-        return new NgrokConfigProviderImpl(ngrokConfig);
+        return new PropertiesNgrokConfigProvider(httpServer.getNgrok());
     }
 
     @Bean(destroyMethod = "stop")
     public NgrokTunnel ngrokTunnel(final NgrokConfigProvider config,
                                    final InboundServer localServer) {
-        if (!config.isEnabled()) {
-            return null;
-        }
         return new NgrokTunnel(config, localServer);
     }
 
-    private NgrokConfigProvider disabledNgrokConfigProvider() {
-        return new DisabledNgrokConfigProvider();
-    }
+    private static class PropertiesNgrokConfigProvider implements NgrokConfigProvider {
+        private final Ngrok ngrokConfig;
 
-    private class NgrokConfigProviderImpl implements NgrokConfigProvider {
-       private final Ngrok ngrokConfig;
-
-
-        private NgrokConfigProviderImpl(final Ngrok ngrokConfig) {
+        private PropertiesNgrokConfigProvider(final Ngrok ngrokConfig) {
             this.ngrokConfig = ngrokConfig;
         }
 
@@ -59,7 +50,7 @@ public class NgrokConfiguration {
         }
     }
 
-    private class DisabledNgrokConfigProvider implements NgrokConfigProvider {
+    private static class DisabledNgrokConfigProvider implements NgrokConfigProvider {
         @Override
         public boolean isEnabled() {
             return false;

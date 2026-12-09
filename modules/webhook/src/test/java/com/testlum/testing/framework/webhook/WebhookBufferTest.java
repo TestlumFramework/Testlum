@@ -25,11 +25,11 @@ class WebhookBufferTest {
     private final WebhookEndpoint endpoint =
             endpoint("https://x.app/hook", WebhookMatcherType.HEADER, "X-User-Id");
     private final WebhookBuffer buffer = new WebhookBuffer(100);
-    private long scenarioStart;
+    private WebhookBuffer.ScenarioScope scenario;
 
     @BeforeEach
     void startScenario() {
-        scenarioStart = buffer.scenarioStarted();
+        scenario = buffer.scenarioStarted();
     }
 
     @Test
@@ -101,7 +101,7 @@ class WebhookBufferTest {
         BufferedWebhook unclaimed = buffer.add(webhookFor("42"), endpoint);
         assertFalse(unclaimed.isReplied(), "the sender waits while the scenario runs");
 
-        buffer.scenarioFinished(scenarioStart);
+        scenario.close();
 
         assertEquals(404, unclaimed.reply(200), "the sender got 404");
         assertEquals(0, buffer.size(endpoint));
@@ -112,14 +112,14 @@ class WebhookBufferTest {
         BufferedWebhook claimed = buffer.add(webhookFor("42"), endpoint);
         buffer.claim(endpoint, matcherFor("42"), Duration.ZERO).orElseThrow().reply(201);
 
-        buffer.scenarioFinished(scenarioStart);
+        scenario.close();
 
         assertEquals(201, claimed.reply(404));
     }
 
     @Test
     void webhookArrivingWhileNoScenarioRunsGetsNotFoundAtOnce() {
-        buffer.scenarioFinished(scenarioStart);
+        scenario.close();
 
         BufferedWebhook orphan = buffer.add(webhookFor("42"), endpoint);
 
@@ -130,14 +130,14 @@ class WebhookBufferTest {
     @Test
     void parallelScenarioKeepsOnlyWebhooksThatArrivedWhileItRuns() {
         BufferedWebhook beforeSecondScenario = buffer.add(webhookFor("1"), endpoint);
-        long secondScenarioStart = buffer.scenarioStarted();
+        WebhookBuffer.ScenarioScope secondScenario = buffer.scenarioStarted();
         BufferedWebhook duringBothScenarios = buffer.add(webhookFor("2"), endpoint);
 
-        buffer.scenarioFinished(scenarioStart);
+        scenario.close();
         assertAll(
                 () -> assertTrue(beforeSecondScenario.isReplied(), "only the finished scenario could claim it"),
                 () -> assertFalse(duringBothScenarios.isReplied(), "the second scenario can still claim it"));
-        buffer.scenarioFinished(secondScenarioStart);
+        secondScenario.close();
 
         assertEquals(404, duringBothScenarios.reply(200), "released when the second scenario finished too");
     }

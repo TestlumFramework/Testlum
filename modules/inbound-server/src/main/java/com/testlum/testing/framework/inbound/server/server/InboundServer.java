@@ -12,6 +12,8 @@ public interface InboundServer {
 
     String getHost();
 
+    String getLocalUrl();
+
     boolean isRunning();
 
 }

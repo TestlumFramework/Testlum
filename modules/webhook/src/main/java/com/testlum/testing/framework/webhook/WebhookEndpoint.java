@@ -85,11 +85,6 @@ public final class WebhookEndpoint {
                 && Objects.equals(matcherKey, other.matcherKey);
     }
 
-    @Override
-    public String toString() {
-        return path;
-    }
-
     private static PathContainer toPathContainer(final String requestPath) {
         return PathContainer.parsePath(WebhookUrlUtil.normalizePath(requestPath), PATH_OPTIONS);
     }
@@ -118,5 +113,10 @@ public final class WebhookEndpoint {
     private static String eraseVariableNames(final String path) {
         return PATH_VARIABLE.matcher(path).replaceAll(variable -> Matcher.quoteReplacement(
                 "{" + variable.group(CATCH_ALL) + Objects.toString(variable.group(REGEX), "") + "}"));
+    }
+
+    @Override
+    public String toString() {
+        return path;
     }
 }

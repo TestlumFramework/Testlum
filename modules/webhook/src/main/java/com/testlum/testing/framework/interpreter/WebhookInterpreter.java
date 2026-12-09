@@ -43,10 +43,6 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
     private static final String REPLY_STATUS = "Reply status";
     private static final String RECEIVED_REQUEST = "Received request";
     private static final String RECEIVED_HEADERS = "Received headers";
-    private static final String RECEIVED_REQUEST_LOG = LogFormat.table(RECEIVED_REQUEST);
-    private static final String MATCH_VALUE_LOG = LogFormat.table(MATCH_VALUE);
-    private static final String TIMEOUT_LOG = LogFormat.table(TIMEOUT);
-    private static final String REPLY_STATUS_LOG = LogFormat.table(REPLY_STATUS);
 
     private final WebhookIntegrationRegistry integrations;
     private final WebhookBuffer buffer;
@@ -61,31 +57,21 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
 
     @Override
     protected void acceptImpl(final Webhook o, final CommandResult result) {
-        Webhook webhook = injectCommand(o);
-        String alias = webhook.getAlias();
-        WebhookEndpoint endpoint = findEndpoint(alias);
         checkInboundServerIsRunning();
-        int replyStatus = Objects.nonNull(webhook.getStatus()) ? webhook.getStatus() : DEFAULT_REPLY_STATUS;
-        logWebhookInfo(alias, endpoint, webhook);
-        addWebhookMetaData(alias, endpoint, webhook, replyStatus, result);
+        Webhook webhook = injectCommand(o);
+        WebhookStep step = resolveStep(webhook);
+        reportStep(step, result);
 
-        BufferedWebhook received = awaitWebhook(alias, endpoint, webhook);
-        addReceivedRequest(received.getRequest(), result);
-        log.info(REPLY_STATUS_LOG, received.reply(replyStatus));
-        validate(webhook, received.getRequest(), result);
-    }
+        BufferedWebhook received = awaitWebhook(step);
+        int replied = received.reply(step.replyStatus());
+        log.info(LogFormat.table(REPLY_STATUS), replied);
 
-    private BufferedWebhook awaitWebhook(final String alias, final WebhookEndpoint endpoint, final Webhook webhook) {
-        Duration timeout = Duration.ofSeconds(webhook.getTimeout());
-        return buffer.claim(endpoint, WebhookMatchers.forStep(alias, endpoint, webhook.getMatchValue()), timeout)
-                .orElseThrow(() -> noWebhookReceived(alias, endpoint, webhook));
-    }
-
-    private WebhookEndpoint findEndpoint(final String alias) {
-        return integrations.find(alias, dependencies.getEnvironment())
-                .orElseThrow(() -> new DefaultFrameworkException(String.format(
-                        "Webhook integration with alias '%s' is not configured or not enabled for environment '%s'",
-                                alias, dependencies.getEnvironment())));
+        InboundRequest request = received.getRequest();
+        Map<String, String> actualHeaders = firstValues(request.getHeaders());
+        String actualBody = new String(request.getBody(), StandardCharsets.UTF_8);
+        reportReceivedRequest(request, actualHeaders, result);
+        setContextBody(getContextBodyKey(webhook.getExpected()), actualBody);
+        validate(webhook, actualHeaders, actualBody, result);
     }
 
     private void checkInboundServerIsRunning() {
@@ -95,21 +81,58 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
         }
     }
 
-    private void addReceivedRequest(final InboundRequest request, final CommandResult result) {
-        String received = request.getMethod() + " " + request.getPath()
-                + request.getRawQuery().map(query -> "?" + query).orElse("");
-        log.info(RECEIVED_REQUEST_LOG, received);
-        result.put(RECEIVED_REQUEST, received);
+    private WebhookStep resolveStep(final Webhook webhook) {
+        String alias = webhook.getAlias();
+        return new WebhookStep(alias, findEndpoint(alias), webhook.getMatchValue(),
+                Duration.ofSeconds(webhook.getTimeout()),
+                Objects.requireNonNullElse(webhook.getStatus(), DEFAULT_REPLY_STATUS));
     }
 
-    private void validate(final Webhook webhook, final InboundRequest request, final CommandResult result) {
-        String actualBody = new String(request.getBody(), StandardCharsets.UTF_8);
-        setContextBody(getContextBodyKey(webhook.getExpected()), actualBody);
-        Map<String, String> actualHeaders = firstValues(request.getHeaders());
+    private WebhookEndpoint findEndpoint(final String alias) {
+        return integrations.find(alias, dependencies.getEnvironment())
+                .orElseThrow(() -> new DefaultFrameworkException(String.format(
+                        "Webhook integration with alias '%s' is not configured or not enabled for environment '%s'",
+                        alias, dependencies.getEnvironment())));
+    }
+
+    private BufferedWebhook awaitWebhook(final WebhookStep step) {
+        return buffer.claim(step.endpoint(),
+                        WebhookMatchers.forStep(step.alias(), step.endpoint(), step.matchValue()),
+                        step.timeout())
+                .orElseThrow(() -> noWebhookReceived(step));
+    }
+
+    private void reportStep(final WebhookStep step, final CommandResult result) {
+        report(ALIAS, step.alias(), result);
+        log.info(ENDPOINT_LOG, step.endpoint());
+        result.put(ENDPOINT, step.endpoint().getPath());
+        if (step.hasMatchValue()) {
+            report(MATCH_VALUE, step.matchValue(), result);
+        }
+        report(TIMEOUT, step.timeoutText(), result);
+        result.put(REPLY_STATUS, step.replyStatus());
+    }
+
+    private void reportReceivedRequest(final InboundRequest request,
+                                       final Map<String, String> actualHeaders,
+                                       final CommandResult result) {
+        String received = request.getMethod() + " " + request.getPath()
+                + request.getRawQuery().map(query -> "?" + query).orElse("");
+        report(RECEIVED_REQUEST, received, result);
         result.put(RECEIVED_HEADERS, actualHeaders.entrySet().stream()
                 .map(e -> String.format(HEADER_TEMPLATE, e.getKey(), e.getValue()))
                 .toList());
+    }
 
+    private static void report(final String name, final Object value, final CommandResult result) {
+        log.info(LogFormat.table(name), value);
+        result.put(name, value);
+    }
+
+    private void validate(final Webhook webhook,
+                          final Map<String, String> actualHeaders,
+                          final String actualBody,
+                          final CommandResult result) {
         HttpValidator validator = new HttpValidator(this, stringPrettifier);
         validateHeaders(webhook, actualHeaders, validator);
         validateBody(webhook, actualBody, validator, result);
@@ -141,21 +164,23 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
         }
     }
 
-    private DefaultFrameworkException noWebhookReceived(final String alias,
-                                                        final WebhookEndpoint endpoint,
-                                                        final Webhook webhook) {
-        StringBuilder message = new StringBuilder(String.format(
-                "No webhook received on alias '%s' (%s) within %d seconds", alias, endpoint, webhook.getTimeout()));
-        if (endpoint.getMatcherType() != WebhookMatcherType.NONE) {
-            message.append(String.format(" with %s '%s' = '%s'",
-                    WebhookMatchers.describe(endpoint.getMatcherType()), endpoint.getMatcherKey(),
-                    webhook.getMatchValue()));
-            int unmatched = buffer.size(endpoint);
-            if (unmatched > 0) {
-                message.append(String.format(". %d other webhook(s) on this endpoint didn't match", unmatched));
-            }
+    private DefaultFrameworkException noWebhookReceived(final WebhookStep step) {
+        String message = String.format("No webhook received on alias '%s' (%s) within %d seconds",
+                step.alias(), step.endpoint(), step.timeout().getSeconds());
+        return new DefaultFrameworkException(message + describeUnmatched(step));
+    }
+
+    private String describeUnmatched(final WebhookStep step) {
+        WebhookEndpoint endpoint = step.endpoint();
+        if (endpoint.getMatcherType() == WebhookMatcherType.NONE) {
+            return "";
         }
-        return new DefaultFrameworkException(message.toString());
+        String description = String.format(" with %s '%s' = '%s'",
+                WebhookMatchers.describe(endpoint.getMatcherType()), endpoint.getMatcherKey(), step.matchValue());
+        int unmatched = buffer.size(endpoint);
+        return unmatched > 0
+                ? description + String.format(". %d other webhook(s) on this endpoint didn't match", unmatched)
+                : description;
     }
 
     private Map<String, String> firstValues(final Map<String, List<String>> headers) {
@@ -168,28 +193,16 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
         return flat;
     }
 
-    private void logWebhookInfo(final String alias,
-                                final WebhookEndpoint endpoint,
-                                final Webhook webhook) {
-        log.info(ALIAS_LOG, alias);
-        log.info(ENDPOINT_LOG, endpoint);
-        if (StringUtils.isNotBlank(webhook.getMatchValue())) {
-            log.info(MATCH_VALUE_LOG, webhook.getMatchValue());
-        }
-        log.info(TIMEOUT_LOG, webhook.getTimeout() + "s");
-    }
+    private record WebhookStep(String alias, WebhookEndpoint endpoint, String matchValue,
+                               Duration timeout, int replyStatus) {
 
-    private void addWebhookMetaData(final String alias,
-                                    final WebhookEndpoint endpoint,
-                                    final Webhook webhook,
-                                    final int replyStatus,
-                                    final CommandResult result) {
-        result.put(ALIAS, alias);
-        result.put(ENDPOINT, endpoint.getPath());
-        if (StringUtils.isNotBlank(webhook.getMatchValue())) {
-            result.put(MATCH_VALUE, webhook.getMatchValue());
+        boolean hasMatchValue() {
+            return StringUtils.isNotBlank(matchValue);
         }
-        result.put(TIMEOUT, webhook.getTimeout() + "s");
-        result.put(REPLY_STATUS, replyStatus);
+
+        String timeoutText() {
+            return timeout.getSeconds() + "s";
+        }
+
     }
 }

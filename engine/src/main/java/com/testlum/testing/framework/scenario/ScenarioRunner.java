@@ -128,16 +128,21 @@ public class ScenarioRunner {
     }
 
     private void runScenarioCommands() {
-        long webhookScenarioStart = webhookBuffer.scenarioStarted();
-        try {
+        try (WebhookBuffer.ScenarioScope ignored = webhookBuffer.scenarioStarted()) {
             runCommands(scenarioArguments.getScenario().getCommands());
         } catch (StopSignalException ignore) {
             log.error(EXECUTION_STOP_SIGNAL_LOG);
         } finally {
-            webhookBuffer.scenarioFinished(webhookScenarioStart);
+            cleanupAfterScenario();
+        }
+    }
+
+    private void cleanupAfterScenario() {
+        try {
             if (scenarioArguments.isContainsUiSteps()) {
                 quitUiDrivers();
             }
+        } finally {
             cleanupDownloadedFiles();
         }
     }

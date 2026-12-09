@@ -42,11 +42,13 @@ public class WebhookConfiguration {
         }
         integrations.getWebhooks().getWebhook().stream()
                 .filter(Integration::isEnabled)
-                .forEach(webhook -> {
-                    WebhookEndpoint endpoint = toEndpoint(webhook);
-                    registry.register(env, webhook.getAlias(), endpoint);
-                    log.info("Webhook integration '{}' (env '{}') listens on {}", webhook.getAlias(), env, endpoint);
-                });
+                .forEach(webhook -> registerEndpoint(registry, env, webhook));
+    }
+
+    private void registerEndpoint(final WebhookIntegrationRegistry registry, final String env, final Webhook webhook) {
+        WebhookEndpoint endpoint = toEndpoint(webhook);
+        registry.register(env, webhook.getAlias(), endpoint);
+        log.info("Webhook integration '{}' (env '{}') listens on {}", webhook.getAlias(), env, endpoint);
     }
 
     private WebhookEndpoint toEndpoint(final Webhook webhook) {

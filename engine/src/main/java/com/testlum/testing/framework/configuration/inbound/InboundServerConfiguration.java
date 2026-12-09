@@ -17,8 +17,9 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class InboundServerConfiguration {
 
-    public static final int DEFAULT_INBOUND_SERVER_PORT = 58743;
-    public static final int MAX_PENDING_CONNECTIONS = 50;
+    private static final String LOCALHOST_ADDR = "127.0.0.1";
+    private static final int DEFAULT_INBOUND_SERVER_PORT = 58743;
+    private static final int MAX_PENDING_CONNECTIONS = 50;
 
     @Bean
     public InboundRequestHandler inboundRequestHandler(final WebhookIntegrationRegistry webhookIntegrationRegistry,
@@ -34,14 +35,18 @@ public class InboundServerConfiguration {
             return defaultInboundServer(handler);
         }
         return new JdkInboundServer(
-                httpServer.isEnabled(), httpServer.getHost(), httpServer.getPort(),
-                httpServer.getMaxThreads(), handler);
+                httpServer.isEnabled(),
+                httpServer.getHost(),
+                httpServer.getPort(),
+                httpServer.getMaxThreads(),
+                handler
+        );
     }
 
     @Bean(initMethod = "start", destroyMethod = "stop")
     public InboundServerLifecycle inboundServerLifecycle(final InboundServer inboundServer,
-                                                         @Autowired(required = false) final NgrokTunnel ngrokTunnel,
-                                                         final GlobalTestConfiguration globalTestConfiguration) {
+                                                         final GlobalTestConfiguration globalTestConfiguration,
+                                                         @Autowired(required = false) final NgrokTunnel ngrokTunnel) {
         HttpServer httpServer = globalTestConfiguration.getHttpServer();
         boolean enabled = httpServer != null && httpServer.isEnabled();
         return new InboundServerLifecycle(enabled, inboundServer, ngrokTunnel);
@@ -49,7 +54,12 @@ public class InboundServerConfiguration {
 
     private JdkInboundServer defaultInboundServer(final InboundRequestHandler handler) {
         return new JdkInboundServer(
-                false, "127.0.0.1", DEFAULT_INBOUND_SERVER_PORT, MAX_PENDING_CONNECTIONS, handler);
+                false,
+                LOCALHOST_ADDR,
+                DEFAULT_INBOUND_SERVER_PORT,
+                MAX_PENDING_CONNECTIONS,
+                handler
+        );
     }
 
 }

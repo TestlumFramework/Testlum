@@ -217,6 +217,16 @@ public final class LogMessage {
     public static final String INTEGRATION_CONFIG_TABLE_ALIAS_HEADER = "Alias";
     public static final String INTEGRATION_CONFIG_TABLE_ENABLED_HEADER = "Enabled";
 
+    public static final String INBOUND_SERVER_TABLE_TITLE = "Inbound HTTP Server Started";
+    public static final String INBOUND_SERVER_TABLE_LISTENING_ROW = "Listening on";
+    public static final String INBOUND_SERVER_TABLE_MAX_THREADS_ROW = "Max threads";
+    public static final String INBOUND_SERVER_TABLE_FOOTER =
+            "Requests are routed by URL path to webhook integrations; unknown paths get 404";
+
+    public static final String NGROK_TUNNEL_TABLE_TITLE = "Ngrok Tunnel Started";
+    public static final String NGROK_TUNNEL_TABLE_PUBLIC_URL_ROW = "Public URL";
+    public static final String NGROK_TUNNEL_TABLE_FORWARD_TO_ROW = "Forwarding to";
+
     public static final String TAG_CONFIG_TABLE_TITLE = "Tag Configuration";
     public static final String TAG_CONFIG_TABLE_TAG_HEADER = "Tag";
     public static final String TAG_CONFIG_TABLE_ENABLED_HEADER = "Enabled";

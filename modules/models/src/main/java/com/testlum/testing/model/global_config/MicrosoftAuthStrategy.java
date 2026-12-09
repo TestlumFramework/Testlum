@@ -9,23 +9,23 @@ import jakarta.xml.bind.annotation.XmlType;
 
 /**
  * &lt;p&gt;Java class for microsoftAuthStrategy complex type&lt;/p&gt;.
- *
+ * 
  * &lt;p&gt;The following schema fragment specifies the expected content contained within this class.&lt;/p&gt;
- *
+ * 
  * &lt;pre&gt;{&#064;code
  * &lt;complexType name="microsoftAuthStrategy"&gt;
  *   &lt;complexContent&gt;
  *     &lt;extension base="{http://www.testlum.com/testing/model/global-config}authStrategy"&gt;
  *       &lt;attribute name="clientId" use="required" type="{http://www.testlum.com/testing/model/global-config}nonEmptyString" /&gt;
  *       &lt;attribute name="clientSecret" use="required" type="{http://www.testlum.com/testing/model/global-config}nonEmptyString" /&gt;
- *       &lt;attribute name="tenant" type="{http://www.testlum.com/testing/model/global-config}nonEmptyString" default="common" /&gt;
+ *       &lt;attribute name="tenant" use="required" type="{http://www.testlum.com/testing/model/global-config}nonEmptyString" /&gt;
  *       &lt;attribute name="scope" use="required" type="{http://www.testlum.com/testing/model/global-config}nonEmptyString" /&gt;
  *     &lt;/extension&gt;
  *   &lt;/complexContent&gt;
  * &lt;/complexType&gt;
  * }&lt;/pre&gt;
- *
- *
+ * 
+ * 
  */
 @XmlAccessorType(XmlAccessType.FIELD)
 @XmlType(name = "microsoftAuthStrategy")
@@ -37,18 +37,18 @@ public class MicrosoftAuthStrategy
     protected String clientId;
     @XmlAttribute(name = "clientSecret", required = true)
     protected String clientSecret;
-    @XmlAttribute(name = "tenant")
+    @XmlAttribute(name = "tenant", required = true)
     protected String tenant;
     @XmlAttribute(name = "scope", required = true)
     protected String scope;
 
     /**
      * Gets the value of the clientId property.
-     *
+     * 
      * @return
      *     possible object is
      *     {@link String }
-     *
+     *     
      */
     public String getClientId() {
         return clientId;
@@ -56,11 +56,11 @@ public class MicrosoftAuthStrategy
 
     /**
      * Sets the value of the clientId property.
-     *
+     * 
      * @param value
      *     allowed object is
      *     {@link String }
-     *
+     *     
      */
     public void setClientId(String value) {
         this.clientId = value;
@@ -68,11 +68,11 @@ public class MicrosoftAuthStrategy
 
     /**
      * Gets the value of the clientSecret property.
-     *
+     * 
      * @return
      *     possible object is
      *     {@link String }
-     *
+     *     
      */
     public String getClientSecret() {
         return clientSecret;
@@ -80,11 +80,11 @@ public class MicrosoftAuthStrategy
 
     /**
      * Sets the value of the clientSecret property.
-     *
+     * 
      * @param value
      *     allowed object is
      *     {@link String }
-     *
+     *     
      */
     public void setClientSecret(String value) {
         this.clientSecret = value;
@@ -92,27 +92,23 @@ public class MicrosoftAuthStrategy
 
     /**
      * Gets the value of the tenant property.
-     *
+     * 
      * @return
      *     possible object is
      *     {@link String }
-     *
+     *     
      */
     public String getTenant() {
-        if (tenant == null) {
-            return "common";
-        } else {
-            return tenant;
-        }
+        return tenant;
     }
 
     /**
      * Sets the value of the tenant property.
-     *
+     * 
      * @param value
      *     allowed object is
      *     {@link String }
-     *
+     *     
      */
     public void setTenant(String value) {
         this.tenant = value;
@@ -120,11 +116,11 @@ public class MicrosoftAuthStrategy
 
     /**
      * Gets the value of the scope property.
-     *
+     * 
      * @return
      *     possible object is
      *     {@link String }
-     *
+     *     
      */
     public String getScope() {
         return scope;
@@ -132,11 +128,11 @@ public class MicrosoftAuthStrategy
 
     /**
      * Sets the value of the scope property.
-     *
+     * 
      * @param value
      *     allowed object is
      *     {@link String }
-     *
+     *     
      */
     public void setScope(String value) {
         this.scope = value;

@@ -255,7 +255,7 @@ public class ExceptionMessage {
     public static final String OAUTH_TOKEN_EXPIRES_IN_INVALID =
             "%s token response for strategy <%s> requires a positive integer expires_in";
     public static final String OAUTH_TOKEN_REQUEST_FAILED =
-            "%s token request failed for auth strategy <%s>: HTTP %d (%s)";
+            "%s token request failed for auth strategy <%s>: HTTP %d %s";
     public static final String AUTH_JWT_LOGIN_FAILED = "JWT login failed for auth strategy <%s>";
     public static final String AUTH_LOGIN_TOKEN_NOT_FOUND =
             "Login response does not contain token at path <%s> for auth strategy <%s>";

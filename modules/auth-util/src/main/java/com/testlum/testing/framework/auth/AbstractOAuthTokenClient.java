@@ -21,6 +21,7 @@ public abstract class AbstractOAuthTokenClient<C extends AuthStrategy> {
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
     private static final Duration READ_TIMEOUT = Duration.ofSeconds(30);
+    private static final int MAX_ERROR_DESCRIPTION_LENGTH = 1000;
 
     private final JacksonService jacksonService;
     private final RestClient restClient;
@@ -63,8 +64,8 @@ public abstract class AbstractOAuthTokenClient<C extends AuthStrategy> {
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED).accept(MediaType.APPLICATION_JSON)
                     .body(createForm(configuration, refreshToken)).retrieve().body(String.class);
         } catch (RestClientResponseException exception) {
-            throw oauthFailure(configuration.getAlias(), exception.getStatusCode().value(),
-                    extractErrorCode(exception.getResponseBodyAsString()));
+            String details = extractErrorDetails(exception.getResponseBodyAsString(), exception.getStatusText());
+            throw oauthFailure(configuration.getAlias(), exception.getStatusCode().value(), details);
         } catch (RestClientException exception) {
             throw new DefaultFrameworkException(
                     ExceptionMessage.OAUTH_TOKEN_TRANSPORT_ERROR, providerName(),
@@ -126,19 +127,32 @@ public abstract class AbstractOAuthTokenClient<C extends AuthStrategy> {
         return ((Number) value).longValue();
     }
 
-    private String extractErrorCode(final String response) {
-        if (StringUtils.isBlank(response)) {
-            return "unknown_error";
-        }
-        try {
-            Object parsed = jacksonService.readValue(response, Object.class);
-            if (parsed instanceof Map<?, ?> values) {
-                return knownErrorCode(values.get("error"));
+    private String extractErrorDetails(final String responseBody, final String statusText) {
+        if (StringUtils.isNotBlank(responseBody)) {
+            try {
+                Object parsed = jacksonService.readValue(responseBody, Object.class);
+                if (parsed instanceof Map<?, ?> values) {
+                    String errorCode = knownErrorCode(values.get("error"));
+                    Object rawDescription = values.get("error_description");
+                    if (rawDescription instanceof String description && StringUtils.isNotBlank(description)) {
+                        String normalized = description.replaceAll("\\s+", " ").trim();
+                        if (normalized.length() > MAX_ERROR_DESCRIPTION_LENGTH) {
+                            normalized = normalized.substring(0, MAX_ERROR_DESCRIPTION_LENGTH) + "...";
+                        }
+                        return "(" + errorCode + ")"
+                                + System.lineSeparator()
+                                + System.lineSeparator()
+                                + normalized;
+                    }
+                    if (!"unknown_error".equals(errorCode)) {
+                        return "(" + errorCode + ")";
+                    }
+                }
+            } catch (DefaultFrameworkException ignored) {
+                return "(" + StringUtils.defaultIfBlank(statusText, "unknown_error") + ")";
             }
-        } catch (DefaultFrameworkException exception) {
-            return "unknown_error";
         }
-        return "unknown_error";
+        return "(" + StringUtils.defaultIfBlank(statusText, "unknown_error") + ")";
     }
 
     private String knownErrorCode(final Object error) {

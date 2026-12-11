@@ -13,12 +13,17 @@
             <x:element name="jwt" type="tns:jwtAuthStrategy"/>
             <x:element name="basic" type="tns:basicAuthStrategy"/>
             <x:element name="custom" type="tns:customAuthStrategy"/>
+            <x:element name="google" type="tns:googleAuthStrategy"/>
+            <x:element name="microsoft" type="tns:microsoftAuthStrategy"/>
         </x:choice>
     </x:complexType>
 
     <x:complexType name="authStrategy" abstract="true">
         <x:attribute name="alias"
-                     type="tns:nonEmptyString"
+                     type="tns:configAlias"
+                     use="required"/>
+        <x:attribute name="enabled"
+                     type="x:boolean"
                      use="required"/>
     </x:complexType>
 
@@ -26,11 +31,11 @@
         <x:complexContent>
             <x:extension base="tns:authStrategy">
                 <x:attribute name="loginEndpoint"
-                             type="tns:url"
+                             type="tns:nonEmptyString"
                              use="required"/>
                 <x:attribute name="tokenName"
                              type="tns:nonEmptyString"
-                             default="token"/>
+                             use="required"/>
             </x:extension>
         </x:complexContent>
     </x:complexType>
@@ -45,6 +50,38 @@
         <x:complexContent>
             <x:extension base="tns:authStrategy">
                 <x:attribute name="className"
+                             type="tns:nonEmptyString"
+                             use="required"/>
+            </x:extension>
+        </x:complexContent>
+    </x:complexType>
+
+    <x:complexType name="googleAuthStrategy">
+        <x:complexContent>
+            <x:extension base="tns:authStrategy">
+                <x:attribute name="clientId"
+                             type="tns:nonEmptyString"
+                             use="required"/>
+                <x:attribute name="clientSecret"
+                             type="tns:nonEmptyString"
+                             use="required"/>
+            </x:extension>
+        </x:complexContent>
+    </x:complexType>
+
+    <x:complexType name="microsoftAuthStrategy">
+        <x:complexContent>
+            <x:extension base="tns:authStrategy">
+                <x:attribute name="clientId"
+                             type="tns:nonEmptyString"
+                             use="required"/>
+                <x:attribute name="clientSecret"
+                             type="tns:nonEmptyString"
+                             use="required"/>
+                <x:attribute name="tenant"
+                             type="tns:nonEmptyString"
+                             use="required"/>
+                <x:attribute name="scope"
                              type="tns:nonEmptyString"
                              use="required"/>
             </x:extension>

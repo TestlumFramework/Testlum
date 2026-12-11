@@ -2,6 +2,7 @@ package com.testlum.testing.framework.util;
 
 import com.testlum.testing.framework.constant.ExceptionMessage;
 import com.testlum.testing.framework.exception.DefaultFrameworkException;
+import com.testlum.testing.framework.exception.MissingSystemVariableException;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.StringEscapeUtils;
 import org.springframework.stereotype.Service;
@@ -39,7 +40,7 @@ public class SystemVariableService {
     private String getValue(final String key) {
         Map<String, String> env = System.getenv();
         if (Objects.isNull(env.get(key))) {
-            throw new DefaultFrameworkException(ExceptionMessage.ENV_VARIABLE_NOT_FOUND, key);
+            throw new MissingSystemVariableException(key);
         }
         return env.get(key);
     }

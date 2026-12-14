@@ -829,4 +829,28 @@ public class ObjectFactory {
         return new Ngrok();
     }
 
+    /**
+     * Create an instance of {@link Routes }
+     *
+     */
+    public Routes createRoutes() {
+        return new Routes();
+    }
+
+    /**
+     * Create an instance of {@link HttpRoutes }
+     *
+     */
+    public HttpRoutes createHttpRoutes() {
+        return new HttpRoutes();
+    }
+
+    /**
+     * Create an instance of {@link HttpRoute }
+     *
+     */
+    public HttpRoute createHttpRoute() {
+        return new HttpRoute();
+    }
+
 }

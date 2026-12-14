@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<x:schema xmlns:x="http://www.w3.org/2001/XMLSchema"
+          targetNamespace="http://www.testlum.com/testing/model/global-config"
+          xmlns:tns="http://www.testlum.com/testing/model/global-config"
+          elementFormDefault="qualified"
+          xmlns:jaxb="https://jakarta.ee/xml/ns/jaxb" jaxb:version="3.0">
+
+    <x:include schemaLocation="shared-config.xsd"/>
+
+    <x:complexType name="httpRoutes">
+        <x:annotation>
+            <x:documentation>
+                Requests that your system sends to Testlum's own HTTP server.
+            </x:documentation>
+        </x:annotation>
+        <x:sequence>
+            <x:element name="route" type="tns:httpRoute" maxOccurs="unbounded"/>
+        </x:sequence>
+    </x:complexType>
+
+    <x:complexType name="httpRoute">
+        <x:complexContent>
+            <x:extension base="tns:route">
+                <x:sequence>
+                    <x:element name="matcher" type="tns:matcher" minOccurs="0">
+                        <x:annotation>
+                            <x:documentation>
+                                How a step finds its request among the ones the route received.
+                                Without a matcher, a step takes the oldest request of the route.
+                            </x:documentation>
+                        </x:annotation>
+                    </x:element>
+                </x:sequence>
+                <x:attribute name="method" type="tns:httpMethod" />
+                <x:attribute name="path" type="tns:routePath" use="required">
+                    <x:annotation>
+                        <x:documentation>
+                            Requests to this path of the HTTP server go to the route. Patterns:
+                            /hooks/pay - this path only;
+                            /hooks/{id}, /hooks/{id:\d+} - one path segment, available to the byPathVar matcher;
+                            /hooks/* - one path segment, * also matches part of a segment: /hooks/*.json;
+                            /hooks/** or /hooks/{*rest} - /hooks and everything under it; /** - every path.
+                            When several routes match a request, the one with the most specific path gets it;
+                            for the same path, a route with a method wins over a route without one.
+                        </x:documentation>
+                    </x:annotation>
+                </x:attribute>
+            </x:extension>
+        </x:complexContent>
+    </x:complexType>
+
+    <x:simpleType name="routePath">
+        <x:restriction base="x:string">
+            <x:pattern value="/[^?#\s]*"/>
+            <x:pattern value=".*\$\{[^{}\s]+\}.*"/>
+        </x:restriction>
+    </x:simpleType>
+
+    <x:simpleType name="httpMethod">
+        <x:restriction base="x:string">
+            <x:enumeration value="GET"/>
+            <x:enumeration value="POST"/>
+            <x:enumeration value="PUT"/>
+            <x:enumeration value="PATCH"/>
+            <x:enumeration value="DELETE"/>
+            <x:enumeration value="HEAD"/>
+            <x:enumeration value="OPTIONS"/>
+            <x:enumeration value="TRACE"/>
+        </x:restriction>
+    </x:simpleType>
+
+    <x:complexType name="matcher">
+        <x:choice>
+            <x:element name="byHeader" type="tns:nonEmptyString"/>
+            <x:element name="byQueryParam" type="tns:nonEmptyString"/>
+            <x:element name="byBodyKey" type="tns:nonEmptyString"/>
+            <x:element name="byPathVar" type="tns:nonEmptyString"/>
+        </x:choice>
+    </x:complexType>
+
+</x:schema>

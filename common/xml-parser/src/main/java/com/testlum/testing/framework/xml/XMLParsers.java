@@ -4,6 +4,7 @@ import com.google.common.base.Supplier;
 import com.google.common.base.Suppliers;
 import com.testlum.testing.model.global_config.GlobalTestConfiguration;
 import com.testlum.testing.model.global_config.Integrations;
+import com.testlum.testing.model.global_config.Routes;
 import com.testlum.testing.model.global_config.UiConfig;
 import com.testlum.testing.model.pages.Page;
 import com.testlum.testing.model.scenario.Scenario;
@@ -34,6 +35,11 @@ public class XMLParsers {
                     UiConfig.class,
                     com.testlum.testing.model.global_config.ObjectFactory.class));
 
+    private final Supplier<XMLParser<Routes>> routesXMLParser = Suppliers.
+            memoize(() -> new XMLParser<>(initSchema("schema/routes-config.xsd"),
+                    Routes.class,
+                    com.testlum.testing.model.global_config.ObjectFactory.class));
+
     private final Supplier<XMLParser<Page>> pageXMLParser = Suppliers.
             memoize(() -> new XMLParser<>(initSchema("schema/pages.xsd"),
                     Page.class,
@@ -59,6 +65,10 @@ public class XMLParsers {
 
     public XMLParser<UiConfig> forUiConfig() {
         return uiConfigXMLParser.get();
+    }
+
+    public XMLParser<Routes> forRoutes() {
+        return routesXMLParser.get();
     }
 
     public XMLParser<Page> forPageLocator() {

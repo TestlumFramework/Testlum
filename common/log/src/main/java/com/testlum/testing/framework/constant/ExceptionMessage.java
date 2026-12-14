@@ -9,6 +9,7 @@ public class ExceptionMessage {
 
     public static final String INTEGRATION_CONFIG_FILENAME = "integration.xml";
     public static final String UI_CONFIG_FILENAME = "ui.xml";
+    public static final String ROUTES_CONFIG_FILENAME = "routes.xml";
 
     public static final String NOT_DECLARED_WITH_INTERPRETER_FOR_CLASS =
             "Each non abstract interpreter must declare annotation InterpreterForClass. "
@@ -119,6 +120,13 @@ public class ExceptionMessage {
             + "with alias <%s> in the config by path: %s");
     public static final String INTEGRATION_ALIAS_NOT_MATCH = LogFormat.withRed("<%s> integration with alias <%s> not found "
             + "in all enabled environments (" + INTEGRATION_CONFIG_FILENAME + " files)");
+    public static final String SAME_ROUTE_ALIAS = LogFormat.withRed("More than one enabled route has alias <%s> in "
+            + ROUTES_CONFIG_FILENAME + " of environment <%s>. Aliases must be unique within the file");
+    public static final String ROUTE_ALIAS_NOT_MATCH = LogFormat.withRed("Route with alias <%s> is not configured or "
+            + "not enabled in " + ROUTES_CONFIG_FILENAME + " of environment <%s>. Every enabled environment must have "
+            + "the same enabled routes");
+    public static final String HTTP_ROUTE_NOT_FOUND = "Cannot find enabled <http> route with alias <%s> in "
+            + ROUTES_CONFIG_FILENAME;
     public static final String AUTH_NOT_PRESENT_IN_ALL_ENVS = LogFormat.withRed("<Api> integration with alias <%s> have "
             + "configuration for <auth> command, but not in all enabled environments (" + INTEGRATION_CONFIG_FILENAME
             + " files)");

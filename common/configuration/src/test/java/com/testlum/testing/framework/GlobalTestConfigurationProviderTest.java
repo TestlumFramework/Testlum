@@ -3,6 +3,7 @@ package com.testlum.testing.framework;
 import com.testlum.testing.framework.exception.DefaultFrameworkException;
 import com.testlum.testing.framework.util.InjectionService;
 import com.testlum.testing.framework.validator.IntegrationsValidator;
+import com.testlum.testing.framework.validator.RoutesValidator;
 import com.testlum.testing.framework.validator.UiConfigValidator;
 import com.testlum.testing.framework.vault.VaultService;
 import com.testlum.testing.framework.xml.XMLParser;
@@ -12,6 +13,7 @@ import com.testlum.testing.model.global_config.Environment;
 import com.testlum.testing.model.global_config.Environments;
 import com.testlum.testing.model.global_config.GlobalTestConfiguration;
 import com.testlum.testing.model.global_config.Integrations;
+import com.testlum.testing.model.global_config.Routes;
 import com.testlum.testing.model.global_config.UiConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -33,6 +35,7 @@ class GlobalTestConfigurationProviderTest {
     private XMLParsers xmlParsers;
     private UiConfigValidator uiConfigValidator;
     private IntegrationsValidator integrationsValidator;
+    private RoutesValidator routesValidator;
     private InjectionService injectionService;
     private GlobalTestConfigurationProvider provider;
     private ConfigurationLogger configurationLogger;
@@ -44,11 +47,12 @@ class GlobalTestConfigurationProviderTest {
         xmlParsers = mock(XMLParsers.class);
         uiConfigValidator = mock(UiConfigValidator.class);
         integrationsValidator = mock(IntegrationsValidator.class);
+        routesValidator = mock(RoutesValidator.class);
         injectionService = mock(InjectionService.class);
         configurationLogger = mock(ConfigurationLogger.class);
         provider = new GlobalTestConfigurationProvider(
                 testResourceSettings, fileSearcher, xmlParsers,
-                uiConfigValidator, integrationsValidator, injectionService, configurationLogger);
+                uiConfigValidator, integrationsValidator, routesValidator, injectionService, configurationLogger);
     }
 
     @Nested
@@ -208,6 +212,68 @@ class GlobalTestConfigurationProviderTest {
             UIConfiguration result = provider.getUiConfigs(environments, Optional.empty());
             assertNotNull(result);
             assertNotNull(result.get("dev"));
+        }
+    }
+
+    @Nested
+    class GetRoutesBean {
+        @Test
+        @SuppressWarnings("unchecked")
+        void readsRoutesXmlOfEachEnvironment() {
+            List<Environment> environments = List.of(createEnvironment("dev", true));
+            Routes routes = new Routes();
+            XMLParser<Routes> parser = mock(XMLParser.class);
+            File routesFile = new File("/test/routes.xml");
+            when(xmlParsers.forRoutes()).thenReturn(parser);
+            when(fileSearcher.searchFileFromEnvFolder("dev", TestResourceSettings.ROUTES_CONFIG_FILENAME))
+                    .thenReturn(Optional.of(routesFile));
+            when(parser.process(routesFile)).thenReturn(routes);
+            when(injectionService.injectFromSystem(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            EnvToRoutesMap result = provider.getRoutes(environments, Optional.empty());
+
+            assertSame(routes, result.get("dev"));
+            verify(configurationLogger).logRoutesConfiguration(result);
+            verify(routesValidator).validate(result);
+        }
+
+        @Test
+        void environmentWithoutRoutesXmlHasNoRoutes() {
+            List<Environment> environments = List.of(createEnvironment("dev", true));
+            when(fileSearcher.searchFileFromEnvFolder(anyString(), anyString())).thenReturn(Optional.empty());
+
+            EnvToRoutesMap result = provider.getRoutes(environments, Optional.empty());
+
+            assertNotNull(result.get("dev"));
+            assertNull(result.get("dev").getHttp());
+            verify(xmlParsers, never()).forRoutes();
+        }
+
+        @Test
+        @SuppressWarnings("unchecked")
+        void injectsFromVaultWhenPresent() {
+            XMLParser<Routes> parser = mock(XMLParser.class);
+            when(xmlParsers.forRoutes()).thenReturn(parser);
+            when(fileSearcher.searchFileFromEnvFolder(anyString(), anyString()))
+                    .thenReturn(Optional.of(new File("/test/routes.xml")));
+            when(parser.process(any(File.class))).thenReturn(new Routes());
+            when(injectionService.injectFromVault(any(VaultService.class), any()))
+                    .thenAnswer(inv -> inv.getArgument(1));
+            when(injectionService.injectFromSystem(any())).thenAnswer(inv -> inv.getArgument(0));
+
+            List<Environment> environments = List.of(createEnvironment("dev", true));
+            provider.getRoutes(environments, Optional.of(mock(VaultService.class)));
+
+            verify(injectionService).injectFromVault(any(VaultService.class), any(Routes.class));
+        }
+
+        @Test
+        void defaultRoutesAreThoseOfTheFirstEnvironment() {
+            Routes devRoutes = new Routes();
+            EnvToRoutesMap map = new EnvToRoutesMap(java.util.Map.of("dev", devRoutes, "stage", new Routes()));
+            List<Environment> environments = List.of(createEnvironment("dev", true), createEnvironment("stage", true));
+
+            assertSame(devRoutes, provider.getDefaultRoutes(map, environments));
         }
     }
 

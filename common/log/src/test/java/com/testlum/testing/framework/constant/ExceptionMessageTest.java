@@ -19,6 +19,11 @@ class ExceptionMessageTest {
         void uiConfigFilename() {
             assertEquals("ui.xml", ExceptionMessage.UI_CONFIG_FILENAME);
         }
+
+        @Test
+        void routesConfigFilename() {
+            assertEquals("routes.xml", ExceptionMessage.ROUTES_CONFIG_FILENAME);
+        }
     }
 
     @Nested

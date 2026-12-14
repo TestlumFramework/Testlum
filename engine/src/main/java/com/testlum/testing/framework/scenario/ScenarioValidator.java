@@ -69,6 +69,7 @@ import java.util.stream.Stream;
 public class ScenarioValidator implements XMLValidator<Scenario> {
 
     private static final String NO_VALUE_FOUND_FOR_KEY = "Unable to find value for key <%s>.";
+    private static final String DEFAULT_AUTH_STRATEGY_ALIAS = "DEFAULT";
     private static final Pattern VARIATION_VARIABLE_PATTERN = Pattern.compile("\\{\\{(.*?)}}");
 
     private final Integrations integrations;
@@ -500,7 +501,7 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
 
     private void validateAuthCommand(final Auth auth,
                                      final Integrations integrations) {
-        String alias = auth.getStrategyAlias();
+        String alias = Objects.requireNonNullElse(auth.getStrategyAlias(), DEFAULT_AUTH_STRATEGY_ALIAS);
         if (alias.contains(DelimiterConstant.DOUBLE_OPEN_BRACE)) {
             return;
         }

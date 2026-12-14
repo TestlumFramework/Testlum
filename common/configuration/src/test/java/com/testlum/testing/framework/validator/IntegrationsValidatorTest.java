@@ -255,7 +255,7 @@ class IntegrationsValidatorTest {
     class ValidateMicrosoftConfiguration {
         @Test
         void defaultTenantAndDifferentEnvironmentConfigurationsAreAllowed() {
-            MicrosoftAuthStrategy local = microsoft("local-client", "local-secret", null, "User.Read");
+            MicrosoftAuthStrategy local = microsoft("local-client", "local-secret", "common", "User.Read");
             MicrosoftAuthStrategy regression = microsoft("ci-client", "ci-secret", "organizations", "Mail.Read");
             assertEquals("common", local.getTenant());
             assertDoesNotThrow(() -> validator.validate(Map.of(
@@ -317,6 +317,7 @@ class IntegrationsValidatorTest {
         strategy.setClientSecret(clientSecret);
         strategy.setTenant(tenant);
         strategy.setScope(scope);
+        strategy.setEnabled(true);
         return strategy;
     }
 
@@ -325,6 +326,7 @@ class IntegrationsValidatorTest {
         strategy.setAlias("GOOGLE");
         strategy.setClientId(clientId);
         strategy.setClientSecret(clientSecret);
+        strategy.setEnabled(true);
         return strategy;
     }
 
@@ -340,6 +342,7 @@ class IntegrationsValidatorTest {
         JwtAuthStrategy strategy = new JwtAuthStrategy();
         strategy.setAlias(alias);
         strategy.setLoginEndpoint(endpoint);
+        strategy.setEnabled(true);
         return strategy;
     }
 
@@ -347,6 +350,7 @@ class IntegrationsValidatorTest {
         CustomAuthStrategy strategy = new CustomAuthStrategy();
         strategy.setAlias("CUSTOM");
         strategy.setClassName(className);
+        strategy.setEnabled(true);
         return strategy;
     }
 

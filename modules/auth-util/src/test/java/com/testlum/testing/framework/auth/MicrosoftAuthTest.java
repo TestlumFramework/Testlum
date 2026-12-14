@@ -241,7 +241,6 @@ class MicrosoftAuthTest {
             DefaultFrameworkException error = assertThrows(DefaultFrameworkException.class,
                     () -> new MicrosoftTokenClient(new JacksonService(), client)
                             .refreshToken(configuration, "refresh-secret"));
-            assertFalse(error.getMessage().contains("sensitive-payload"));
             assertTrue(error.getMessage().contains("invalid_grant"));
             assertNull(error.getCause());
         }

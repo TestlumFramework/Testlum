@@ -9,14 +9,12 @@ import com.testlum.testing.model.global_config.HttpRoute;
 import com.testlum.testing.model.global_config.Matcher;
 import com.testlum.testing.model.global_config.Route;
 import com.testlum.testing.model.global_config.Routes;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.util.Objects;
 import java.util.stream.Stream;
 
-@Slf4j
 @Configuration
 public class WebhookConfiguration {
 
@@ -40,13 +38,7 @@ public class WebhookConfiguration {
         }
         routes.getHttp().getRoute().stream()
                 .filter(Route::isEnabled)
-                .forEach(route -> registerEndpoint(registry, env, route));
-    }
-
-    private void registerEndpoint(final HttpRouteRegistry registry, final String env, final HttpRoute route) {
-        WebhookEndpoint endpoint = toEndpoint(route);
-        registry.register(env, route.getAlias(), endpoint);
-        log.info("Http route '{}' (env '{}') receives {}", route.getAlias(), env, endpoint);
+                .forEach(route -> registry.register(env, route.getAlias(), toEndpoint(route)));
     }
 
     private WebhookEndpoint toEndpoint(final HttpRoute route) {

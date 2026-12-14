@@ -146,7 +146,6 @@ public class GlobalTestConfigurationProvider {
         Map<String, Routes> routesMap = environments.stream()
                 .collect(Collectors.toMap(Environment::getFolder, env -> initRoutes(env, vaultService),
                         GlobalTestConfigurationProvider::rejectDuplicateEnvironment, LinkedHashMap::new));
-        configurationLogger.logRoutesConfiguration(routesMap);
         routesValidator.validate(routesMap);
         return new EnvToRoutesMap(routesMap);
     }

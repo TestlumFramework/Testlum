@@ -233,7 +233,6 @@ class GlobalTestConfigurationProviderTest {
             EnvToRoutesMap result = provider.getRoutes(environments, Optional.empty());
 
             assertSame(routes, result.get("dev"));
-            verify(configurationLogger).logRoutesConfiguration(result);
             verify(routesValidator).validate(result);
         }
 

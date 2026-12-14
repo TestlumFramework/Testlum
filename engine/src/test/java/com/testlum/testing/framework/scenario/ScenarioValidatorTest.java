@@ -583,11 +583,13 @@ class ScenarioValidatorTest {
         }
 
         private void configureAuthRegistry() {
-            var registry = new com.testlum.testing.model.global_config.AuthStrategies();
+            final var registry = new com.testlum.testing.model.global_config.AuthStrategies();
             var jwt = new com.testlum.testing.model.global_config.JwtAuthStrategy();
             jwt.setAlias("JWT");
+            jwt.setEnabled(true);
             var basic = new com.testlum.testing.model.global_config.BasicAuthStrategy();
             basic.setAlias("DEFAULT");
+            basic.setEnabled(true);
             registry.getJwtOrBasicOrCustom().add(jwt);
             registry.getJwtOrBasicOrCustom().add(basic);
             when(integrations.getAuthStrategies()).thenReturn(registry);

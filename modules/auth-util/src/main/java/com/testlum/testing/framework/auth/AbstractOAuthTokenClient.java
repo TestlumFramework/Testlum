@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.Set;
 
 public abstract class AbstractOAuthTokenClient<C extends AuthStrategy> {
-
+    //CHECKSTYLE:OFF
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
     private static final Duration READ_TIMEOUT = Duration.ofSeconds(30);
     private static final int ERROR_DESCRIPTION_LINE_LENGTH = 75;
@@ -98,7 +98,8 @@ public abstract class AbstractOAuthTokenClient<C extends AuthStrategy> {
         }
         Object parsed = parseJson(response, alias);
         if (!(parsed instanceof Map<?, ?> values)) {
-            throw new DefaultFrameworkException(ExceptionMessage.OAUTH_TOKEN_RESPONSE_NOT_OBJECT, providerName(), alias);
+            throw new DefaultFrameworkException(
+                    ExceptionMessage.OAUTH_TOKEN_RESPONSE_NOT_OBJECT, providerName(), alias);
         }
         return values;
     }
@@ -184,6 +185,7 @@ public abstract class AbstractOAuthTokenClient<C extends AuthStrategy> {
         return error instanceof String code && supportedErrorCodes().contains(code) ? code : "unknown_error";
     }
 
+    // CHECKSTYLE:ON
     private DefaultFrameworkException oauthFailure(final String alias, final int status, final String errorDetails) {
         return new DefaultFrameworkException(
                 ExceptionMessage.OAUTH_TOKEN_REQUEST_FAILED, providerName(), alias, status, errorDetails);

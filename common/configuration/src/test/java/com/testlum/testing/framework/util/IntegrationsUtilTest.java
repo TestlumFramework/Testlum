@@ -196,9 +196,11 @@ class IntegrationsUtilTest {
         void resolvesMicrosoftFromSelectedEnvironmentAndChecksRequestedType() {
             MicrosoftAuthStrategy local = new MicrosoftAuthStrategy();
             local.setAlias("MICROSOFT");
+            local.setEnabled(true);
             local.setClientId("local-client");
             MicrosoftAuthStrategy regression = new MicrosoftAuthStrategy();
             regression.setAlias("MICROSOFT");
+            regression.setEnabled(true);
             regression.setClientId("regression-client");
             IntegrationsUtil util = new IntegrationsUtil(new EnvToIntegrationMap(Map.of(
                     "local", authRegistry(local), "regression", authRegistry(regression))));
@@ -213,11 +215,13 @@ class IntegrationsUtilTest {
         @Test
         void resolvesGoogleFromSelectedEnvironmentWithItsOwnClientConfiguration() {
             GoogleAuthStrategy local = new GoogleAuthStrategy();
+            local.setEnabled(true);
             local.setAlias("GOOGLE");
             local.setClientId("local-client");
             local.setClientSecret("local-secret");
             GoogleAuthStrategy regression = new GoogleAuthStrategy();
             regression.setAlias("GOOGLE");
+            regression.setEnabled(true);
             regression.setClientId("regression-client");
             regression.setClientSecret("regression-secret");
             IntegrationsUtil util = new IntegrationsUtil(new EnvToIntegrationMap(Map.of(
@@ -272,6 +276,7 @@ class IntegrationsUtilTest {
         void duplicateAliasAcrossTypesIsNotHiddenByRequestedType() {
             JwtAuthStrategy jwt = new JwtAuthStrategy();
             jwt.setAlias("SAME");
+            jwt.setEnabled(true);
             IntegrationsUtil util = authUtil(basic("SAME"), jwt);
             assertThrows(DefaultFrameworkException.class,
                     () -> util.findAuthStrategy(BasicAuthStrategy.class, new AliasEnv("SAME", "dev")));
@@ -281,6 +286,7 @@ class IntegrationsUtilTest {
     private BasicAuthStrategy basic(final String alias) {
         BasicAuthStrategy strategy = new BasicAuthStrategy();
         strategy.setAlias(alias);
+        strategy.setEnabled(true);
         return strategy;
     }
 

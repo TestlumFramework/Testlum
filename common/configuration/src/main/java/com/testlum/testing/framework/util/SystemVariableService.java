@@ -1,7 +1,5 @@
 package com.testlum.testing.framework.util;
 
-import com.testlum.testing.framework.constant.ExceptionMessage;
-import com.testlum.testing.framework.exception.DefaultFrameworkException;
 import com.testlum.testing.framework.exception.MissingSystemVariableException;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.StringEscapeUtils;

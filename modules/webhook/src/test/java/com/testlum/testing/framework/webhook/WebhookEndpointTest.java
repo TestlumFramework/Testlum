@@ -15,16 +15,45 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class WebhookEndpointTest {
 
     @Test
-    void usesOnlyThePathOfTheIntegrationUrl() {
-        assertEquals("/hooks/payment", WebhookUrlUtil.pathOf("https://my.ngrok.app/hooks/payment"));
-        assertEquals("/hooks/payment", WebhookUrlUtil.pathOf("http://localhost:8080/hooks/payment/?a=1#x"));
-        assertEquals("/", WebhookUrlUtil.pathOf("https://my.ngrok.app"));
-        assertEquals("/orders/{orderId}", WebhookUrlUtil.pathOf("https://my.ngrok.app/orders/{orderId}"));
+    void pathIsNormalized() {
+        assertEquals("/hooks/payment", WebhookUrlUtil.normalizePath("/hooks/payment/"));
+        assertEquals("/hooks/payment", WebhookUrlUtil.normalizePath("hooks/payment"));
+        assertEquals("/", WebhookUrlUtil.normalizePath(""));
+        assertEquals("/hooks/payment", endpoint(" /hooks/payment/ ", WebhookMatcherType.NONE, null).getPath());
+    }
+
+    @Test
+    void routeWithoutMethodMatchesAnyMethod() {
+        WebhookEndpoint endpoint = endpoint("/hooks/payment", WebhookMatcherType.NONE, null);
+        assertTrue(endpoint.matchesAnyMethod());
+        assertTrue(endpoint.matches("GET", "/hooks/payment"));
+        assertTrue(endpoint.matches("POST", "/hooks/payment"));
+        assertFalse(endpoint.matches("POST", "/hooks/other"));
+        assertEquals("/hooks/payment", endpoint.toString());
+    }
+
+    @Test
+    void routeWithMethodMatchesOnlyThatMethod() {
+        WebhookEndpoint endpoint = new WebhookEndpoint("post", "/hooks/payment", WebhookMatcherType.NONE, null);
+        assertEquals("POST", endpoint.getMethod());
+        assertFalse(endpoint.matchesAnyMethod());
+        assertTrue(endpoint.matches("POST", "/hooks/payment"));
+        assertTrue(endpoint.matches("post", "/hooks/payment"));
+        assertFalse(endpoint.matches("GET", "/hooks/payment"));
+        assertFalse(endpoint.matches("POST", "/hooks/other"));
+        assertEquals("POST /hooks/payment", endpoint.toString());
+    }
+
+    @Test
+    void routingKeyHasTheMethod() {
+        assertEquals("GET /orders/{}",
+                new WebhookEndpoint("GET", "/orders/{id}", WebhookMatcherType.NONE, null).getRoutingKey());
+        assertEquals("* /orders/{}", endpoint("/orders/{id}", WebhookMatcherType.NONE, null).getRoutingKey());
     }
 
     @Test
     void exactPathMatchesWithOrWithoutTrailingSlash() {
-        WebhookEndpoint endpoint = endpoint("https://x.app/hooks/payment", WebhookMatcherType.NONE, null);
+        WebhookEndpoint endpoint = endpoint("/hooks/payment", WebhookMatcherType.NONE, null);
         assertTrue(endpoint.matchesPath("/hooks/payment"));
         assertTrue(endpoint.matchesPath("/hooks/payment/"));
         assertFalse(endpoint.matchesPath("/hooks/payment/extra"));
@@ -33,8 +62,8 @@ class WebhookEndpointTest {
 
     @Test
     void pathVariableMatchesExactlyOneSegment() {
-        WebhookEndpoint endpoint = endpoint("https://x.app/orders/{orderId}/paid", WebhookMatcherType.NONE, null);
-        assertEquals("/orders/{}/paid", endpoint.getRoutingKey());
+        WebhookEndpoint endpoint = endpoint("/orders/{orderId}/paid", WebhookMatcherType.NONE, null);
+        assertEquals("* /orders/{}/paid", endpoint.getRoutingKey());
         assertEquals(Set.of("orderId"), endpoint.getPathVariables());
         assertTrue(endpoint.matchesPath("/orders/123/paid"));
         assertFalse(endpoint.matchesPath("/orders/1/2/paid"));
@@ -45,9 +74,9 @@ class WebhookEndpointTest {
 
     @Test
     void pathVariableWithRegexMatchesOnlyThatRegex() {
-        WebhookEndpoint endpoint = endpoint("https://x.app/orders/{orderId:\\d{3}}", WebhookMatcherType.PATH_VAR,
+        WebhookEndpoint endpoint = endpoint("/orders/{orderId:\\d{3}}", WebhookMatcherType.PATH_VAR,
                 "orderId");
-        assertEquals("/orders/{:\\d{3}}", endpoint.getRoutingKey());
+        assertEquals("* /orders/{:\\d{3}}", endpoint.getRoutingKey());
         assertEquals(Set.of("orderId"), endpoint.getPathVariables());
         assertTrue(endpoint.matchesPath("/orders/123"));
         assertFalse(endpoint.matchesPath("/orders/1234"));
@@ -56,66 +85,66 @@ class WebhookEndpointTest {
 
     @Test
     void singleStarMatchesOneSegmentOrPartOfIt() {
-        WebhookEndpoint anySegment = endpoint("https://x.app/hooks/*", WebhookMatcherType.NONE, null);
+        WebhookEndpoint anySegment = endpoint("/hooks/*", WebhookMatcherType.NONE, null);
         assertTrue(anySegment.matchesPath("/hooks/refunds"));
         assertFalse(anySegment.matchesPath("/hooks/refunds/42"));
         assertFalse(anySegment.matchesPath("/hooks"));
 
-        WebhookEndpoint json = endpoint("https://x.app/hooks/*.json", WebhookMatcherType.NONE, null);
+        WebhookEndpoint json = endpoint("/hooks/*.json", WebhookMatcherType.NONE, null);
         assertTrue(json.matchesPath("/hooks/event.json"));
         assertFalse(json.matchesPath("/hooks/event.xml"));
     }
 
     @Test
     void doubleStarMatchesThePathAndEverythingUnderIt() {
-        WebhookEndpoint hooks = endpoint("https://x.app/hooks/**", WebhookMatcherType.NONE, null);
+        WebhookEndpoint hooks = endpoint("/hooks/**", WebhookMatcherType.NONE, null);
         assertTrue(hooks.matchesPath("/hooks"));
         assertTrue(hooks.matchesPath("/hooks/refunds"));
         assertTrue(hooks.matchesPath("/hooks/refunds/42/items/"));
         assertFalse(hooks.matchesPath("/hooksx"));
         assertFalse(hooks.matchesPath("/other/hooks"));
 
-        WebhookEndpoint everything = endpoint("http://127.0.0.1:58743/**", WebhookMatcherType.NONE, null);
+        WebhookEndpoint everything = endpoint("/**", WebhookMatcherType.NONE, null);
         assertTrue(everything.matchesPath("/"));
         assertTrue(everything.matchesPath("/any/path/at/all"));
     }
 
     @Test
     void catchAllVariableCapturesTheRestOfThePath() {
-        WebhookEndpoint endpoint = endpoint("https://x.app/hooks/{*rest}", WebhookMatcherType.PATH_VAR, "rest");
-        assertEquals("/hooks/{*}", endpoint.getRoutingKey());
+        WebhookEndpoint endpoint = endpoint("/hooks/{*rest}", WebhookMatcherType.PATH_VAR, "rest");
+        assertEquals("* /hooks/{*}", endpoint.getRoutingKey());
         assertEquals(Map.of("rest", "/refunds/42"), endpoint.extractPathVariables("/hooks/refunds/42"));
     }
 
     @Test
-    void hostOnlyUrlIsTheRootPathOnly() {
-        WebhookEndpoint endpoint = endpoint("http://127.0.0.1:58743", WebhookMatcherType.NONE, null);
+    void rootPathMatchesOnlyTheRoot() {
+        WebhookEndpoint endpoint = endpoint("/", WebhookMatcherType.NONE, null);
         assertTrue(endpoint.matchesPath("/"));
         assertFalse(endpoint.matchesPath("/hooks/refunds"));
     }
 
     @Test
     void requestPathIsMatchedAsItIsWithoutDecodingAgain() {
-        WebhookEndpoint endpoint = endpoint("https://x.app/discounts/{code}", WebhookMatcherType.NONE, null);
+        WebhookEndpoint endpoint = endpoint("/discounts/{code}", WebhookMatcherType.NONE, null);
         assertEquals(Map.of("code", "100%"), endpoint.extractPathVariables("/discounts/100%"));
     }
 
     @Test
     void invalidPathPatternIsRejected() {
         DefaultFrameworkException e = assertThrows(DefaultFrameworkException.class,
-                () -> endpoint("https://x.app/hooks/**/refunds", WebhookMatcherType.NONE, null));
+                () -> endpoint("/hooks/**/refunds", WebhookMatcherType.NONE, null));
         assertTrue(e.getMessage().contains("/hooks/**/refunds"), e.getMessage());
     }
 
     @Test
-    void pathVarMatcherMustNameAVariableOfTheUrl() {
+    void pathVarMatcherMustNameAVariableOfThePath() {
         assertThrows(DefaultFrameworkException.class,
-                () -> endpoint("https://x.app/orders/{orderId}", WebhookMatcherType.PATH_VAR, "id"));
+                () -> endpoint("/orders/{orderId}", WebhookMatcherType.PATH_VAR, "id"));
         assertThrows(DefaultFrameworkException.class,
-                () -> endpoint("https://x.app/orders/**", WebhookMatcherType.PATH_VAR, "orderId"));
+                () -> endpoint("/orders/**", WebhookMatcherType.PATH_VAR, "orderId"));
     }
 
-    static WebhookEndpoint endpoint(final String url, final WebhookMatcherType type, final String key) {
-        return new WebhookEndpoint(url, type, key);
+    static WebhookEndpoint endpoint(final String path, final WebhookMatcherType type, final String key) {
+        return new WebhookEndpoint(null, path, type, key);
     }
 }

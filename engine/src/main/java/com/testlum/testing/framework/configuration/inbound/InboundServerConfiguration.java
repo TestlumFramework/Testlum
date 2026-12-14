@@ -5,8 +5,8 @@ import com.testlum.testing.framework.inbound.ngrok.NgrokTunnel;
 import com.testlum.testing.framework.inbound.server.handler.InboundRequestHandler;
 import com.testlum.testing.framework.inbound.server.server.InboundServer;
 import com.testlum.testing.framework.inbound.server.server.impl.JdkInboundServer;
+import com.testlum.testing.framework.webhook.HttpRouteRegistry;
 import com.testlum.testing.framework.webhook.WebhookBuffer;
-import com.testlum.testing.framework.webhook.WebhookIntegrationRegistry;
 import com.testlum.testing.framework.webhook.WebhookRequestHandler;
 import com.testlum.testing.model.global_config.GlobalTestConfiguration;
 import com.testlum.testing.model.global_config.HttpServer;
@@ -22,9 +22,9 @@ public class InboundServerConfiguration {
     private static final int MAX_PENDING_CONNECTIONS = 50;
 
     @Bean
-    public InboundRequestHandler inboundRequestHandler(final WebhookIntegrationRegistry webhookIntegrationRegistry,
+    public InboundRequestHandler inboundRequestHandler(final HttpRouteRegistry httpRouteRegistry,
                                                        final WebhookBuffer webhookBuffer) {
-        return new WebhookRequestHandler(webhookIntegrationRegistry, webhookBuffer);
+        return new WebhookRequestHandler(httpRouteRegistry, webhookBuffer);
     }
 
     @Bean

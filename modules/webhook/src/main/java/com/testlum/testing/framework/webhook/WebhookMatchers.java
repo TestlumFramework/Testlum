@@ -11,7 +11,7 @@ import org.apache.commons.lang3.StringUtils;
 
 
 /**
- * Builds the matcher of a <webhook> step from its integration's matcher and the step's matchValue.
+ * Builds the matcher of a <webhook> step from its route's matcher and the step's matchValue.
  */
 public final class WebhookMatchers {
 
@@ -47,7 +47,7 @@ public final class WebhookMatchers {
                                                                    final WebhookEndpoint endpoint,
                                                                    final WebhookMatcherType type) {
         return new DefaultFrameworkException(String.format(
-                "Webhook integration '%s' matches webhooks by %s '%s', so the <webhook> step needs matchValue",
+                "Http route '%s' matches requests by %s '%s', so the <webhook> step needs matchValue",
                         alias, describe(type), endpoint.getMatcherKey()));
     }
 

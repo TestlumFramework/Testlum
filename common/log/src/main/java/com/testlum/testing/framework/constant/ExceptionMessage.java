@@ -131,13 +131,22 @@ public class ExceptionMessage {
     public static final String AUTH_CUSTOM_CLASS_NAME_NOT_MATCH = LogFormat.withRed("<Api> integration with alias <%s> must "
             + "have the same setup for <authCustomClassName> argument in <auth> command in all enabled environments"
             + " (" + INTEGRATION_CONFIG_FILENAME + " files)");
-
     public static final String FAILED_CONDITION_EXPRESSION = LogFormat.withRed(
             """
-                    Condition '%s' is not a valid boolean expression
-                    Converted condition: %s
-                    Parsing exception: %s""");
+            Condition '%s' failed to evaluate.
+            Expression: %s
+            Reason: %s
 
+            The SpEL expression must evaluate to a Boolean value (true or false).
+
+            Valid examples:
+            • true
+            • false
+            • 1 == 1
+            • {{flag}}
+            • '{{status}}' == 'active'
+            • {{amount}} > 100
+            """);
     public static final String VARIATIONS_NOT_FOUND = "Variations for %s not found";
     public static final String VARIATION_FILE_IS_EMPTY = "Variation %s file in the %s is empty";
     public static final String VARIATIONS_NOT_USED = "Variations are present in the %s but not used";

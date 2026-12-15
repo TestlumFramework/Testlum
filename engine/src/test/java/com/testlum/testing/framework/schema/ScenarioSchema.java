@@ -12,6 +12,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 
 final class ScenarioSchema {
 
@@ -20,11 +21,13 @@ final class ScenarioSchema {
     private static final String LOCATION = "/schema/scenario.xsd";
     private static final String ROOT_ELEMENT = "scenario";
 
+    private final SchemaType rootType;
     private final Map<String, SchemaType> types = new TreeMap<>();
 
     ScenarioSchema() {
         XSModel model = new XSImplementationImpl().createXSLoader(null).loadURI(location().toString());
-        collect(rootType(model).nestedTypes());
+        rootType = rootType(model);
+        collect(rootType.nestedTypes());
     }
 
     static URL location() {
@@ -41,6 +44,15 @@ final class ScenarioSchema {
 
     List<SchemaType> parentsOf(final SchemaType type) {
         return types().stream().filter(parent -> parent.nestedTypes().contains(type)).toList();
+    }
+
+    List<String> tagsOf(final SchemaType type) {
+        return Stream.concat(Stream.of(rootType), types().stream())
+                .flatMap(SchemaType::elements)
+                .filter(element -> SchemaType.nestedType(element).contains(type))
+                .map(XSElementDeclaration::getName)
+                .distinct()
+                .toList();
     }
 
     private static SchemaType rootType(final XSModel model) {

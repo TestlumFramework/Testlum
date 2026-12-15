@@ -71,10 +71,30 @@
     </x:complexType>
 
     <x:complexType name="input">
+        <x:annotation>
+            <x:documentation>
+                Clears the field and types the value, or uploads a file. It waits for the element by itself, so no wait is needed before it.
+                In a browser the element must be visible, enabled, editable and not covered by another element.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <input comment="Fill in the email" locator="login.email" value="{{email}}"/>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:commandWithLocator">
-                <x:attribute name="highlight" type="x:boolean" default="true"/>
-                <x:attribute name="value" type="tns:nonEmptyString" use="required"/>
+                <x:attribute name="highlight" type="x:boolean" default="true">
+                    <x:annotation>
+                        <x:documentation>Highlights the element before the action, which is visible on the screenshot. Works only in desktop browsers.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="value" type="tns:nonEmptyString" use="required">
+                    <x:annotation>
+                        <x:documentation>
+                            Text to type. To upload a file through a file input use "file:photo.png": the name without folders,
+                            the file is looked for in the scenario folder, then in its parent folders.
+                        </x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>

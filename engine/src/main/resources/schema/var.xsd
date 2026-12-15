@@ -8,10 +8,25 @@
     <x:include schemaLocation="shared.xsd"/>
 
     <x:complexType name="var">
+        <x:annotation>
+            <x:documentation>
+                Sets a variable for the commands after it. Use it as {{name}} in attributes, texts and files.
+                It takes the value from one source: constant, expression, path, file, sql, generate or date.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <var comment="Take the id of the created user" name="userId">
+                    <path value="$.id" fromFile="expected_1.json"/>
+                </var>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
                 <x:group ref="tns:generalVarType"/>
-                <x:attribute name="name" type="tns:nonEmptyString" use="required"/>
+                <x:attribute name="name" type="tns:nonEmptyString" use="required">
+                    <x:annotation>
+                        <x:documentation>Name of the variable. A variable with this name gets the new value.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
@@ -57,13 +72,44 @@
     </x:group>
 
     <x:complexType name="fromFile">
-        <x:attribute name="fileName" type="tns:nonEmptyString" use="required"/>
+        <x:annotation>
+            <x:documentation>Takes the whole content of a file. Variables in the file are replaced.</x:documentation>
+        </x:annotation>
+        <x:attribute name="fileName" type="tns:nonEmptyString" use="required">
+            <x:annotation>
+                <x:documentation>Name of the file without folders. It is looked for in the scenario folder, then in its parent folders.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="fromPath">
-      <x:attribute name="value" type="tns:xjpathPattern" use="required"/>
-      <x:attribute name="fromFile" type="tns:nonEmptyString"/>
-      <x:attribute name="fromVar" type="tns:nonEmptyString"/>
+        <x:annotation>
+            <x:documentation>
+                Takes one value from JSON or XML. Without fromFile and fromVar it reads what was saved last under a new name:
+                usually the last response, but a var added after it is read instead. So set the source when there is another var in between.
+            </x:documentation>
+        </x:annotation>
+      <x:attribute name="value" type="tns:xjpathPattern" use="required">
+          <x:annotation>
+              <x:documentation>
+                  JSONPath that starts with "$": "$.items[0].id", or XPath that starts with "/": "/order/id". JSONPath fails when
+                  nothing is found, XPath gives an empty text.
+              </x:documentation>
+          </x:annotation>
+      </x:attribute>
+      <x:attribute name="fromFile" type="tns:nonEmptyString">
+          <x:annotation>
+              <x:documentation>
+                  "expected_1.json" means the actual response that was compared with this file, not the file itself.
+                  Any other name means the content of the file, which is looked for in the scenario folder, then in its parent folders.
+              </x:documentation>
+          </x:annotation>
+      </x:attribute>
+      <x:attribute name="fromVar" type="tns:nonEmptyString">
+          <x:annotation>
+              <x:documentation>Name of the variable with JSON or XML, without braces. Ignored when fromFile is set.</x:documentation>
+          </x:annotation>
+      </x:attribute>
     </x:complexType>
 
     <x:simpleType name="xjpathPattern">
@@ -73,39 +119,104 @@
     </x:simpleType>
 
     <x:complexType name="fromConstant">
-        <x:attribute name="value" type="tns:nonEmptyString" use="required"/>
+        <x:annotation>
+            <x:documentation>Sets a fixed text.</x:documentation>
+        </x:annotation>
+        <x:attribute name="value" type="tns:nonEmptyString" use="required">
+            <x:annotation>
+                <x:documentation>The text. It may use other variables: "{{firstName}} {{lastName}}".</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="fromDateConstant">
-        <x:attribute name="value" type="tns:nonEmptyString" use="required"/>
+        <x:annotation>
+            <x:documentation>Fixed date. It is not converted between formats, only checked.</x:documentation>
+        </x:annotation>
+        <x:attribute name="value" type="tns:nonEmptyString" use="required">
+            <x:annotation>
+                <x:documentation>Date written exactly in format, otherwise the command fails.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="fromExpression">
-        <x:attribute name="value" type="tns:nonEmptyString" use="required"/>
+        <x:annotation>
+            <x:documentation>Calculates the value with a SpEL expression.</x:documentation>
+        </x:annotation>
+        <x:attribute name="value" type="tns:nonEmptyString" use="required">
+            <x:annotation>
+                <x:documentation>
+                    SpEL expression: "{{count}} + 1", "'{{name}}'.toUpperCase()", "T(java.lang.System).currentTimeMillis()".
+                    Put text values in single quotes, otherwise the command fails.
+                </x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="fromSQL">
+        <x:annotation>
+            <x:documentation>Takes one value from a relational database: a column of the first row. It fails when the query finds no rows.</x:documentation>
+        </x:annotation>
         <x:sequence>
-            <x:element name="query" type="tns:variableQuery"/>
+            <x:element name="query" type="tns:variableQuery">
+                <x:annotation>
+                    <x:documentation>
+                        Query in the form SELECT column FROM table WHERE condition, with these words in capital letters. Only one
+                        column, WHERE is required.
+                        Write just the column name: with a table prefix, DISTINCT or AS the variable gets the text "null".
+                    </x:documentation>
+                </x:annotation>
+            </x:element>
         </x:sequence>
-        <x:attribute name="dbType" type="tns:relationalDB" use="required"/>
-        <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT"/>
+        <x:attribute name="dbType" type="tns:relationalDB" use="required">
+            <x:annotation>
+                <x:documentation>Type of the database.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT">
+            <x:annotation>
+                <x:documentation>Alias of the database in the integration config of the environment.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="fromDate">
+        <x:annotation>
+            <x:documentation>Sets a date as text: the current one, a shifted one or a fixed one.</x:documentation>
+        </x:annotation>
         <x:choice>
             <x:element name="constant" type="tns:fromDateConstant"/>
             <x:element name="now" type="tns:now"/>
             <x:element name="beforeNow" type="tns:dateShift"/>
             <x:element name="afterNow" type="tns:dateShift"/>
         </x:choice>
-        <x:attribute name="format" type="x:string" default="yyyy-MM-dd HH:mm:ss"/>
-        <x:attribute name="timezone" type="tns:timezoneType"/>
+        <x:attribute name="format" type="x:string" default="yyyy-MM-dd HH:mm:ss">
+            <x:annotation>
+                <x:documentation>Java date pattern of the result: "dd.MM.yyyy".</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="timezone" type="tns:timezoneType">
+            <x:annotation>
+                <x:documentation>Offset such as "UTC+3". When omitted, the time zone of the machine that runs the test is used.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="dateShift">
-        <x:attribute name="unit" type="tns:dateUnit" use="required"/>
-        <x:attribute name="value" type="x:string" use="required"/>
+        <x:annotation>
+            <x:documentation>Current date and time moved by a number of units: back in beforeNow, forward in afterNow.</x:documentation>
+        </x:annotation>
+        <x:attribute name="unit" type="tns:dateUnit" use="required">
+            <x:annotation>
+                <x:documentation>Unit of the shift.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="value" type="x:string" use="required">
+            <x:annotation>
+                <x:documentation>Number of units, a whole number: "7".</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
 
@@ -143,25 +254,58 @@
     </x:simpleType>
 
     <x:complexType name="fromRandomGenerate">
+        <x:annotation>
+            <x:documentation>Generates a random text.</x:documentation>
+        </x:annotation>
         <x:choice>
             <x:element name="numeric" type="tns:randomNumeric"/>
             <x:element name="alphabetic" type="tns:randomAlphabetic"/>
             <x:element name="alphanumeric" type="tns:randomAlphanumeric"/>
             <x:element name="randomRegexp" type="tns:randomRegexp"/>
         </x:choice>
-        <x:attribute name="length" type="tns:generateStringLengthPattern" use="required"/>
+        <x:attribute name="length" type="tns:generateStringLengthPattern" use="required">
+            <x:annotation>
+                <x:documentation>Number of characters in the text, at least 2.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
-    <x:complexType name="randomNumeric"/>
+    <x:complexType name="randomNumeric">
+        <x:annotation>
+            <x:documentation>Digits only. The first digit may be 0.</x:documentation>
+        </x:annotation>
+    </x:complexType>
 
-    <x:complexType name="randomAlphabetic"/>
+    <x:complexType name="randomAlphabetic">
+        <x:annotation>
+            <x:documentation>Latin letters in both cases.</x:documentation>
+        </x:annotation>
+    </x:complexType>
 
-    <x:complexType name="randomAlphanumeric"/>
+    <x:complexType name="randomAlphanumeric">
+        <x:annotation>
+            <x:documentation>Latin letters in both cases and digits.</x:documentation>
+        </x:annotation>
+    </x:complexType>
 
-    <x:complexType name="now"/>
+    <x:complexType name="now">
+        <x:annotation>
+            <x:documentation>Current date and time.</x:documentation>
+        </x:annotation>
+    </x:complexType>
 
     <x:complexType name="randomRegexp">
-        <x:attribute name="pattern" type="tns:nonEmptyString" use="required"/>
+        <x:annotation>
+            <x:documentation>Text that matches a regular expression.</x:documentation>
+        </x:annotation>
+        <x:attribute name="pattern" type="tns:nonEmptyString" use="required">
+            <x:annotation>
+                <x:documentation>
+                    JavaScript regular expression: "^[A-Z]{3}[0-9]{2}$". Always use ^ and $, and make sure it allows exactly length characters:
+                    without them random characters are added around the match to reach length.
+                </x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:simpleType name="generateStringLengthPattern">

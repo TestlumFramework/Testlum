@@ -189,9 +189,29 @@
     </x:complexType>
 
     <x:complexType name="include">
+        <x:annotation>
+            <x:documentation>
+                Runs the commands of another scenario in place. Use it to share steps, such as a login.
+                Variables are common: the included scenario sees the current ones, and those it sets stay available after it.
+                Its overview and settings are ignored, variations too.
+                Files that its commands use are looked up from the folder of the scenario that is run, not of the included one,
+                so keep such files in a parent folder of both.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <include comment="Log in as the default user" scenario="/ui/includes/login/scenario.xml"/>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
-                <x:attribute name="scenario" type="tns:nonEmptyString" use="required"/>
+                <x:attribute name="scenario" type="tns:nonEmptyString" use="required">
+                    <x:annotation>
+                        <x:documentation>
+                            Path to the scenario inside the scenarios folder: "/ui/includes/login/scenario.xml".
+                            Make sure that it exists: for a wrong path the closest scenario.xml in the folders above runs instead,
+                            without an error.
+                        </x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>

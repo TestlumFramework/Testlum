@@ -1,6 +1,5 @@
 package com.testlum.testing.framework.schema;
 
-import org.apache.xerces.xs.XSElementDeclaration;
 import org.xml.sax.SAXException;
 
 import javax.xml.XMLConstants;
@@ -55,11 +54,7 @@ final class ExampleValidator {
     }
 
     private String rootElement(final SchemaType type) {
-        String tags = scenarioSchema.types().stream()
-                .flatMap(SchemaType::elements)
-                .filter(element -> SchemaType.nestedType(element).contains(type))
-                .map(XSElementDeclaration::getName)
-                .distinct()
+        String tags = scenarioSchema.tagsOf(type).stream()
                 .map(tag -> TAG_TEMPLATE.formatted(tag, type.name()))
                 .collect(Collectors.joining());
         return ROOT_TEMPLATE.formatted(ROOT_PREFIX + type.name(), tags);

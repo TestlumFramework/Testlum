@@ -8,6 +8,21 @@
     <x:include schemaLocation="shared.xsd"/>
 
     <x:complexType name="assert">
+        <x:annotation>
+            <x:documentation>
+                Compares values, usually variables. To check elements of a page use assert inside web, mobilebrowser or native.
+                A failed check does not stop the checks after it, unless stopScenarioOnFailure is on in the global config.
+                threshold works only on assert itself, not on the checks inside it.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <assert comment="Check the created user">
+                    <equal comment="The name is saved">
+                        <content>{{userName}}</content>
+                        <content>Alice</content>
+                    </equal>
+                </assert>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
                 <x:choice maxOccurs="unbounded">
@@ -19,12 +34,21 @@
     </x:complexType>
 
     <x:complexType name="assertEqual">
+        <x:annotation>
+            <x:documentation>
+                Passes when all content values are the same text. Spaces and letter case matter, "5" and "5.0" are different.
+                Patterns such as p(any) do not work here.
+            </x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:assertEquality" />
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="assertNotEqual">
+        <x:annotation>
+            <x:documentation>Fails only when all content values are the same text, so give exactly two of them.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:assertEquality" />
         </x:complexContent>
@@ -34,13 +58,32 @@
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
                 <x:choice minOccurs="2" maxOccurs="unbounded">
-                    <x:element name="content" type="tns:nonEmptyString"/>
+                    <x:element name="content" type="tns:nonEmptyString">
+                        <x:annotation>
+                            <x:documentation>Value to compare, usually a variable: {{name}}. At least two values are needed.</x:documentation>
+                        </x:annotation>
+                    </x:element>
                 </x:choice>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="webAssert">
+        <x:annotation>
+            <x:documentation>
+                Checks the current page. Put several checks into one assert: failures are collected and reported together.
+                Only a failed equal or notEqual, or a missing alert, stops the checks after it.
+                threshold works only on assert itself, not on the checks inside it.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <assert comment="Check the profile page">
+                    <present comment="The avatar is in the page" locator="profile.avatar"/>
+                    <attribute comment="The name is shown" name="innerText" locator="profile.name">
+                        <content>Alice</content>
+                    </attribute>
+                </assert>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
                 <x:choice maxOccurs="unbounded">
@@ -69,53 +112,143 @@
     </x:complexType>
 
     <x:complexType name="assertAttribute">
+        <x:annotation>
+            <x:documentation>
+                Checks an attribute or a property of an element, such as its text.
+                It waits for the element, but not for the value: the value is compared once.
+                In a browser the check fails when the value is empty, even with negative.
+            </x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
                 <x:sequence>
-                    <x:element name="content" type="tns:nonEmptyString"/>
+                    <x:element name="content" type="tns:nonEmptyString">
+                        <x:annotation>
+                            <x:documentation>
+                                Expected value. Spaces are ignored, letter case matters. p(...) matches a regular expression or an
+                                alias: "Order p(digit)", "p(notEmpty)".
+                                A value that is only a number must be written as it is: p(...) does not match it.
+                            </x:documentation>
+                        </x:annotation>
+                    </x:element>
                 </x:sequence>
-                <x:attribute name="name" type="tns:webAttributeNamePattern" use="required"/>
-                <x:attribute name="negative" type="x:boolean" default="false"/>
-                <x:attribute name="locator" type="tns:nonEmptyString" use="required"/>
-                <x:attribute name="locatorStrategy" type="tns:locatorStrategy" default="locatorId"/>
+                <x:attribute name="name" type="tns:webAttributeNamePattern" use="required">
+                    <x:annotation>
+                        <x:documentation>
+                            Name of the attribute, such as class or href. For the text of an element use innerText in a browser and
+                            text in a native Android app.
+                        </x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="negative" type="x:boolean" default="false">
+                    <x:annotation>
+                        <x:documentation>Passes when the value is different. Works only in a browser: in a native app it is ignored.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="locator" type="tns:nonEmptyString" use="required">
+                    <x:annotation>
+                        <x:documentation>
+                            Element to act on. For locatorId it is "page.locatorId", where page is the name of the file in
+                            locators/pages without the extension.
+                        </x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="locatorStrategy" type="tns:locatorStrategy" default="locatorId">
+                    <x:annotation>
+                        <x:documentation>
+                            How to read locator: locatorId takes it from the locator files, any other value searches the page by it
+                            directly. Prefer locatorId, so that the locator is reused.
+                        </x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="assertTitle">
+        <x:annotation>
+            <x:documentation>Checks the title of the current browser tab. It does not wait: after a navigation first check an element of the new page.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
                 <x:sequence>
-                    <x:element name="content" type="tns:nonEmptyString"/>
+                    <x:element name="content" type="tns:nonEmptyString">
+                        <x:annotation>
+                            <x:documentation>
+                                Expected title. Spaces are ignored, letter case matters. p(...) matches a regular expression or an
+                                alias: "Order p(digit)", "p(notEmpty)".
+                                A value that is only a number must be written as it is: p(...) does not match it.
+                            </x:documentation>
+                        </x:annotation>
+                    </x:element>
                 </x:sequence>
-                <x:attribute name="negative" type="x:boolean" default="false"/>
+                <x:attribute name="negative" type="x:boolean" default="false">
+                    <x:annotation>
+                        <x:documentation>Passes when the title is different.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="assertAlert">
+        <x:annotation>
+            <x:documentation>
+                Checks the text of the open browser alert. It does not wait for the alert, and without one it fails, even with negative.
+                The alert stays open: close it with the alert command.
+            </x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
                 <x:sequence>
-                    <x:element name="text" type="tns:nonEmptyString"/>
+                    <x:element name="text" type="tns:nonEmptyString">
+                        <x:annotation>
+                            <x:documentation>
+                                Expected text. Spaces are ignored, letter case matters. p(...) matches a regular expression or an
+                                alias: "Order p(digit)", "p(notEmpty)".
+                                A value that is only a number must be written as it is: p(...) does not match it.
+                            </x:documentation>
+                        </x:annotation>
+                    </x:element>
                 </x:sequence>
-                <x:attribute name="negative" type="x:boolean" default="false"/>
+                <x:attribute name="negative" type="x:boolean" default="false">
+                    <x:annotation>
+                        <x:documentation>Passes when the text is different.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="assertChecked">
+        <x:annotation>
+            <x:documentation>Checks that a checkbox, a radio button or an option is selected. It waits until the element is visible.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:commandWithLocator">
-                <x:attribute name="negative" type="x:boolean" default="false"/>
+                <x:attribute name="negative" type="x:boolean" default="false">
+                    <x:annotation>
+                        <x:documentation>Passes when the element is not selected.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="assertPresent">
+        <x:annotation>
+            <x:documentation>Checks that the element is in the page, even if it is not visible. It waits for the element.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:commandWithLocator">
-                <x:attribute name="negative" type="x:boolean" default="false"/>
+                <x:attribute name="negative" type="x:boolean" default="false">
+                    <x:annotation>
+                        <x:documentation>
+                            Passes when the element is not in the page. It does not wait for the element to disappear: it fails at once
+                            if the element is there, otherwise it waits the whole element timeout before it passes.
+                        </x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>

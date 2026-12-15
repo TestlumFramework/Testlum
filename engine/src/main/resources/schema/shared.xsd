@@ -80,12 +80,34 @@
     </x:simpleType>
 
     <x:complexType name="response">
+        <x:annotation>
+            <x:documentation>Expected response. The status code is always checked, headers and the body only when they are set here.</x:documentation>
+        </x:annotation>
         <x:sequence>
             <x:element name="header" type="tns:header" minOccurs="0" maxOccurs="unbounded"/>
         </x:sequence>
-        <x:attribute name="code" type="tns:codePattern" default="200"/>
-        <x:attribute name="file" type="tns:expectedPattern"/>
-        <x:attribute name="mode" type="tns:mode" default="strict"/>
+        <x:attribute name="code" type="tns:codePattern" default="200">
+            <x:annotation>
+                <x:documentation>Expected status code.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="file" type="tns:expectedPattern">
+            <x:annotation>
+                <x:documentation>
+                    File with the expected body: "expected_1.json". It is looked for in the scenario folder, then in its parent folders.
+                    Values in it may be patterns: "p(any)", "p(digit)", "p([A-Z]{3})", "c(>5)". No pattern matches null.
+                    The actual body is saved under this name, see fromFile of path in var.
+                </x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="mode" type="tns:mode" default="strict">
+            <x:annotation>
+                <x:documentation>
+                    strict: objects have exactly the expected fields. lenient: they may have more. In both modes arrays must have the
+                    same length and order.
+                </x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:simpleType name="mode">
@@ -97,8 +119,22 @@
 
 
     <x:complexType name="header">
-        <x:attribute name="name" type="tns:headerName" use="required"/>
-        <x:attribute name="data" type="tns:nonEmptyString" use="required"/>
+        <x:annotation>
+            <x:documentation>Header to send, or an expected header when it is inside response.</x:documentation>
+        </x:annotation>
+        <x:attribute name="name" type="tns:headerName" use="required">
+            <x:annotation>
+                <x:documentation>
+                    Header name. Letter case matters: write Content-Type exactly like this to replace the default application/json,
+                    and an expected header exactly as the server sends it.
+                </x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="data" type="tns:nonEmptyString" use="required">
+            <x:annotation>
+                <x:documentation>Header value. An expected value is compared as it is, without patterns.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:simpleType name="headerName" final="restriction">
@@ -123,20 +159,48 @@
     </x:simpleType>
 
     <x:complexType name="body">
+        <x:annotation>
+            <x:documentation>
+                Request body in one of the forms: raw, from, param or multipart. It is sent as application/json, unless the
+                Content-Type header says otherwise.
+                For letters outside Latin add the header Content-Type with "application/json; charset=UTF-8", otherwise they are sent as "?".
+            </x:documentation>
+        </x:annotation>
         <x:choice>
             <x:element name="param" type="tns:param" minOccurs="0" maxOccurs="unbounded"/>
             <x:element name="multipart" type="tns:multipart" minOccurs="0"/>
             <x:element name="from" type="tns:file" minOccurs="0"/>
-            <x:element name="raw" type="x:string" minOccurs="0"/>
+            <x:element name="raw" type="x:string" minOccurs="0">
+                <x:annotation>
+                    <x:documentation>Body as text. Two or more spaces or line breaks in a row become one space.</x:documentation>
+                </x:annotation>
+            </x:element>
         </x:choice>
     </x:complexType>
 
     <x:complexType name="param">
-        <x:attribute name="name" type="tns:nonEmptyString" use="required"/>
-        <x:attribute name="data" type="tns:nonEmptyString" use="required"/>
+        <x:annotation>
+            <x:documentation>
+                Name and value pair. In a JSON body the pairs become fields of one object, always with text values. With another
+                content type they are sent as a form.
+            </x:documentation>
+        </x:annotation>
+        <x:attribute name="name" type="tns:nonEmptyString" use="required">
+            <x:annotation>
+                <x:documentation>Name of the field.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="data" type="tns:nonEmptyString" use="required">
+            <x:annotation>
+                <x:documentation>Value of the field.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="multipart">
+        <x:annotation>
+            <x:documentation>Body of several parts, such as a form with a file. The Content-Type header is set automatically.</x:documentation>
+        </x:annotation>
         <x:choice maxOccurs="unbounded">
             <x:element name="param" type="tns:partParam" minOccurs="0" maxOccurs="unbounded"/>
             <x:element name="file" type="tns:partFile" minOccurs="0" maxOccurs="unbounded"/>
@@ -144,19 +208,59 @@
     </x:complexType>
 
     <x:complexType name="partParam">
-        <x:attribute name="name" type="tns:nonEmptyString" use="required"/>
-        <x:attribute name="contentType" type="tns:nonEmptyString"/>
-        <x:attribute name="data" type="tns:nonEmptyString" use="required"/>
+        <x:annotation>
+            <x:documentation>Text part.</x:documentation>
+        </x:annotation>
+        <x:attribute name="name" type="tns:nonEmptyString" use="required">
+            <x:annotation>
+                <x:documentation>Name of the part.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="contentType" type="tns:nonEmptyString">
+            <x:annotation>
+                <x:documentation>text/plain when omitted. For letters outside Latin set "text/plain; charset=UTF-8", otherwise they are sent as "?".</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="data" type="tns:nonEmptyString" use="required">
+            <x:annotation>
+                <x:documentation>Text of the part.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="partFile">
-        <x:attribute name="name" type="tns:nonEmptyString" use="required"/>
-        <x:attribute name="contentType" type="tns:nonEmptyString"/>
-        <x:attribute name="fileName" type="tns:nonEmptyString" use="required"/>
+        <x:annotation>
+            <x:documentation>File part.</x:documentation>
+        </x:annotation>
+        <x:attribute name="name" type="tns:nonEmptyString" use="required">
+            <x:annotation>
+                <x:documentation>Name of the part.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="contentType" type="tns:nonEmptyString">
+            <x:annotation>
+                <x:documentation>application/octet-stream when omitted.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="fileName" type="tns:nonEmptyString" use="required">
+            <x:annotation>
+                <x:documentation>Name of the file without folders. It is looked for in the scenario folder, then in its parent folders.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="file">
-        <x:attribute name="file" type="tns:httpRequestFileExtension" use="required"/>
+        <x:annotation>
+            <x:documentation>Takes the body from a file. Variables in the file are replaced.</x:documentation>
+        </x:annotation>
+        <x:attribute name="file" type="tns:httpRequestFileExtension" use="required">
+            <x:annotation>
+                <x:documentation>
+                    Name of the file without folders. It is looked for in the scenario folder, then in its parent folders. Use a
+                    .json file: for any other extension the name itself is sent instead of the content.
+                </x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:simpleType name="httpRequestFileExtension">

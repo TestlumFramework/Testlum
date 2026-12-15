@@ -14,10 +14,27 @@
     <x:include schemaLocation="ai.xsd"/>
 
     <x:complexType name="click">
+        <x:annotation>
+            <x:documentation>
+                Clicks an element. It waits for the element by itself, so no wait is needed before it.
+                In a browser the element must be visible, enabled and not covered by another element.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <click comment="Submit the login form" locator="login.submitButton"/>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:commandWithLocator">
-                <x:attribute name="method" type="tns:clickMethod"/>
-                <x:attribute name="highlight" type="x:boolean" default="true"/>
+                <x:attribute name="method" type="tns:clickMethod">
+                    <x:annotation>
+                        <x:documentation>How to click: selenium (used when omitted) clicks like a user, js calls click() of the element. js does not help with a covered element: the checks are the same.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="highlight" type="x:boolean" default="true">
+                    <x:annotation>
+                        <x:documentation>Highlights the element before the click, which is visible on the screenshot. Works only in desktop browsers.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>

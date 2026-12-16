@@ -8,11 +8,34 @@
     <x:include schemaLocation="shared.xsd"/>
 
     <x:complexType name="uiAi">
+        <x:annotation>
+            <x:documentation>
+                Sends a prompt to an AI model and saves the answer to a variable. The model does not see the page: put the needed text
+                into the prompt through variables. Use it only for what cannot be checked exactly, because the answer may differ from
+                run to run. Each command is a new conversation.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <ai comment="Rate the tone of the answer" name="tone"
+                    prompt="Answer with one word, polite or rude. What is the tone of this text: {{supportAnswer}}"/>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
-                <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT"/>
-                <x:attribute name="name" type="tns:nonEmptyString" use="required"/>
-                <x:attribute name="prompt" type="tns:nonEmptyString" use="required"/>
+                <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT">
+                    <x:annotation>
+                        <x:documentation>Alias of the AI model in the integration config of the environment.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="name" type="tns:nonEmptyString" use="required">
+                    <x:annotation>
+                        <x:documentation>Name of the variable for the answer. Use it as {{name}} in the next commands.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="prompt" type="tns:nonEmptyString" use="required">
+                    <x:annotation>
+                        <x:documentation>Text for the model. Ask for a short answer in a fixed form, so that assert can check it.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>

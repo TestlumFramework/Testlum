@@ -32,6 +32,19 @@
     </x:complexType>
 
     <x:complexType name="webVar">
+        <x:annotation>
+            <x:documentation>
+                Sets a variable for the commands after it. Use it as {{name}} in attributes, texts and files. It takes the value from
+                one source: the page (element, dom, url, cookie, alert) or the same sources as var outside web.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <var comment="Take the number of the order" name="orderId">
+                    <element>
+                        <attribute locator="order.number" name="innerText"/>
+                    </element>
+                </var>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
                 <x:choice>
@@ -42,7 +55,11 @@
                     <x:element name="element" type="tns:fromElement"/>
                     <x:element name="alert" type="tns:fromAlert"/>
                 </x:choice>
-                <x:attribute name="name" type="tns:nonEmptyString" use="required"/>
+                <x:attribute name="name" type="tns:nonEmptyString" use="required">
+                    <x:annotation>
+                        <x:documentation>Name of the variable. A variable with this name gets the new value.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
@@ -315,33 +332,88 @@
         </x:restriction>
     </x:simpleType>
 
-    <x:complexType name="fromCookie"/>
-
-    <x:complexType name="fromDom">
-        <x:attribute name="locator" type="tns:nonEmptyString"/>
-        <x:attribute name="locatorStrategy" type="tns:locatorStrategy" default="locatorId"/>
+    <x:complexType name="fromCookie">
+        <x:annotation>
+            <x:documentation>Takes all cookies of the current page as one text: "name=value;name2=value2". One cookie cannot be chosen.</x:documentation>
+        </x:annotation>
     </x:complexType>
 
-    <x:complexType name="fromUrl"/>
+    <x:complexType name="fromDom">
+        <x:annotation>
+            <x:documentation>Takes the HTML of the page or of one element, which must be visible.</x:documentation>
+        </x:annotation>
+        <x:attribute name="locator" type="tns:nonEmptyString">
+            <x:annotation>
+                <x:documentation>Element to take with its own tag. When omitted, the whole page is taken. For locatorId it is "page.locatorId".</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="locatorStrategy" type="tns:locatorStrategy" default="locatorId">
+            <x:annotation>
+                <x:documentation>How to read locator: locatorId takes it from the locator files, any other value searches the page by it directly. Prefer locatorId, so that the locator is reused.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+    </x:complexType>
+
+    <x:complexType name="fromUrl">
+        <x:annotation>
+            <x:documentation>Takes the full address of the current page.</x:documentation>
+        </x:annotation>
+    </x:complexType>
 
     <x:complexType name="fromElement">
+        <x:annotation>
+            <x:documentation>Takes an attribute of an element, or whether the element is on the page.</x:documentation>
+        </x:annotation>
         <x:choice>
             <x:element name="present" type="tns:elementPresent"/>
             <x:element name="attribute" type="tns:elementAttribute"/>
         </x:choice>
     </x:complexType>
 
-    <x:complexType name="fromAlert" />
+    <x:complexType name="fromAlert">
+        <x:annotation>
+            <x:documentation>Takes the text of the open dialog of the browser. The dialog stays open. Fails when there is no dialog.</x:documentation>
+        </x:annotation>
+    </x:complexType>
 
     <x:complexType name="elementPresent">
-        <x:attribute name="locator" type="tns:nonEmptyString" use="required"/>
-        <x:attribute name="locatorStrategy" type="tns:locatorStrategy" default="locatorId"/>
+        <x:annotation>
+            <x:documentation>
+                Gives true when the element is on the page, even if it is not visible, otherwise false. It does not fail. For a
+                missing element it first waits for the whole timeout from the settings of the browser.
+            </x:documentation>
+        </x:annotation>
+        <x:attribute name="locator" type="tns:nonEmptyString" use="required">
+            <x:annotation>
+                <x:documentation>Element to look for. For locatorId it is "page.locatorId".</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="locatorStrategy" type="tns:locatorStrategy" default="locatorId">
+            <x:annotation>
+                <x:documentation>How to read locator: locatorId takes it from the locator files, any other value searches the page by it directly. Prefer locatorId, so that the locator is reused.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="elementAttribute">
-        <x:attribute name="name" type="tns:webAttributeNamePattern" use="required"/>
-        <x:attribute name="locator" type="tns:nonEmptyString" use="required"/>
-        <x:attribute name="locatorStrategy" type="tns:locatorStrategy" default="locatorId"/>
+        <x:annotation>
+            <x:documentation>Takes an attribute or a property of a visible element. Fails when the value is empty.</x:documentation>
+        </x:annotation>
+        <x:attribute name="name" type="tns:webAttributeNamePattern" use="required">
+            <x:annotation>
+                <x:documentation>Name of the attribute, such as class or href. For the text of an element use innerText in a browser and text in a native Android app.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="locator" type="tns:nonEmptyString" use="required">
+            <x:annotation>
+                <x:documentation>Element to read. For locatorId it is "page.locatorId".</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="locatorStrategy" type="tns:locatorStrategy" default="locatorId">
+            <x:annotation>
+                <x:documentation>How to read locator: locatorId takes it from the locator files, any other value searches the page by it directly. Prefer locatorId, so that the locator is reused.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
 </x:schema>

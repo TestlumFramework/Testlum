@@ -62,8 +62,16 @@
     <x:complexType name="commandWithOptionalLocator" abstract="true">
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
-                <x:attribute name="locatorStrategy" type="tns:locatorStrategy" default="locatorId"/>
-                <x:attribute name="locator" type="tns:nonEmptyString"/>
+                <x:attribute name="locatorStrategy" type="tns:locatorStrategy" default="locatorId">
+                    <x:annotation>
+                        <x:documentation>How to read locator: locatorId takes it from the locator files, any other value searches the page by it directly. Prefer locatorId, so that the locator is reused.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="locator" type="tns:nonEmptyString">
+                    <x:annotation>
+                        <x:documentation>Element to act on. For locatorId it is "page.locatorId", where page is the name of the file in locators/pages without the extension.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>

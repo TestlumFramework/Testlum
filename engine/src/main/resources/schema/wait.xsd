@@ -8,25 +8,55 @@
     <x:include schemaLocation="shared.xsd"/>
 
     <x:complexType name="uiWait">
+        <x:annotation>
+            <x:documentation>
+                Pauses the scenario, or waits until an element is visible or clickable. A pause is not needed before a command with a
+                locator: it waits for the element by itself. Use a pause only when there is nothing on the page to wait for, such as a
+                job in the background. condition and threshold of visible and clickable are ignored, set them on wait.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <wait comment="Wait until the report is ready" time="30">
+                    <visible comment="The link to the report appears" locator="reports.downloadLink"/>
+                </wait>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
                     <x:choice minOccurs="0">
                         <x:element name="clickable" type="tns:clickable"/>
                         <x:element name="visible" type="tns:visible"/>
                     </x:choice>
-                <x:attribute name="time" type="tns:timePattern" use="required"/>
-                <x:attribute name="unit" type="tns:timeunit" default="seconds"/>
+                <x:attribute name="time" type="tns:timePattern" use="required">
+                    <x:annotation>
+                        <x:documentation>
+                            How long to pause, or the longest time to wait for the element. The element is first searched for with the usual
+                            timeout from the settings of the browser, and only then this time starts. So it does not help with an element that is
+                            added to the page later than that timeout.
+                        </x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="unit" type="tns:timeunit" default="seconds">
+                    <x:annotation>
+                        <x:documentation>seconds or millis. With visible and clickable millis are rounded down to whole seconds: 500 means 0, so use seconds there.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="clickable">
+        <x:annotation>
+            <x:documentation>Waits until the element is visible and enabled. It may still be covered by another element.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:commandWithLocator" />
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="visible">
+        <x:annotation>
+            <x:documentation>Waits until the element is visible.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:commandWithLocator" />
         </x:complexContent>

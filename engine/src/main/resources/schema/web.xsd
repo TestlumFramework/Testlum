@@ -9,6 +9,24 @@
     <x:include schemaLocation="settings.xsd"/>
 
     <x:complexType name="web">
+        <x:annotation>
+            <x:documentation>
+                Runs commands in a desktop browser. The browser opens on the base url of the environment when the scenario starts and
+                closes when it ends, so the page, the tabs and the cookies stay the same between web blocks of one scenario.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <web comment="Log in to the shop">
+                    <navigate comment="Open the login page" command="to" path="/login"/>
+                    <input comment="Fill in the email" locator="login.email" value="{{email}}"/>
+                    <click comment="Submit the login form" locator="login.submitButton"/>
+                    <assert comment="Check that the user is logged in">
+                        <attribute comment="Check the greeting" locator="header.greeting" name="innerText">
+                            <content>Hello, Alice</content>
+                        </attribute>
+                    </assert>
+                </web>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:ui">
                 <x:choice maxOccurs="unbounded" minOccurs="0">
@@ -35,13 +53,36 @@
                     <x:element name="ai" type="tns:uiAi"/>
                     <x:element name="alert" type="tns:alert"/>
                 </x:choice>
-                <x:attribute name="clearCookiesAfterExecution" type="x:boolean" default="false"/>
-                <x:attribute name="clearLocalStorageByKey" type="tns:nonEmptyString"/>
+                <x:attribute name="clearCookiesAfterExecution" type="x:boolean" default="false">
+                    <x:annotation>
+                        <x:documentation>Deletes the cookies of the current site after the last command of the block. Use it to log the user out.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="clearLocalStorageByKey" type="tns:nonEmptyString">
+                    <x:annotation>
+                        <x:documentation>Key to remove from the local storage of the current page after the last command of the block. Only one key, variables are not replaced.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="webRepeat">
+        <x:annotation>
+            <x:documentation>
+                Repeats the commands inside, either a number of times or once per row of a CSV file. Set times or variations,
+                otherwise the command fails. With variations the values of a row are used as {{columnName}}. All {{names}} in a row
+                are checked before its first command, so a variable that is first set by a var inside this repeat cannot be used
+                there: the command fails. With times it can. Variables do not work in the condition of repeat itself: use the name of
+                a condition command there.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <repeat comment="Add products from the file to the cart" variations="products.csv">
+                    <input comment="Search for the product" locator="shop.search" value="{{product}}"/>
+                    <click comment="Add the product to the cart" locator="shop.addToCart"/>
+                </repeat>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
                 <x:choice maxOccurs="unbounded" minOccurs="0">
@@ -67,8 +108,16 @@
                     <x:element name="ai" type="tns:uiAi"/>
                     <x:element name="alert" type="tns:alert"/>
                 </x:choice>
-                <x:attribute name="times" type="tns:positiveIntegerMin1"/>
-                <x:attribute name="variations" type="tns:csv"/>
+                <x:attribute name="times" type="tns:positiveIntegerMin1">
+                    <x:annotation>
+                        <x:documentation>How many times to run the commands. Ignored when variations is set.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="variations" type="tns:csv">
+                    <x:annotation>
+                        <x:documentation>Name of a CSV file from the data folder, without folders. The first line has the names of the columns.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>

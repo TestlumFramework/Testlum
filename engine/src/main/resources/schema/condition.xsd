@@ -17,10 +17,27 @@
     </x:complexType>
 
     <x:complexType name="uiCondition">
+        <x:annotation>
+            <x:documentation>
+                Calculates a condition and saves it under a name, so that the next commands can use the name in their attribute
+                condition. It does not skip or fail anything by itself.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <condition comment="Remember whether the user is an admin" name="isAdmin" spel="'{{role}}' == 'admin'"/>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
-                <x:attribute name="name" type="tns:nonEmptyString" use="required"/>
-                <x:attribute name="spel" type="tns:nonEmptyString" use="required"/>
+                <x:attribute name="name" type="tns:nonEmptyString" use="required">
+                    <x:annotation>
+                        <x:documentation>Name for the attribute condition of the next commands: condition="isAdmin" or condition="!isAdmin".</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="spel" type="tns:nonEmptyString" use="required">
+                    <x:annotation>
+                        <x:documentation>SpEL expression that gives a boolean. Put text values in single quotes. Use variables and other conditions in braces: "{{isAdmin}} and {{count}} > 5".</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>

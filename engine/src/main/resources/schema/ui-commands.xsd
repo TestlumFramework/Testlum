@@ -40,9 +40,22 @@
     </x:complexType>
 
     <x:complexType name="doubleClick">
+        <x:annotation>
+            <x:documentation>
+                Double-clicks an element. It waits for the element by itself, so no wait is needed before it. In a browser the element
+                must be visible, enabled and not covered by another element.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <doubleClick comment="Open the file from the list" locator="files.firstRow"/>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:commandWithLocator">
-                <x:attribute name="highlight" type="x:boolean" default="true"/>
+                <x:attribute name="highlight" type="x:boolean" default="true">
+                    <x:annotation>
+                        <x:documentation>Highlights the element before the action, which is visible on the screenshot. Works only in desktop browsers.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
@@ -55,17 +68,41 @@
     </x:simpleType>
 
     <x:complexType name="javascript">
+        <x:annotation>
+            <x:documentation>
+                Runs a JavaScript file in the current page. Use it only when no other command fits: it does not wait for elements.
+                What the script returns is lost. The lines of the file are joined into one, so end statements with ";" and do not use
+                // comments: everything after them is ignored. Variables in the file are not replaced.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <javascript comment="Close the cookie banner" file="close_banner.js"/>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
-                <x:attribute name="file" type="tns:jsFileExtension" use="required"/>
+                <x:attribute name="file" type="tns:jsFileExtension" use="required">
+                    <x:annotation>
+                        <x:documentation>Name of a .js file from the data folder, without folders.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="hover">
+        <x:annotation>
+            <x:documentation>Moves the mouse over an element, for example to open a menu or a tooltip. It waits until the element is visible.</x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <hover comment="Open the profile menu" locator="header.profile"/>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:commandWithLocator">
-                <x:attribute name="moveToEmptySpace" type="x:boolean" default="false"/>
+                <x:attribute name="moveToEmptySpace" type="x:boolean" default="false">
+                    <x:annotation>
+                        <x:documentation>Moves the mouse to the center of the page after the hover, so that the opened menu or tooltip closes. Leave it false when the next command works with that menu.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
@@ -100,10 +137,24 @@
     </x:complexType>
 
     <x:complexType name="navigate">
+        <x:annotation>
+            <x:documentation>Opens an address, reloads the page or goes back. The browser already opens on the base url, so do not start a scenario with a navigation to it.</x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <navigate comment="Open the cart page" command="to" path="/cart"/>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
-                <x:attribute name="command" type="tns:navigateCommand" use="required"/>
-                <x:attribute name="path" type="tns:slashStartedOrUrlString"/>
+                <x:attribute name="command" type="tns:navigateCommand" use="required">
+                    <x:annotation>
+                        <x:documentation>to opens path, reload reloads the page, back returns to the previous page.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="path" type="tns:slashStartedOrUrlString">
+                    <x:annotation>
+                        <x:documentation>Required for to, ignored for the others. "/cart" is added to the base url of the environment, a full address "https://example.com" is opened as is.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
@@ -125,6 +176,18 @@
     </x:simpleType>
 
     <x:complexType name="dropDown">
+        <x:annotation>
+            <x:documentation>
+                Selects or deselects options of a drop-down list. It waits for the list by itself, so no wait is needed before it. All
+                features work only with the HTML tag select. For any other list use oneValue with by="text": it opens the list with a
+                click and clicks the option, and type is ignored, so deselect clicks the option too.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <dropDown comment="Choose the country" locator="checkout.country">
+                    <oneValue type="select" by="text" value="Ukraine"/>
+                </dropDown>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:commandWithLocator">
                 <x:choice>
@@ -136,9 +199,27 @@
     </x:complexType>
 
     <x:complexType name="oneValue">
-        <x:attribute name="type" type="tns:typeForOneValue" use="required"/>
-        <x:attribute name="by" type="tns:selectOrDeselectBy" use="required"/>
-        <x:attribute name="value" type="tns:nonEmptyString" use="required"/>
+        <x:annotation>
+            <x:documentation>Selects or deselects one option.</x:documentation>
+        </x:annotation>
+        <x:attribute name="type" type="tns:typeForOneValue" use="required">
+            <x:annotation>
+                <x:documentation>select or deselect. deselect works only with a select tag that has the attribute multiple.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="by" type="tns:selectOrDeselectBy" use="required">
+            <x:annotation>
+                <x:documentation>How to find the option: text is what the user sees, value is the attribute value, index starts from 0. Lists without the tag select support only text.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="value" type="tns:nonEmptyString" use="required">
+            <x:annotation>
+                <x:documentation>
+                    Text, value or index of the option, depending on by. The text must match fully. Only in a list that is neither select
+                    nor mat-select a part of the text is enough: the first match is clicked.
+                </x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:simpleType name="typeForOneValue">
@@ -157,7 +238,14 @@
     </x:simpleType>
 
     <x:complexType name="allValues">
-        <x:attribute name="type" type="tns:typeForAllValues" use="required"/>
+        <x:annotation>
+            <x:documentation>Selects or deselects all options. Works only with a select tag that has the attribute multiple.</x:documentation>
+        </x:annotation>
+        <x:attribute name="type" type="tns:typeForAllValues" use="required">
+            <x:annotation>
+                <x:documentation>select or deselect.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:simpleType name="typeForAllValues">
@@ -168,14 +256,38 @@
     </x:simpleType>
 
     <x:complexType name="clear">
+        <x:annotation>
+            <x:documentation>
+                Clears a field. It is not needed before input, which clears the field by itself. In a browser the element must be
+                visible, enabled, editable and not covered by another element.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <clear comment="Clear the search field" locator="shop.search"/>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:commandWithLocator">
-                <x:attribute name="highlight" type="x:boolean" default="true"/>
+                <x:attribute name="highlight" type="x:boolean" default="true">
+                    <x:annotation>
+                        <x:documentation>Highlights the element before the action, which is visible on the screenshot. Works only in desktop browsers.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="browserTab">
+        <x:annotation>
+            <x:documentation>
+                Opens, closes or switches browser tabs. Tabs are numbered from 1 in the order the browser returns them, usually the
+                order of opening. When a click opens a new tab, the commands stay in the old one until switch.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <tab comment="Go to the tab opened by the link">
+                    <switch index="2"/>
+                </tab>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
                 <x:choice>
@@ -188,36 +300,113 @@
     </x:complexType>
 
     <x:complexType name="closeTab">
-        <x:attribute name="index" type="tns:positiveIntegerMin1"/>
+        <x:annotation>
+            <x:documentation>Closes a tab and goes to the last of the remaining ones. Fails when only one tab is open.</x:documentation>
+        </x:annotation>
+        <x:attribute name="index" type="tns:positiveIntegerMin1">
+            <x:annotation>
+                <x:documentation>Number of the tab, starting from 1. When omitted, the last tab is closed, which may be not the current one.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="openTab">
-        <x:attribute name="url" type="tns:slashStartedOrUrlString"/>
+        <x:annotation>
+            <x:documentation>Opens a new tab and goes to it.</x:documentation>
+        </x:annotation>
+        <x:attribute name="url" type="tns:slashStartedOrUrlString">
+            <x:annotation>
+                <x:documentation>Address to open: "/cart" is added to the base url of the environment, a full address is opened as is. When omitted, the tab is empty.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="switchTab">
-        <x:attribute name="index" type="tns:positiveIntegerMin1"/>
+        <x:annotation>
+            <x:documentation>Goes to another tab. Fails when only one tab is open.</x:documentation>
+        </x:annotation>
+        <x:attribute name="index" type="tns:positiveIntegerMin1">
+            <x:annotation>
+                <x:documentation>Number of the tab, starting from 1. When omitted, goes to the last tab.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="scroll">
+        <x:annotation>
+            <x:documentation>
+                Scrolls the page or a scrollable element up or down by a distance from the current position. It is rarely needed
+                before click or input: they scroll to the element by themselves. To reach an element use scrollTo. type="inner" needs
+                a locator with cssSelector that has no single quotes: with only xpath, id, class or text the command fails.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <scroll comment="Scroll the list of messages down" type="inner" locator="chat.messages" direction="down" value="50" measure="percent"/>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:commandWithOptionalLocator">
-                <x:attribute name="type" type="tns:scrollType" use="required"/>
-                <x:attribute name="direction" type="tns:scrollDirection" default="down"/>
-                <x:attribute name="value" type="x:int" use="required"/>
-                <x:attribute name="measure" type="tns:scrollMeasure" default="pixel"/>
+                <x:attribute name="type" type="tns:scrollType" use="required">
+                    <x:annotation>
+                        <x:documentation>page scrolls the whole page and ignores locator, inner scrolls the element from locator.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="direction" type="tns:scrollDirection" default="down">
+                    <x:annotation>
+                        <x:documentation>Where to scroll.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="value" type="x:int" use="required">
+                    <x:annotation>
+                        <x:documentation>Distance, a positive number. For percent not more than 100.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="measure" type="tns:scrollMeasure" default="pixel">
+                    <x:annotation>
+                        <x:documentation>pixel, or percent of the full height of the content, not of the visible part.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="alert">
+        <x:annotation>
+            <x:documentation>
+                Accepts or dismisses a dialog of the browser: alert, confirm or prompt. It is not for dialogs drawn by the page, use
+                click for them. By default it does not wait for the dialog. Read or check the text before this command, because the
+                dialog closes.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <alert comment="Confirm the deletion" action="accept" waitUntilVisible="true"/>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
-                <x:attribute name="type" type="tns:alertType" default="alert"/>
-                <x:attribute name="action" type="tns:alertAction" use="required"/>
-                <x:attribute name="text" type="x:string" use="optional"/>
-                <x:attribute name="waitUntilVisible" type="x:boolean" use="optional"/>
-                <x:attribute name="timeout" type="x:nonNegativeInteger" default="10" use="optional"/>
+                <x:attribute name="type" type="tns:alertType" default="alert">
+                    <x:annotation>
+                        <x:documentation>prompt is needed only to type text. Use alert for confirm dialogs too.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="action" type="tns:alertAction" use="required">
+                    <x:annotation>
+                        <x:documentation>accept presses OK, dismiss presses Cancel or closes the dialog.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="text" type="x:string" use="optional">
+                    <x:annotation>
+                        <x:documentation>Text to type into the dialog. Ignored unless type is prompt.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="waitUntilVisible" type="x:boolean" use="optional">
+                    <x:annotation>
+                        <x:documentation>true waits for the dialog, when omitted the command fails at once if there is no dialog. Set it when the dialog opens with a delay.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="timeout" type="x:nonNegativeInteger" default="10" use="optional">
+                    <x:annotation>
+                        <x:documentation>How many seconds to wait. Used only with waitUntilVisible="true".</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
@@ -237,6 +426,20 @@
     </x:simpleType>
 
     <x:complexType name="switchToFrame">
+        <x:annotation>
+            <x:documentation>
+                Runs the commands inside an iframe, then returns to the page around it. Elements of an iframe cannot be found without
+                it. Set locator or index, otherwise the command fails. All variables inside are replaced before the first command, so
+                a variable that is first set inside cannot be used there: the command fails. Set it before switchToFrame, or use it
+                after.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <switchToFrame comment="Pay in the frame of the bank" locator="payment.cardFrame">
+                    <input comment="Fill in the card number" locator="payment.cardNumber" value="4242424242424242"/>
+                    <click comment="Confirm the payment" locator="payment.payButton"/>
+                </switchToFrame>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:commandWithOptionalLocator">
                 <x:choice maxOccurs="unbounded" minOccurs="0">
@@ -261,12 +464,31 @@
                     <x:element name="doubleClick" type="tns:doubleClick"/>
                     <x:element name="alert" type="tns:alert"/>
                 </x:choice>
-                <x:attribute name="index" type="x:string"/>
+                <x:attribute name="index" type="x:string">
+                    <x:annotation>
+                        <x:documentation>Number of the iframe on the page, starting from 0. Ignored when locator is set. Prefer locator: the number changes together with the page.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="hotKey">
+        <x:annotation>
+            <x:documentation>
+                Presses keys, in the given order. Keys go to the focused element, so click the field first or set locator where it is
+                allowed. To copy a field use highlight, then copy. condition and threshold of the keys inside are ignored, set them on
+                hotKey.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <hotKey comment="Copy the promo code to the order">
+                    <highlight comment="Select the promo code" locator="cart.promoCode"/>
+                    <copy comment="Copy the promo code"/>
+                    <paste comment="Paste the promo code" locator="order.promoCode"/>
+                    <enter comment="Apply the promo code"/>
+                </hotKey>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
                 <x:choice maxOccurs="unbounded">
@@ -285,54 +507,81 @@
     </x:complexType>
 
     <x:complexType name="copy">
+        <x:annotation>
+            <x:documentation>Presses Ctrl+C, or Cmd+C when Testlum runs on macOS. Copies what is selected, so use highlight before it.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand"/>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="paste">
+        <x:annotation>
+            <x:documentation>Presses Ctrl+V, or Cmd+V when Testlum runs on macOS, in the element from locator or in the focused one.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:commandWithOptionalLocator"/>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="cut">
+        <x:annotation>
+            <x:documentation>Presses Ctrl+X, or Cmd+X when Testlum runs on macOS. Cuts what is selected, so use highlight before it.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand"/>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="highlight">
+        <x:annotation>
+            <x:documentation>Selects all text with Ctrl+A, or Cmd+A when Testlum runs on macOS, in the element from locator or in the focused one.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:commandWithOptionalLocator"/>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="tab">
+        <x:annotation>
+            <x:documentation>Presses Tab, which moves the focus to the next element. To work with browser tabs use the command tab of web.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:singleKeyCommand"/>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="enter">
+        <x:annotation>
+            <x:documentation>Presses Enter.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:singleKeyCommand"/>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="backSpace">
+        <x:annotation>
+            <x:documentation>Presses Backspace. To empty a field use clear.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:singleKeyCommand"/>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="escape">
+        <x:annotation>
+            <x:documentation>Presses Escape, for example to close a dialog of the page.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:singleKeyCommand"/>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="space">
+        <x:annotation>
+            <x:documentation>Presses Space.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:singleKeyCommand"/>
         </x:complexContent>
@@ -341,7 +590,11 @@
     <x:complexType name="singleKeyCommand">
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
-                <x:attribute name="times" type="tns:positiveIntegerMin1" default="1"/>
+                <x:attribute name="times" type="tns:positiveIntegerMin1" default="1">
+                    <x:annotation>
+                        <x:documentation>How many times to press the key.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
@@ -368,12 +621,38 @@
     </x:simpleType>
 
     <x:complexType name="scrollTo">
+        <x:annotation>
+            <x:documentation>
+                Scrolls until the element is in the center of the screen. It is rarely needed before click or input: they scroll by
+                themselves. Use it to load content that appears on scroll, or before a screenshot.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <scrollTo comment="Scroll to the reviews" locator="product.reviews"/>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:commandWithLocator"/>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="image">
+        <x:annotation>
+            <x:documentation>
+                Compares what is on the screen with an expected image. Use it only for the look of the page: for a text or a state use
+                assert. It fails when the sizes of the images differ, so the window must be the same as when the expected image was
+                made. When the images differ, the actual one is saved next to the scenario as actual_image_compared_to_ and the name
+                of the file.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <image comment="Compare the main page with the design" file="main_page.png">
+                    <fullScreen percentage="95">
+                        <exclude>
+                            <byLocator locator="main.currentDate"/>
+                        </exclude>
+                    </fullScreen>
+                </image>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
                 <x:choice>
@@ -381,8 +660,16 @@
                     <x:element name="picture" type="tns:picture"/>
                     <x:element name="part" type="tns:part"/>
                 </x:choice>
-                <x:attribute name="file" type="tns:imageExtension" use="required"/>
-                <x:attribute name="highlightDifference" type="x:boolean" default="false"/>
+                <x:attribute name="file" type="tns:imageExtension" use="required">
+                    <x:annotation>
+                        <x:documentation>Expected image, jpg or png: the name without folders, the file is looked for in the scenario folder, then in its parent folders.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="highlightDifference" type="x:boolean" default="false">
+                    <x:annotation>
+                        <x:documentation>Marks the differences on the saved actual image. Leave it false to use the saved image as the new expected one.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
@@ -415,10 +702,20 @@
     </x:complexType>
 
     <x:complexType name="fullScreen">
-        <x:attribute name="percentage" type="tns:positiveDoubleMin0Max100"/>
+        <x:annotation>
+            <x:documentation>Compares the visible part of the screen, not the whole page.</x:documentation>
+        </x:annotation>
+        <x:attribute name="percentage" type="tns:positiveDoubleMin0Max100">
+            <x:annotation>
+                <x:documentation>How many percent of the pixels must match, from 0 to 100. When omitted, any visible difference fails the command.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="webFullScreen">
+        <x:annotation>
+            <x:documentation>Compares the visible part of the page, not the whole page. Exclude parts that always change, such as dates and banners.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:fullScreen">
                 <x:choice minOccurs="0" maxOccurs="unbounded">
@@ -429,26 +726,87 @@
     </x:complexType>
 
     <x:complexType name="picture">
-        <x:attribute name="locator" type="tns:nonEmptyString" use="required"/>
-        <x:attribute name="locatorStrategy" type="tns:locatorStrategy" default="locatorId"/>
-        <x:attribute name="attribute" type="tns:nonEmptyString" default="src"/>
+        <x:annotation>
+            <x:documentation>
+                Downloads the image of an element by its link and compares it with the expected one. There is no percentage here: any
+                difference fails. The image is downloaded without the cookies of the browser. Use part when it needs a login or its
+                link is not http.
+            </x:documentation>
+        </x:annotation>
+        <x:attribute name="locator" type="tns:nonEmptyString" use="required">
+            <x:annotation>
+                <x:documentation>Element with the image. For locatorId it is "page.locatorId".</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="locatorStrategy" type="tns:locatorStrategy" default="locatorId">
+            <x:annotation>
+                <x:documentation>How to read locator: locatorId takes it from the locator files, any other value searches the page by it directly. Prefer locatorId, so that the locator is reused.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="attribute" type="tns:nonEmptyString" default="src">
+            <x:annotation>
+                <x:documentation>Attribute of the element with the link to the image.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="part">
-        <x:attribute name="locator" type="tns:nonEmptyString" use="required"/>
-        <x:attribute name="locatorStrategy" type="tns:locatorStrategy" default="locatorId"/>
-        <x:attribute name="percentage" type="tns:positiveDoubleMin0Max100"/>
+        <x:annotation>
+            <x:documentation>Compares a screenshot of one element. It is more stable than fullScreen, because the rest of the page does not matter.</x:documentation>
+        </x:annotation>
+        <x:attribute name="locator" type="tns:nonEmptyString" use="required">
+            <x:annotation>
+                <x:documentation>Element to compare. For locatorId it is "page.locatorId".</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="locatorStrategy" type="tns:locatorStrategy" default="locatorId">
+            <x:annotation>
+                <x:documentation>How to read locator: locatorId takes it from the locator files, any other value searches the page by it directly. Prefer locatorId, so that the locator is reused.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="percentage" type="tns:positiveDoubleMin0Max100">
+            <x:annotation>
+                <x:documentation>How many percent of the pixels must match, from 0 to 100. When omitted, any visible difference fails the command.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="dragAndDrop">
+        <x:annotation>
+            <x:documentation>Drags an element, or a file from the project, and drops it on another element. Both elements must be visible and not covered.</x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <dragAndDrop comment="Move the task to Done" toLocator="board.doneColumn">
+                    <fromLocator>board.firstTask</fromLocator>
+                </dragAndDrop>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
                 <x:choice>
-                    <x:element name="fromLocator" type="tns:nonEmptyString"/>
-                    <x:element name="fileName" type="tns:nonEmptyString"/>
+                    <x:element name="fromLocator" type="tns:nonEmptyString">
+                        <x:annotation>
+                            <x:documentation>Element to drag. It is read with toLocatorStrategy, so both locators must be of the same kind.</x:documentation>
+                        </x:annotation>
+                    </x:element>
+                    <x:element name="fileName" type="tns:nonEmptyString">
+                        <x:annotation>
+                            <x:documentation>File to drop: the name without folders, the file is looked for in the scenario folder, then in its parent folders.</x:documentation>
+                        </x:annotation>
+                    </x:element>
                 </x:choice>
-                <x:attribute name="toLocator" type="tns:nonEmptyString" use="required"/>
-                <x:attribute name="toLocatorStrategy" type="tns:locatorStrategy" default="locatorId"/>
+                <x:attribute name="toLocator" type="tns:nonEmptyString" use="required">
+                    <x:annotation>
+                        <x:documentation>Element to drop on. For a file it can be the file input or the area that accepts files. For locatorId it is "page.locatorId".</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="toLocatorStrategy" type="tns:locatorStrategy" default="locatorId">
+                    <x:annotation>
+                        <x:documentation>
+                            How to read both locators: locatorId takes them from the locator files, any other value searches the page by them
+                            directly. Prefer locatorId, so that the locators are reused.
+                        </x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
@@ -471,6 +829,9 @@
     </x:complexType>
 
     <x:complexType name="exclude">
+        <x:annotation>
+            <x:documentation>Part of the screen that is not compared.</x:documentation>
+        </x:annotation>
         <x:choice>
             <x:element name="byLocator" type="tns:byLocator"/>
             <x:element name="byArea" type="tns:byArea"/>
@@ -478,15 +839,45 @@
     </x:complexType>
 
     <x:complexType name="byLocator">
-        <x:attribute name="locator" type="tns:nonEmptyString" use="required"/>
-        <x:attribute name="locatorStrategy" type="tns:locatorStrategy" default="locatorId"/>
+        <x:annotation>
+            <x:documentation>Excludes the area of an element.</x:documentation>
+        </x:annotation>
+        <x:attribute name="locator" type="tns:nonEmptyString" use="required">
+            <x:annotation>
+                <x:documentation>Element to exclude, it must be visible. For locatorId it is "page.locatorId".</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="locatorStrategy" type="tns:locatorStrategy" default="locatorId">
+            <x:annotation>
+                <x:documentation>How to read locator: locatorId takes it from the locator files, any other value searches the page by it directly. Prefer locatorId, so that the locator is reused.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="byArea">
-        <x:attribute name="x" type="x:nonNegativeInteger" use="required"/>
-        <x:attribute name="y" type="x:nonNegativeInteger" use="required"/>
-        <x:attribute name="width" type="x:nonNegativeInteger" use="required"/>
-        <x:attribute name="height" type="x:nonNegativeInteger" use="required"/>
+        <x:annotation>
+            <x:documentation>Excludes a rectangle. Prefer byLocator: it follows the element when the page changes.</x:documentation>
+        </x:annotation>
+        <x:attribute name="x" type="x:nonNegativeInteger" use="required">
+            <x:annotation>
+                <x:documentation>Left edge in pixels of the expected image.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="y" type="x:nonNegativeInteger" use="required">
+            <x:annotation>
+                <x:documentation>Top edge in pixels of the expected image.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="width" type="x:nonNegativeInteger" use="required">
+            <x:annotation>
+                <x:documentation>Width in pixels of the expected image.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="height" type="x:nonNegativeInteger" use="required">
+            <x:annotation>
+                <x:documentation>Height in pixels of the expected image.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:simpleType name="positiveDoubleMin0Max100">

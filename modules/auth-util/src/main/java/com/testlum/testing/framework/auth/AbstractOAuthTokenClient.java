@@ -69,7 +69,8 @@ public abstract class AbstractOAuthTokenClient<C extends AuthStrategy> {
                     .retrieve()
                     .body(String.class);
         } catch (RestClientResponseException exception) {
-            String details = extractErrorDetails(exception.getResponseBodyAsString(), exception.getStatusText());
+            String details = extractErrorDetails(exception.getResponseBodyAsString(), exception.getStatusCode().value(),
+                    exception.getStatusText());
             throw oauthFailure(configuration.getAlias(), exception.getStatusCode().value(), details);
         } catch (RestClientException exception) {
             throw new DefaultFrameworkException(
@@ -130,7 +131,7 @@ public abstract class AbstractOAuthTokenClient<C extends AuthStrategy> {
         return ((Number) value).longValue();
     }
 
-    private String extractErrorDetails(final String responseBody, final String statusText) {
+    private String extractErrorDetails(final String responseBody, final int statusCode, final String statusText) {
         if (StringUtils.isNotBlank(responseBody)) {
             try {
                 Object parsed = jacksonService.readValue(responseBody, Object.class);
@@ -145,10 +146,14 @@ public abstract class AbstractOAuthTokenClient<C extends AuthStrategy> {
                     }
                 }
             } catch (DefaultFrameworkException ignored) {
-                return "(" + StringUtils.defaultIfBlank(statusText, "unknown_error") + ")";
+                return fallbackErrorDetails(statusCode, statusText);
             }
         }
-        return "(" + StringUtils.defaultIfBlank(statusText, "unknown_error") + ")";
+        return fallbackErrorDetails(statusCode, statusText);
+    }
+
+    private String fallbackErrorDetails(final int statusCode, final String statusText) {
+        return "(" + StringUtils.defaultIfBlank(statusText, String.valueOf(statusCode)) + ")";
     }
 
     private String formatErrorDescription(final String description) {

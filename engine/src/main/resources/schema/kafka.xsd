@@ -8,6 +8,35 @@
   <x:include schemaLocation="shared.xsd"/>
 
   <x:complexType name="kafka">
+    <x:annotation>
+      <x:documentation>
+        Sends messages to Kafka and checks the received ones. The tags send and receive run one after another.
+        receive compares an array, where every message has all four fields, even empty ones:
+        [{"key": null, "value": {"id": 1}, "correlationId": null, "headers": null}]
+        Use headers="false" commit="true" timeoutMillis="5000", unless the test is about these settings.
+        If the integration has autoOffsetReset=latest, messages sent before the first receive of this topic are not visible: put a receive before the action that sends them.
+        A topic that does not exist is created, so a mistake in its name gives an empty array, not an error.
+        Received messages are not saved, var cannot read them.
+      </x:documentation>
+      <x:appinfo source="testlum:example"><![CDATA[
+        <kafka comment="Send the order and check it" alias="DEFAULT">
+            <send topic="orders" correlationId="42">
+                <value>{"id": 1, "status": "NEW"}</value>
+                <key>order-1</key>
+            </send>
+            <receive topic="orders" headers="false" commit="true" timeoutMillis="5000">
+                <value>
+                    [{
+                        "key": "order-1",
+                        "value": {"id": 1, "status": "NEW"},
+                        "correlationId": "42",
+                        "headers": null
+                    }]
+                </value>
+            </receive>
+        </kafka>
+      ]]></x:appinfo>
+    </x:annotation>
     <x:complexContent>
       <x:extension base="tns:abstractCommand">
         <x:sequence maxOccurs="unbounded">
@@ -16,44 +45,116 @@
             <x:element name="receive" type="tns:receiveKafkaMessage" maxOccurs="unbounded"/>
           </x:choice>
         </x:sequence>
-        <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT"/>
+        <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT">
+          <x:annotation>
+            <x:documentation>Alias of the server in the kafka integration of the environment.</x:documentation>
+          </x:annotation>
+        </x:attribute>
       </x:extension>
     </x:complexContent>
   </x:complexType>
 
   <x:complexType name="sendKafkaMessage">
+    <x:annotation>
+      <x:documentation>Sends one message. The order is fixed: value or file, key, headers. A failed delivery is not reported: check it with receive or in the application.</x:documentation>
+    </x:annotation>
     <x:sequence>
       <x:choice>
-        <x:element name="value" type="tns:nonEmptyString"/>
-        <x:element name="file" type="tns:bodyFile"/>
+        <x:element name="value" type="tns:nonEmptyString">
+          <x:annotation>
+            <x:documentation>The message as text. Variables like {{id}} work in it. Write JSON: receive fails on plain text.</x:documentation>
+          </x:annotation>
+        </x:element>
+        <x:element name="file" type="tns:bodyFile">
+          <x:annotation>
+            <x:documentation>File with the message: "body_1.json". It is looked for in the scenario folder, then in its parent folders.</x:documentation>
+          </x:annotation>
+        </x:element>
       </x:choice>
-      <x:element name="key" type="x:string" minOccurs="0"/>
+      <x:element name="key" type="x:string" minOccurs="0">
+        <x:annotation>
+          <x:documentation>Key of the message. Without it receive gets "key": null.</x:documentation>
+        </x:annotation>
+      </x:element>
       <x:element name="headers" type="tns:kafkaHeaders" minOccurs="0"/>
     </x:sequence>
-    <x:attribute name="topic" type="tns:nonEmptyString" use="required"/>
-    <x:attribute name="correlationId" type="tns:nonEmptyString"/>
+    <x:attribute name="topic" type="tns:nonEmptyString" use="required">
+      <x:annotation>
+        <x:documentation>Name of the topic. It is created if it does not exist.</x:documentation>
+      </x:annotation>
+    </x:attribute>
+    <x:attribute name="correlationId" type="tns:nonEmptyString">
+      <x:annotation>
+        <x:documentation>Sent as the header correlationId. In receive it is a separate field, not one of headers.</x:documentation>
+      </x:annotation>
+    </x:attribute>
   </x:complexType>
 
   <x:complexType name="receiveKafkaMessage">
+    <x:annotation>
+      <x:documentation>
+        Reads new messages of the topic and compares them with the expected array, in the same order. For no messages write [].
+        It reads once: if the messages come one by one, a single receive can get only a part of them.
+        The value of a message must be JSON, plain text fails the command.
+      </x:documentation>
+    </x:annotation>
     <x:choice>
-      <x:element name="value" type="tns:nonEmptyString"/>
-      <x:element name="file" type="tns:expectedPattern"/>
+      <x:element name="value" type="tns:nonEmptyString">
+        <x:annotation>
+          <x:documentation>Expected array as text: [{"key": null, "value": {"id": 1}, "correlationId": null, "headers": null}]. "p(any)" does not match null.</x:documentation>
+        </x:annotation>
+      </x:element>
+      <x:element name="file" type="tns:expectedPattern">
+        <x:annotation>
+          <x:documentation>File with the expected array: "expected_1.json". It is looked for in the scenario folder, then in its parent folders. Variables like {{id}} work in it.</x:documentation>
+        </x:annotation>
+      </x:element>
     </x:choice>
 
-    <x:attribute name="topic" type="tns:nonEmptyString" use="required"/>
-    <x:attribute name="timeoutMillis" type="x:long" default="1500"/>
-    <x:attribute name="headers" type="x:boolean" default="true"/>
-    <x:attribute name="commit" type="x:boolean" default="false"/>
+    <x:attribute name="topic" type="tns:nonEmptyString" use="required">
+      <x:annotation>
+        <x:documentation>Name of the topic. Check it carefully: a wrong one is created empty.</x:documentation>
+      </x:annotation>
+    </x:attribute>
+    <x:attribute name="timeoutMillis" type="x:long" default="1500">
+      <x:annotation>
+        <x:documentation>How long to wait for the first message. Set 5000: the first receive also connects to the topic, and 1500 can be too little. If there are no messages, the whole time is spent.</x:documentation>
+      </x:annotation>
+    </x:attribute>
+    <x:attribute name="headers" type="x:boolean" default="true">
+      <x:annotation>
+        <x:documentation>Set false, and the field is always "headers": null. With true all the headers are compared, including those added by the application and its libraries; without any it is "headers": {}.</x:documentation>
+      </x:annotation>
+    </x:attribute>
+    <x:attribute name="commit" type="x:boolean" default="false">
+      <x:annotation>
+        <x:documentation>Set true to mark the messages as read. With false they can come again, for example in the next run.</x:documentation>
+      </x:annotation>
+    </x:attribute>
   </x:complexType>
 
   <x:complexType name="kafkaHeaders">
+    <x:annotation>
+      <x:documentation>Headers of the message.</x:documentation>
+    </x:annotation>
     <x:sequence maxOccurs="unbounded">
       <x:element name="header" type="tns:kafkaHeader"/>
     </x:sequence>
   </x:complexType>
 
   <x:complexType name="kafkaHeader">
-    <x:attribute name="name" type="tns:nonEmptyString" use="required"/>
-    <x:attribute name="value" type="x:string" use="required"/>
+    <x:annotation>
+      <x:documentation>One header.</x:documentation>
+    </x:annotation>
+    <x:attribute name="name" type="tns:nonEmptyString" use="required">
+      <x:annotation>
+        <x:documentation>Name of the header.</x:documentation>
+      </x:annotation>
+    </x:attribute>
+    <x:attribute name="value" type="x:string" use="required">
+      <x:annotation>
+        <x:documentation>Value of the header, always text.</x:documentation>
+      </x:annotation>
+    </x:attribute>
   </x:complexType>
 </x:schema>

@@ -8,6 +8,32 @@
     <x:include schemaLocation="shared.xsd"/>
 
     <x:complexType name="sendgrid">
+        <x:annotation>
+            <x:documentation>
+                Sends a request to the SendGrid API and checks the response. post to /mail/send sends an email.
+                It sends a real email, which cannot be undone. Take the recipient from the user or from other tests of the project, never make it up.
+                Always add response: without it the request is sent, and then the command fails. Success, code 202, means that the email is accepted, not delivered.
+                Do not use header: it is not sent, but compared with the headers of the response, and usually fails the command. Inside auth it fails for the same reason.
+                Set file in response if the response has a body: without file any body fails the command. The body is saved, so that var with path can read it.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <sendgrid comment="Send the welcome email" alias="DEFAULT">
+                    <post endpoint="/mail/send">
+                        <response code="202"/>
+                        <body>
+                            <raw>
+                                {
+                                    "personalizations": [{"to": [{"email": "user@example.com"}]}],
+                                    "from": {"email": "noreply@example.com"},
+                                    "subject": "Welcome",
+                                    "content": [{"type": "text/plain", "value": "Hello!"}]
+                                }
+                            </raw>
+                        </body>
+                    </post>
+                </sendgrid>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
                 <x:sequence>
@@ -19,26 +45,51 @@
                         <x:element name="delete" type="tns:sendgridDelete"/>
                     </x:choice>
                 </x:sequence>
-                <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT"/>
+                <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT">
+                    <x:annotation>
+                        <x:documentation>Alias of the account in the sendgrid integration of the environment. The API key is taken from there.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="sendgridInfo" abstract="true">
+        <x:annotation>
+            <x:documentation>Common part of all requests. In response only code and file are checked: header and mode="lenient" have no effect. The order is fixed: response, header, queryParam.</x:documentation>
+        </x:annotation>
         <x:sequence>
             <x:element name="response" type="tns:response" minOccurs="0"/>
             <x:element name="header" type="tns:header" minOccurs="0" maxOccurs="unbounded"/>
             <x:element name="queryParam" type="tns:queryParam" minOccurs="0" maxOccurs="unbounded"/>
         </x:sequence>
-        <x:attribute name="endpoint" type="tns:endpointPattern" use="required"/>
+        <x:attribute name="endpoint" type="tns:endpointPattern" use="required">
+            <x:annotation>
+                <x:documentation>Path of the SendGrid API without the version: /mail/send, /templates.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="queryParam">
-        <x:attribute name="key" type="tns:nonEmptyString"/>
-        <x:attribute name="value" type="tns:nonEmptyString"/>
+        <x:annotation>
+            <x:documentation>One URL parameter.</x:documentation>
+        </x:annotation>
+        <x:attribute name="key" type="tns:nonEmptyString">
+            <x:annotation>
+                <x:documentation>Name of the parameter. Always set it.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="value" type="tns:nonEmptyString">
+            <x:annotation>
+                <x:documentation>Value of the parameter. Always set it.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="sendgridWithBody" abstract="true">
+        <x:annotation>
+            <x:documentation>Request with a body: raw, from or param. multipart is not supported.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:sendgridInfo">
                 <x:sequence>
@@ -49,36 +100,54 @@
     </x:complexType>
 
     <x:complexType name="sendgridWithoutBody" abstract="true">
+        <x:annotation>
+            <x:documentation>Request without a body.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:sendgridInfo"/>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="sendgridGet">
+        <x:annotation>
+            <x:documentation>GET request: reads data, such as templates. The order is fixed: response, queryParam.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:sendgridWithoutBody"/>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="sendgridPost">
+        <x:annotation>
+            <x:documentation>POST request: sends an email or creates data. The order is fixed: response, queryParam, body. In body use raw, from or param, multipart is not supported.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:sendgridWithBody"/>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="sendgridPut">
+        <x:annotation>
+            <x:documentation>PUT request: replaces data. The order is fixed: response, queryParam, body. In body use raw, from or param, multipart is not supported.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:sendgridWithBody"/>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="sendgridPatch">
+        <x:annotation>
+            <x:documentation>PATCH request: changes a part of data. The order is fixed: response, queryParam, body. In body use raw, from or param, multipart is not supported.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:sendgridWithBody"/>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="sendgridDelete">
+        <x:annotation>
+            <x:documentation>DELETE request: removes data. The order is fixed: response, queryParam.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:sendgridWithoutBody"/>
         </x:complexContent>

@@ -8,19 +8,56 @@
     <x:include schemaLocation="shared.xsd"/>
 
     <x:complexType name="ses">
+        <x:annotation>
+            <x:documentation>
+                Sends an email through Amazon SES.
+                It sends a real email, which cannot be undone. Take the recipient from the user or from other tests of the project, never make it up.
+                Success means that SES has accepted the email, not that it is delivered.
+                The sender must be confirmed in SES beforehand. Every run also asks SES to confirm it, so the sender can get a letter about it.
+                The order is fixed: destination, source, message.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <ses comment="Send the welcome email" alias="DEFAULT">
+                    <destination>user@example.com</destination>
+                    <source>noreply@example.com</source>
+                    <message>
+                        <body>
+                            <html>&lt;p&gt;Hello!&lt;/p&gt;</html>
+                            <text>Hello!</text>
+                        </body>
+                        <subject>Welcome</subject>
+                    </message>
+                </ses>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
                 <x:sequence>
-                    <x:element name="destination" type="tns:nonEmptyString"/>
-                    <x:element name="source" type="tns:nonEmptyString"/>
+                    <x:element name="destination" type="tns:nonEmptyString">
+                        <x:annotation>
+                            <x:documentation>Email address of the recipient, only one.</x:documentation>
+                        </x:annotation>
+                    </x:element>
+                    <x:element name="source" type="tns:nonEmptyString">
+                        <x:annotation>
+                            <x:documentation>Email address of the sender, confirmed in SES.</x:documentation>
+                        </x:annotation>
+                    </x:element>
                     <x:element name="message" type="tns:sesMessage"/>
                 </x:sequence>
-                <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT"/>
+                <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT">
+                    <x:annotation>
+                        <x:documentation>Alias of the account in the ses integration of the environment.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="sesMessage">
+        <x:annotation>
+            <x:documentation>Content of the email. The order is fixed: body, subject.</x:documentation>
+        </x:annotation>
         <x:sequence>
             <x:element name="body" type="tns:sesBody"/>
             <x:element name="subject" type="tns:sesTextContent"/>
@@ -28,6 +65,9 @@
     </x:complexType>
 
     <x:complexType name="sesBody">
+        <x:annotation>
+            <x:documentation>Text of the email in two forms, both are required: html, then text for mail programs without HTML. Escape tags in html: &amp;lt;p&amp;gt;Hello!&amp;lt;/p&amp;gt;</x:documentation>
+        </x:annotation>
         <x:sequence>
             <x:element name="html" type="tns:sesTextContent"/>
             <x:element name="text" type="tns:sesTextContent"/>
@@ -35,9 +75,16 @@
     </x:complexType>
 
     <x:complexType name="sesTextContent">
+        <x:annotation>
+            <x:documentation>Text of one part of the email. Variables like {{name}} work in it.</x:documentation>
+        </x:annotation>
         <x:simpleContent>
             <x:extension base="tns:nonEmptyString">
-                <x:attribute name="charset" type="x:string"/>
+                <x:attribute name="charset" type="x:string">
+                    <x:annotation>
+                        <x:documentation>Encoding. Set "UTF-8" if the text has letters outside Latin.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:simpleContent>
     </x:complexType>

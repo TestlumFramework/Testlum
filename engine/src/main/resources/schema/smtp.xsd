@@ -8,14 +8,44 @@
     <x:include schemaLocation="shared.xsd"/>
 
     <x:complexType name="smtp">
+        <x:annotation>
+            <x:documentation>
+                Sends a plain text email through an SMTP server. The sender is the username from the smtp integration.
+                It sends a real email, which cannot be undone. Take the recipient from the user or from other tests of the project, never make it up.
+                Success means that the server has accepted the email, not that it is delivered.
+                The order is fixed: subject, text.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <smtp comment="Send the welcome email" alias="DEFAULT" recipientEmail="user@example.com">
+                    <subject>Welcome</subject>
+                    <text>Hello!</text>
+                </smtp>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
                 <x:sequence>
-                    <x:element name="subject" type="tns:nonEmptyString"/>
-                    <x:element name="text" type="tns:nonEmptyString"/>
+                    <x:element name="subject" type="tns:nonEmptyString">
+                        <x:annotation>
+                            <x:documentation>Subject of the email.</x:documentation>
+                        </x:annotation>
+                    </x:element>
+                    <x:element name="text" type="tns:nonEmptyString">
+                        <x:annotation>
+                            <x:documentation>Text of the email. HTML is not supported, the tags are shown as they are.</x:documentation>
+                        </x:annotation>
+                    </x:element>
                 </x:sequence>
-                <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT"/>
-                <x:attribute name="recipientEmail" type="tns:nonEmptyString" use="required"/>
+                <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT">
+                    <x:annotation>
+                        <x:documentation>Alias of the server in the smtp integration of the environment.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="recipientEmail" type="tns:nonEmptyString" use="required">
+                    <x:annotation>
+                        <x:documentation>Email address of the recipient, only one.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>

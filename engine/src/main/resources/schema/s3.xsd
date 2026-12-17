@@ -8,49 +8,122 @@
     <x:include schemaLocation="shared.xsd"/>
 
     <x:complexType name="s3">
+        <x:annotation>
+            <x:documentation>
+                Works with files and buckets in Amazon S3. The tags file and bucket run one after another.
+                Set condition only on s3: on file and bucket inside it has no effect, they are run anyway. The same goes for threshold.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <s3 comment="Upload the report and check it" alias="DEFAULT">
+                    <bucket comment="Create a bucket for the test">
+                        <create>reports-test</create>
+                    </bucket>
+                    <file comment="Upload the report" bucket="reports-test" key="2026/report.json">
+                        <upload>report.json</upload>
+                    </file>
+                    <file comment="Check the report" bucket="reports-test" key="2026/report.json">
+                        <download>
+                            <file>expected_1.json</file>
+                        </download>
+                    </file>
+                    <bucket comment="Remove the bucket with its files">
+                        <remove>reports-test</remove>
+                    </bucket>
+                </s3>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
                 <x:choice maxOccurs="unbounded">
                     <x:element name="file" type="tns:s3File"/>
                     <x:element name="bucket" type="tns:s3Bucket"/>
                 </x:choice>
-                <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT"/>
+                <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT">
+                    <x:annotation>
+                        <x:documentation>Alias of the storage in the s3 integration of the environment.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="s3Bucket">
+        <x:annotation>
+            <x:documentation>Creates or removes a bucket.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
                 <x:choice>
-                    <x:element name="create" type="tns:nonEmptyString"/>
-                    <x:element name="remove" type="tns:nonEmptyString"/>
+                    <x:element name="create" type="tns:nonEmptyString">
+                        <x:annotation>
+                            <x:documentation>Name of a new bucket. If it already exists, the command fails.</x:documentation>
+                        </x:annotation>
+                    </x:element>
+                    <x:element name="remove" type="tns:nonEmptyString">
+                        <x:annotation>
+                            <x:documentation>Name of the bucket to remove. All the files in it are deleted too, so use it only for buckets created by the test. If there is no such bucket, the command fails.</x:documentation>
+                        </x:annotation>
+                    </x:element>
                 </x:choice>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="s3File">
+        <x:annotation>
+            <x:documentation>Uploads, checks or removes one file.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
                 <x:choice>
-                    <x:element name="upload" type="tns:nonEmptyString"/>
+                    <x:element name="upload" type="tns:nonEmptyString">
+                        <x:annotation>
+                            <x:documentation>Name of the local file. It is looked for in the scenario folder, then in its parent folders. An existing file in S3 is replaced.</x:documentation>
+                        </x:annotation>
+                    </x:element>
                     <x:element name="download" type="tns:s3FileDownload"/>
                     <x:element name="remove" type="tns:s3FileRemove"/>
                 </x:choice>
-                <x:attribute name="bucket" type="tns:nonEmptyString" use="required"/>
-                <x:attribute name="key" type="tns:nonEmptyString" use="required"/>
+                <x:attribute name="bucket" type="tns:nonEmptyString" use="required">
+                    <x:annotation>
+                        <x:documentation>Name of an existing bucket.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="key" type="tns:nonEmptyString" use="required">
+                    <x:annotation>
+                        <x:documentation>Path of the file in the bucket: "2026/report.json".</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="s3FileDownload">
+        <x:annotation>
+            <x:documentation>
+                Downloads the file and compares it with the expected one. If there is no such file, the command fails.
+                It is compared as text, so use it for JSON, CSV and the like, not for images or PDF.
+                The downloaded text is saved, so that var with path can read it.
+            </x:documentation>
+        </x:annotation>
         <x:choice>
-            <x:element name="value" type="tns:nonEmptyString"/>
-            <x:element name="file" type="tns:nonEmptyString"/>
+            <x:element name="value" type="tns:nonEmptyString">
+                <x:annotation>
+                    <x:documentation>Expected content as text. Patterns like "p(any)" work in it.</x:documentation>
+                </x:annotation>
+            </x:element>
+            <x:element name="file" type="tns:nonEmptyString">
+                <x:annotation>
+                    <x:documentation>Local file with the expected content, any name. It is looked for in the scenario folder, then in its parent folders. Variables do not work in this file.</x:documentation>
+                </x:annotation>
+            </x:element>
         </x:choice>
     </x:complexType>
 
-    <x:complexType name="s3FileRemove"/>
+    <x:complexType name="s3FileRemove">
+        <x:annotation>
+            <x:documentation>Removes the file. If there is no such file, the command fails.</x:documentation>
+        </x:annotation>
+    </x:complexType>
 
 </x:schema>

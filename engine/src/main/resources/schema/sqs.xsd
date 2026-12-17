@@ -8,6 +8,25 @@
   <x:include schemaLocation="shared.xsd"/>
 
   <x:complexType name="sqs">
+    <x:annotation>
+      <x:documentation>
+        Sends messages to Amazon SQS and checks the received ones. The tags send and receive run one after another.
+        receive compares an array of message bodies, without other fields: [{"id": 1}, "plain text"].
+        A received message is not deleted: it is hidden for a while, usually 30 seconds, and then comes again. Use a separate queue for each test.
+        A queue that does not exist is created, so a mistake in its name gives an empty array, not an error.
+        Received messages are not saved, var cannot read them.
+      </x:documentation>
+      <x:appinfo source="testlum:example"><![CDATA[
+        <sqs comment="Send the order and check it" alias="DEFAULT">
+            <send queue="orders-test">
+                <value>{"id": 1, "status": "NEW"}</value>
+            </send>
+            <receive queue="orders-test" waitTimeSeconds="5">
+                <value>[{"id": 1, "status": "NEW"}]</value>
+            </receive>
+        </sqs>
+      ]]></x:appinfo>
+    </x:annotation>
     <x:complexContent>
       <x:extension base="tns:abstractCommand">
         <x:sequence maxOccurs="unbounded">
@@ -16,32 +35,98 @@
             <x:element name="receive" type="tns:receiveSqsMessage" maxOccurs="unbounded"/>
           </x:choice>
         </x:sequence>
-        <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT"/>
+        <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT">
+          <x:annotation>
+            <x:documentation>Alias of the account in the sqs integration of the environment.</x:documentation>
+          </x:annotation>
+        </x:attribute>
       </x:extension>
     </x:complexContent>
   </x:complexType>
 
   <x:complexType name="sendSqsMessage">
+    <x:annotation>
+      <x:documentation>Sends one message.</x:documentation>
+    </x:annotation>
     <x:choice>
-      <x:element name="value" type="tns:nonEmptyString"/>
-      <x:element name="file" type="tns:bodyFile"/>
+      <x:element name="value" type="tns:nonEmptyString">
+        <x:annotation>
+          <x:documentation>The message as text. Variables like {{id}} work in it. It can be JSON or plain text.</x:documentation>
+        </x:annotation>
+      </x:element>
+      <x:element name="file" type="tns:bodyFile">
+        <x:annotation>
+          <x:documentation>File with the message: "body_1.json". It is looked for in the scenario folder, then in its parent folders.</x:documentation>
+        </x:annotation>
+      </x:element>
     </x:choice>
-    <x:attribute name="queue" type="tns:nonEmptyString" use="required"/>
-    <x:attribute name="delaySeconds" type="tns:positiveIntegerMin1"/>
-    <x:attribute name="messageDeduplicationId" type="tns:nonEmptyString"/>
-    <x:attribute name="messageGroupId" type="tns:nonEmptyString"/>
+    <x:attribute name="queue" type="tns:nonEmptyString" use="required">
+      <x:annotation>
+        <x:documentation>Name of the queue, not its URL. A standard queue is created if it does not exist; a FIFO one, with .fifo at the end, must be created beforehand.</x:documentation>
+      </x:annotation>
+    </x:attribute>
+    <x:attribute name="delaySeconds" type="tns:positiveIntegerMin1">
+      <x:annotation>
+        <x:documentation>How long the message stays invisible after sending, up to 900. For standard queues only.</x:documentation>
+      </x:annotation>
+    </x:attribute>
+    <x:attribute name="messageDeduplicationId" type="tns:nonEmptyString">
+      <x:annotation>
+        <x:documentation>For FIFO queues only: a message with the same id is ignored for 5 minutes.</x:documentation>
+      </x:annotation>
+    </x:attribute>
+    <x:attribute name="messageGroupId" type="tns:nonEmptyString">
+      <x:annotation>
+        <x:documentation>Group of messages that keep their order. Required for FIFO queues.</x:documentation>
+      </x:annotation>
+    </x:attribute>
   </x:complexType>
 
   <x:complexType name="receiveSqsMessage">
+    <x:annotation>
+      <x:documentation>
+        Reads messages from the queue and compares them with the expected array, in the same order. For no messages write [].
+        A standard queue does not promise the order, and can give fewer messages than it has: it is safer to read one by one.
+        Two or more spaces or line breaks in a row are removed from the received text, also inside values: "a  b" becomes "ab".
+      </x:documentation>
+    </x:annotation>
     <x:choice>
-      <x:element name="value" type="tns:nonEmptyString"/>
-      <x:element name="file" type="tns:expectedPattern"/>
+      <x:element name="value" type="tns:nonEmptyString">
+        <x:annotation>
+          <x:documentation>Expected array as text: [{"id": 1}]. If the message is itself an array, it is [[{"id": 1}]].</x:documentation>
+        </x:annotation>
+      </x:element>
+      <x:element name="file" type="tns:expectedPattern">
+        <x:annotation>
+          <x:documentation>File with the expected array: "expected_1.json". It is looked for in the scenario folder, then in its parent folders. Variables like {{id}} work in it.</x:documentation>
+        </x:annotation>
+      </x:element>
     </x:choice>
-    <x:attribute name="queue" type="tns:nonEmptyString" use="required"/>
-    <x:attribute name="maxNumberOfMessages" type="tns:positiveIntegerMin1"/>
-    <x:attribute name="visibilityTimeout" type="tns:positiveIntegerMin1"/>
-    <x:attribute name="waitTimeSeconds" type="tns:positiveIntegerMin1"/>
-    <x:attribute name="receiveRequestAttemptId" type="tns:nonEmptyString"/>
+    <x:attribute name="queue" type="tns:nonEmptyString" use="required">
+      <x:annotation>
+        <x:documentation>Name of the queue, not its URL. Check it carefully: a wrong one is created empty.</x:documentation>
+      </x:annotation>
+    </x:attribute>
+    <x:attribute name="maxNumberOfMessages" type="tns:positiveIntegerMin1">
+      <x:annotation>
+        <x:documentation>How many messages to read at most, from 1 to 10. Without it only one.</x:documentation>
+      </x:annotation>
+    </x:attribute>
+    <x:attribute name="visibilityTimeout" type="tns:positiveIntegerMin1">
+      <x:annotation>
+        <x:documentation>How many seconds the received message is hidden before it comes again. Without it the setting of the queue is used.</x:documentation>
+      </x:annotation>
+    </x:attribute>
+    <x:attribute name="waitTimeSeconds" type="tns:positiveIntegerMin1">
+      <x:annotation>
+        <x:documentation>How long to wait for a message, up to 20. Set it: without it the answer comes at once and can be empty.</x:documentation>
+      </x:annotation>
+    </x:attribute>
+    <x:attribute name="receiveRequestAttemptId" type="tns:nonEmptyString">
+      <x:annotation>
+        <x:documentation>For FIFO queues only: id for repeating the same read after a network error. Usually not needed.</x:documentation>
+      </x:annotation>
+    </x:attribute>
   </x:complexType>
 
 </x:schema>

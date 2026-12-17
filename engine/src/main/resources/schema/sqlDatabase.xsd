@@ -8,13 +8,52 @@
     <x:include schemaLocation="shared.xsd"/>
 
     <x:complexType name="sqlDatabase">
+        <x:annotation>
+            <x:documentation>
+                Runs SQL in any database with a JDBC driver, such as MariaDB, and compares the result with a file.
+                For PostgreSQL, MySQL, Oracle and ClickHouse use their own commands.
+                Use it to check data. Prepare and clean data with migrate: here even an INSERT needs its own expected file.
+                The expected file is always an array with one object per query: [{"query": "SELECT id FROM users", "content": [{"id": 1}]}].
+                query is required there: copy the full text, the letter case matters, spaces and line breaks do not.
+                content is an array of rows for SELECT, {"count": 1} for INSERT, UPDATE and DELETE, and "Query completed successfully" for CREATE, ALTER, DROP and TRUNCATE.
+                Rows, their order and columns are compared strictly: list the columns instead of *, add ORDER BY, and use "p(any)" for changing values.
+                var cannot query this database with sql: read values from the saved result.
+                After a successful check the result is saved, so that var with path can read it: $[0].content[0].id.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <sqlDatabase comment="Check that the user is saved" alias="DEFAULT" file="expected_1.json">
+                    <query>
+                        SELECT id, username, role
+                        FROM users
+                        WHERE username = 'john_doe'
+                        ORDER BY id
+                    </query>
+                </sqlDatabase>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
                 <x:sequence>
-                    <x:element name="query" type="x:string" minOccurs="1" maxOccurs="unbounded"/>
+                    <x:element name="query" type="x:string" minOccurs="1" maxOccurs="unbounded">
+                        <x:annotation>
+                            <x:documentation>
+                                One statement. Repeat the tag for several ones, they run in order. Do not join them with a single ";": it does not always split them.
+                                Do not use "--" comments: line breaks become spaces, and the rest of the query is commented out. Start with the statement itself, not with a comment.
+                                MERGE, REPLACE, GRANT and BEGIN are run as SELECT and will probably fail.
+                            </x:documentation>
+                        </x:annotation>
+                    </x:element>
                 </x:sequence>
-                <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT"/>
-                <x:attribute name="file" type="tns:expectedPattern" use="required"/>
+                <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT">
+                    <x:annotation>
+                        <x:documentation>Alias of the database in the sqlDatabase integration of the environment.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="file" type="tns:expectedPattern" use="required">
+                    <x:annotation>
+                        <x:documentation>JSON file with the expected result, next to the scenario. Variables like {{id}} work in it.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>

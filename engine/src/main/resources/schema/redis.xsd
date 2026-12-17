@@ -8,21 +8,59 @@
   <x:include schemaLocation="shared.xsd"/>
 
   <x:complexType name="redis">
+    <x:annotation>
+      <x:documentation>
+        Runs Redis commands and compares the result with a file. Use it to check data. Prepare and clean data with migrate.
+        The expected file is always an array with one object per query:
+        [{"query": "{\"arg\":[\"user:1\"],\"command\":\"GET\"}", "content": "John"}]
+        query is required there: for a short command write it in full, arg goes before command. For a long one write "p(any)".
+        content is always a string: "1" for a number, "[username, john_doe]" for a list, "null" for a missing key.
+        Commands like HGETALL and SMEMBERS do not promise the order: if it can change, read single fields with HGET.
+      </x:documentation>
+      <x:appinfo source="testlum:example"><![CDATA[
+        <redis comment="Check the role of the user" alias="DEFAULT" file="expected_1.json">
+            <query>
+                <command>HGET</command>
+                <arg>user:101</arg>
+                <arg>role</arg>
+            </query>
+        </redis>
+      ]]></x:appinfo>
+    </x:annotation>
     <x:complexContent>
       <x:extension base="tns:abstractCommand">
         <x:sequence>
           <x:element name="query" type="tns:redisQuery" minOccurs="1" maxOccurs="unbounded"/>
         </x:sequence>
-        <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT"/>
-        <x:attribute name="file" type="tns:expectedPattern" use="required"/>
+        <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT">
+          <x:annotation>
+            <x:documentation>Alias of the database in the redis integration of the environment.</x:documentation>
+          </x:annotation>
+        </x:attribute>
+        <x:attribute name="file" type="tns:expectedPattern" use="required">
+          <x:annotation>
+            <x:documentation>JSON file with the expected result, next to the scenario. Variables like {{id}} work in it.</x:documentation>
+          </x:annotation>
+        </x:attribute>
       </x:extension>
     </x:complexContent>
   </x:complexType>
 
   <x:complexType name="redisQuery">
+    <x:annotation>
+      <x:documentation>One Redis command with its arguments. Commands without arguments, such as PING or DBSIZE, cannot be written: arg is required.</x:documentation>
+    </x:annotation>
     <x:sequence>
-      <x:element name="command" type="tns:nonEmptyString"/>
-      <x:element name="arg" type="tns:nonEmptyString" maxOccurs="unbounded"/>
+      <x:element name="command" type="tns:nonEmptyString">
+        <x:annotation>
+          <x:documentation>Name of the command without arguments: GET, SET, HGET, DEL, EXPIRE.</x:documentation>
+        </x:annotation>
+      </x:element>
+      <x:element name="arg" type="tns:nonEmptyString" maxOccurs="unbounded">
+        <x:annotation>
+          <x:documentation>One argument. Put each one in its own tag, in the order Redis expects: the key, then the rest.</x:documentation>
+        </x:annotation>
+      </x:element>
     </x:sequence>
   </x:complexType>
 

@@ -8,6 +8,24 @@
     <x:include schemaLocation="shared.xsd"/>
 
     <x:complexType name="elasticsearch">
+        <x:annotation>
+            <x:documentation>
+                Sends a REST request to Elasticsearch and checks the response. Always add response: without it the request is sent, and then the command fails.
+                The body is compared only if response has file. Then it is also saved, so that var with path can read it.
+                The order inside a request is fixed: header, param, response, body.
+                New documents appear in search with a delay: add ?refresh=true to the endpoint of the request that writes them.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <elasticsearch comment="Save the article" alias="DEFAULT">
+                    <put endpoint="/articles/_doc/1?refresh=true">
+                        <response code="201"/>
+                        <body>
+                            <raw>{"title": "Testing with Testlum", "status": "ACTIVE"}</raw>
+                        </body>
+                    </put>
+                </elasticsearch>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
                 <x:choice>
@@ -17,21 +35,35 @@
                     <x:element name="delete" type="tns:elasticsearchDeleteRequest"/>
                     <x:element name="head" type="tns:elasticsearchHeadRequest"/>
                 </x:choice>
-                <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT"/>
+                <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT">
+                    <x:annotation>
+                        <x:documentation>Alias of the server in the elasticsearch integration of the environment. Login and password are taken from there, auth does not affect this command.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="elasticSearchRequest" abstract="true">
+        <x:annotation>
+            <x:documentation>Common part of all requests. The order is fixed: header, param, response.</x:documentation>
+        </x:annotation>
         <x:sequence>
             <x:element name="header" type="tns:header" minOccurs="0" maxOccurs="unbounded"/>
             <x:element name="param" type="tns:param" minOccurs="0" maxOccurs="unbounded"/>
             <x:element name="response" type="tns:elasticSearchResponse" minOccurs="0"/>
         </x:sequence>
-        <x:attribute name="endpoint" type="tns:endpointPattern" use="required"/>
+        <x:attribute name="endpoint" type="tns:endpointPattern" use="required">
+            <x:annotation>
+                <x:documentation>Path from the root of the server: /articles/_doc/1 or /articles/_search. It can have parameters after "?".</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="elasticSearchRequestWithBody" abstract="true">
+        <x:annotation>
+            <x:documentation>Request with a body. The order is fixed: header, param, response, body.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:elasticSearchRequest">
                 <x:sequence>
@@ -42,48 +74,87 @@
     </x:complexType>
 
     <x:complexType name="elasticsearchGetRequest">
+        <x:annotation>
+            <x:documentation>GET request: reads a document or searches. It has no body, so a search with a JSON query goes through post to /articles/_search.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:elasticSearchRequest"/>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="elasticsearchPostRequest">
+        <x:annotation>
+            <x:documentation>
+                POST request: searches with a JSON query, adds a document with a generated id, or updates a part of it with _update.
+                For _bulk keep the body in a file and use from: raw turns line breaks into spaces, and _bulk needs them.
+            </x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:elasticSearchRequestWithBody"/>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="elasticsearchPutRequest">
+        <x:annotation>
+            <x:documentation>PUT request: creates an index, or saves the whole document under the given id. A new document gives the code 201, an existing one 200.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:elasticSearchRequestWithBody"/>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="elasticsearchDeleteRequest">
+        <x:annotation>
+            <x:documentation>DELETE request: removes a document or a whole index. If there is nothing to remove, the code is 404.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:elasticSearchRequest"/>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="elasticsearchHeadRequest">
+        <x:annotation>
+            <x:documentation>HEAD request: checks that a document or an index exists. The code is 200 or 404, there is no body, so do not set file.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:elasticSearchRequest"/>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="elasticSearchResponse">
+        <x:annotation>
+            <x:documentation>
+                Expected response. The code is always checked. In file use "p(any)" or "p(digit)" for service fields such as _version, _seq_no, took and _score.
+                Only the listed headers are checked.
+            </x:documentation>
+        </x:annotation>
         <x:sequence>
             <x:element name="header" type="tns:header" minOccurs="0" maxOccurs="unbounded"/>
             <x:element name="warning" type="tns:elasticSearchResponseWarning" minOccurs="0" maxOccurs="unbounded"/>
         </x:sequence>
-        <x:attribute name="code" type="tns:codePattern" default="200"/>
-        <x:attribute name="file" type="tns:expectedPattern"/>
+        <x:attribute name="code" type="tns:codePattern" default="200">
+            <x:annotation>
+                <x:documentation>Expected HTTP code. Error codes can be expected too, for example 404 for a removed document.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="file" type="tns:expectedPattern">
+            <x:annotation>
+                <x:documentation>JSON file with the expected body, next to the scenario. Without it the body is neither checked nor saved.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="elasticSearchResponseWarning">
+        <x:annotation>
+            <x:documentation>Has no effect: warnings are not compared, and the command passes with any text here. Do not use it as a check.</x:documentation>
+        </x:annotation>
         <x:simpleContent>
             <x:extension base="x:string">
-                <x:attribute name="name" type="tns:nonEmptyString" use="required"/>
+                <x:attribute name="name" type="tns:nonEmptyString" use="required">
+                    <x:annotation>
+                        <x:documentation>Name of the warning. Not checked.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:simpleContent>
     </x:complexType>

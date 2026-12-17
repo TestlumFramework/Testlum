@@ -9,6 +9,31 @@
     <x:include schemaLocation="settings.xsd"/>
 
     <x:complexType name="native">
+        <x:annotation>
+            <x:documentation>
+                Runs commands in a mobile app on Android or iOS. The app stays in the same state between native blocks of one
+                scenario. Commands with a locator wait until the element appears, so no pause is needed before them. They do not check
+                that it is visible or enabled. For web pages inside the app use webView. A failed attribute check of assert does not
+                fail the scenario, see assert.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <native comment="Log in to the app">
+                    <input comment="Fill in the email" locator="loginNative.email" value="{{email}}"/>
+                    <click comment="Submit the login form" locator="loginNative.submitButton"/>
+                    <var comment="Remember whether the main screen is open" name="isMainOpen">
+                        <element>
+                            <present locator="mainNative.menuButton"/>
+                        </element>
+                    </var>
+                    <assert comment="Check that the user is logged in">
+                        <equal comment="The main screen is open">
+                            <content>{{isMainOpen}}</content>
+                            <content>true</content>
+                        </equal>
+                    </assert>
+                </native>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:ui">
                 <x:choice maxOccurs="unbounded" minOccurs="0">
@@ -33,6 +58,21 @@
     </x:complexType>
 
     <x:complexType name="webView">
+        <x:annotation>
+            <x:documentation>
+                Runs web commands in a web page shown inside the app, then returns to the app. It takes the first web page of the app
+                and fails when there is none. It does not wait for the page to open: first wait for something that appears together
+                with it. Commands inside wait until the element is in the page, but do not check that it is visible or not covered.
+                navigate with a path takes the base url from the web settings of the environment. All variables inside are replaced
+                before the first command, so a variable that is first set inside cannot be used there: the command fails.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <webView comment="Accept the terms on the web page">
+                    <scrollTo comment="Scroll to the end of the terms" locator="terms.acceptButton"/>
+                    <click comment="Accept the terms" locator="terms.acceptButton"/>
+                </webView>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
                 <x:choice maxOccurs="unbounded" minOccurs="0">
@@ -58,6 +98,20 @@
     </x:complexType>
 
     <x:complexType name="nativeRepeat">
+        <x:annotation>
+            <x:documentation>
+                Repeats the commands inside, either a number of times or once per row of a CSV file. Set times or variations,
+                otherwise the command fails. With variations the values of a row are used as {{columnName}}. All {{names}} in a row
+                are checked before its first command, so a variable that is first set by a var inside this repeat cannot be used
+                there: the command fails. With times it can. Variables do not work in the condition of repeat itself: use the name of
+                a condition command there. Here the tag for a swipe is swipeNative, not swipe.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <repeat comment="Close all the hints" times="3">
+                    <click comment="Go to the next hint" locator="hintsNative.nextButton"/>
+                </repeat>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
                 <x:choice maxOccurs="unbounded" minOccurs="0">
@@ -77,16 +131,34 @@
                     <x:element name="repeat" type="tns:nativeRepeat"/>
                     <x:element name="ai" type="tns:uiAi"/>
                 </x:choice>
-                <x:attribute name="times" type="tns:positiveIntegerMin1"/>
-                <x:attribute name="variations" type="tns:csv"/>
+                <x:attribute name="times" type="tns:positiveIntegerMin1">
+                    <x:annotation>
+                        <x:documentation>How many times to run the commands. Ignored when variations is set.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="variations" type="tns:csv">
+                    <x:annotation>
+                        <x:documentation>Name of a CSV file from the data folder, without folders. The first line has the names of the columns.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="navigateNative">
+        <x:annotation>
+            <x:documentation>Presses a system button of the device. It does not open a screen of the app, use click for that.</x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <navigate comment="Return to the previous screen" destination="back"/>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
-                <x:attribute name="destination" type="tns:navigateNativeDestination" use="required"/>
+                <x:attribute name="destination" type="tns:navigateNativeDestination" use="required">
+                    <x:annotation>
+                        <x:documentation>back returns to the previous screen, home minimizes the app, overview opens the list of recent apps. overview works only on Android: on iOS the command fails.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
@@ -100,6 +172,17 @@
     </x:simpleType>
 
     <x:complexType name="swipeNative">
+        <x:annotation>
+            <x:documentation>
+                Moves a finger over the screen, to scroll or to turn pages. Use page for the whole screen, element to start from an
+                element. condition and threshold of page and element are ignored, set them on swipe.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <swipe comment="Scroll down to the settings">
+                    <page comment="Show what is below" direction="up" percent="60" quantity="2"/>
+                </swipe>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
                 <x:choice minOccurs="1" maxOccurs="1">
@@ -111,21 +194,51 @@
     </x:complexType>
 
     <x:complexType name="swipeElement">
+        <x:annotation>
+            <x:documentation>Swipes from the top left corner of an element, not from its center. Use it for a list item or a carousel.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:commandWithLocator">
-                <x:attribute name="direction" type="tns:swipeDirection" use="required"/>
-                <x:attribute name="percent" type="tns:percentsPattern" default="70"/>
-                <x:attribute name="quantity" type="x:int" default="1"/>
+                <x:attribute name="direction" type="tns:swipeDirection" use="required">
+                    <x:annotation>
+                        <x:documentation>Where the finger moves. up shows what is below, left shows what is on the right.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="percent" type="tns:percentsPattern" default="70">
+                    <x:annotation>
+                        <x:documentation>Length of the swipe in percent of the screen, from 10 to 100: of its height for up and down, of its width for left and right.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="quantity" type="x:int" default="1">
+                    <x:annotation>
+                        <x:documentation>How many times to swipe.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="swipePage">
+        <x:annotation>
+            <x:documentation>Swipes from the center of the screen.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
-                <x:attribute name="direction" type="tns:swipeDirection" use="required"/>
-                <x:attribute name="percent" type="tns:percentsPattern" default="70"/>
-                <x:attribute name="quantity" type="x:int" default="1"/>
+                <x:attribute name="direction" type="tns:swipeDirection" use="required">
+                    <x:annotation>
+                        <x:documentation>Where the finger moves. up shows what is below, left shows what is on the right.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="percent" type="tns:percentsPattern" default="70">
+                    <x:annotation>
+                        <x:documentation>Length of the swipe in percent of the screen, from 10 to 100: of its height for up and down, of its width for left and right.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="quantity" type="x:int" default="1">
+                    <x:annotation>
+                        <x:documentation>How many times to swipe.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>

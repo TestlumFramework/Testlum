@@ -100,6 +100,22 @@
     </x:complexType>
 
     <x:complexType name="nativeAssert">
+        <x:annotation>
+            <x:documentation>
+                Checks the current screen of the app. Attention: when attribute does not match, the check is marked as failed in the
+                report, but the scenario still passes. Only equal, notEqual and a missing element fail it. So for a check that
+                matters, save with var whether an element with the needed text is present, then compare the variable with true in
+                equal. threshold works only on assert itself, not on the checks inside it.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <assert comment="Check that the order is accepted">
+                    <equal comment="The message was found by var before">
+                        <content>{{isOrderAccepted}}</content>
+                        <content>true</content>
+                    </equal>
+                </assert>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
                 <x:choice maxOccurs="unbounded">
@@ -117,6 +133,7 @@
                 Checks an attribute or a property of an element, such as its text.
                 It waits for the element, but not for the value: the value is compared once.
                 In a browser the check fails when the value is empty, even with negative.
+                In native a different value does not fail the scenario, see assert in native.
             </x:documentation>
         </x:annotation>
         <x:complexContent>

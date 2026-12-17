@@ -675,6 +675,19 @@
     </x:complexType>
 
     <x:complexType name="mobileImage">
+        <x:annotation>
+            <x:documentation>
+                Compares what is on the screen with an expected image. Use it only for the look of the page: for a text or a state use
+                assert. It fails when the sizes of the images differ, so each device model needs its own expected image. When the
+                images differ, the actual one is saved next to the scenario as actual_image_compared_to_ and the name of the file. On
+                iOS the status bar is cut from fullScreen, and part is not supported: the command fails.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <image comment="Compare the main page with the design" file="main_page_phone.png">
+                    <fullScreen percentage="95"/>
+                </image>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
                 <x:choice>
@@ -682,21 +695,50 @@
                     <x:element name="picture" type="tns:picture"/>
                     <x:element name="part" type="tns:part"/>
                 </x:choice>
-                <x:attribute name="file" type="tns:imageExtension" use="required"/>
-                <x:attribute name="highlightDifference" type="x:boolean" default="false"/>
+                <x:attribute name="file" type="tns:imageExtension" use="required">
+                    <x:annotation>
+                        <x:documentation>Expected image, jpg or png: the name without folders, the file is looked for in the scenario folder, then in its parent folders.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="highlightDifference" type="x:boolean" default="false">
+                    <x:annotation>
+                        <x:documentation>Marks the differences on the saved actual image. Leave it false to use the saved image as the new expected one.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="nativeImage">
+        <x:annotation>
+            <x:documentation>
+                Compares what is on the screen with an expected image. Use it only for the look of the screen. It fails when the sizes
+                of the images differ, so each device model needs its own expected image. When the images differ, the actual one is
+                saved next to the scenario as actual_image_compared_to_ and the name of the file. The status bar is cut from
+                fullScreen. On iOS part may cut a wrong area, so prefer fullScreen there.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <image comment="Compare the main screen with the design" file="main_screen.png">
+                    <fullScreen percentage="95"/>
+                </image>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
                 <x:choice>
                     <x:element name="fullScreen" type="tns:fullScreen"/>
                     <x:element name="part" type="tns:part"/>
                 </x:choice>
-                <x:attribute name="file" type="tns:imageExtension" use="required"/>
-                <x:attribute name="highlightDifference" type="x:boolean" default="false"/>
+                <x:attribute name="file" type="tns:imageExtension" use="required">
+                    <x:annotation>
+                        <x:documentation>Expected image, jpg or png: the name without folders, the file is looked for in the scenario folder, then in its parent folders.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="highlightDifference" type="x:boolean" default="false">
+                    <x:annotation>
+                        <x:documentation>Marks the differences on the saved actual image. Leave it false to use the saved image as the new expected one.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
@@ -812,17 +854,52 @@
     </x:complexType>
 
     <x:complexType name="dragAndDropNative">
+        <x:annotation>
+            <x:documentation>
+                Drags one element to another. It moves the finger from the top left corner of the first element to the same corner of
+                the second one in one second, without holding it first. So it may not work in an app where dragging starts after a
+                long press.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <dragAndDrop comment="Move the task to Done" fromLocator="boardNative.firstTask" toLocator="boardNative.doneColumn"/>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
-                <x:attribute name="fromLocator" type="tns:nonEmptyString" use="required"/>
-                <x:attribute name="fromLocatorStrategy" type="tns:locatorStrategy" default="locatorId"/>
-                <x:attribute name="toLocator" type="tns:nonEmptyString" use="required"/>
-                <x:attribute name="toLocatorStrategy" type="tns:locatorStrategy" default="locatorId"/>
+                <x:attribute name="fromLocator" type="tns:nonEmptyString" use="required">
+                    <x:annotation>
+                        <x:documentation>Element to drag. For locatorId it is "page.locatorId".</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="fromLocatorStrategy" type="tns:locatorStrategy" default="locatorId">
+                    <x:annotation>
+                        <x:documentation>
+                            How to read fromLocator: locatorId takes it from the locator files, any other value searches the page by it directly.
+                            Prefer locatorId, so that the locator is reused.
+                        </x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="toLocator" type="tns:nonEmptyString" use="required">
+                    <x:annotation>
+                        <x:documentation>Element to drop on. For locatorId it is "page.locatorId".</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="toLocatorStrategy" type="tns:locatorStrategy" default="locatorId">
+                    <x:annotation>
+                        <x:documentation>How to read toLocator: locatorId takes it from the locator files, any other value searches the page by it directly. Prefer locatorId, so that the locator is reused.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="refresh">
+        <x:annotation>
+            <x:documentation>Pulls the screen down from its top to refresh the content, as a user does. It works only where the app supports this gesture.</x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <refresh comment="Refresh the list of orders"/>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand"/>
         </x:complexContent>

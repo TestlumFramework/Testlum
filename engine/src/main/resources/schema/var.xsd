@@ -65,13 +65,31 @@
     </x:complexType>
 
     <x:complexType name="nativeVar">
+        <x:annotation>
+            <x:documentation>
+                Sets a variable for the commands after it. Use it as {{name}} in attributes, texts and files. It takes the value from
+                the screen with element, or from the same sources as var outside native. Only present works in element: attribute
+                fails, so the text of an element cannot be saved.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <var comment="Remember whether the order is accepted" name="isOrderAccepted">
+                    <element>
+                        <present locator="orderNative.acceptedMessage"/>
+                    </element>
+                </var>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
                 <x:choice>
                     <x:group ref="tns:generalVarType"/>
                     <x:element name="element" type="tns:fromElement"/>
                 </x:choice>
-                <x:attribute name="name" type="tns:nonEmptyString" use="required"/>
+                <x:attribute name="name" type="tns:nonEmptyString" use="required">
+                    <x:annotation>
+                        <x:documentation>Name of the variable. A variable with this name gets the new value.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
@@ -362,7 +380,7 @@
 
     <x:complexType name="fromElement">
         <x:annotation>
-            <x:documentation>Takes an attribute of an element, or whether the element is on the page.</x:documentation>
+            <x:documentation>Takes an attribute of an element, or whether the element is on the page. In native and webView only present works.</x:documentation>
         </x:annotation>
         <x:choice>
             <x:element name="present" type="tns:elementPresent"/>
@@ -397,11 +415,11 @@
 
     <x:complexType name="elementAttribute">
         <x:annotation>
-            <x:documentation>Takes an attribute or a property of a visible element. Fails when the value is empty.</x:documentation>
+            <x:documentation>Takes an attribute or a property of a visible element. Fails when the value is empty. In native and webView it always fails.</x:documentation>
         </x:annotation>
         <x:attribute name="name" type="tns:webAttributeNamePattern" use="required">
             <x:annotation>
-                <x:documentation>Name of the attribute, such as class or href. For the text of an element use innerText in a browser and text in a native Android app.</x:documentation>
+                <x:documentation>Name of the attribute, such as class or href. For the text of an element use innerText.</x:documentation>
             </x:annotation>
         </x:attribute>
         <x:attribute name="locator" type="tns:nonEmptyString" use="required">

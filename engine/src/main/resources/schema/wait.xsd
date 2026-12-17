@@ -63,10 +63,28 @@
     </x:complexType>
 
     <x:complexType name="waitNative">
+        <x:annotation>
+            <x:documentation>
+                Pauses the scenario. It is not needed before a command with a locator, which waits until the element appears. It
+                cannot wait for an element. Use it only when there is nothing on the screen to wait for, such as an animation or a job
+                in the background.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <wait comment="Wait until the animation ends" time="2"/>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
-                <x:attribute name="time" type="tns:timePattern" use="required"/>
-                <x:attribute name="unit" type="tns:timeunit" default="seconds"/>
+                <x:attribute name="time" type="tns:timePattern" use="required">
+                    <x:annotation>
+                        <x:documentation>How long to pause.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="unit" type="tns:timeunit" default="seconds">
+                    <x:annotation>
+                        <x:documentation>seconds or millis.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>

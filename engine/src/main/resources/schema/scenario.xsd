@@ -40,6 +40,7 @@
     <x:include schemaLocation="condition.xsd"/>
     <x:include schemaLocation="ai.xsd"/>
     <x:include schemaLocation="webhook.xsd"/>
+    <x:include schemaLocation="mock.xsd"/>
 
     <x:annotation>
         <x:appinfo>
@@ -104,6 +105,7 @@
 
                     <x:element name="ai" type="tns:ai"/>
                     <x:element name="webhook" type="tns:webhook"/>
+                    <x:element name="mock" type="tns:mock"/>
                 </x:choice>
             </x:sequence>
         </x:complexType>
@@ -184,6 +186,7 @@
                     <x:element name="twilio" type="tns:twilio"/>
                     <x:element name="ai" type="tns:ai"/>
                     <x:element name="webhook" type="tns:webhook"/>
+                    <x:element name="mock" type="tns:mock"/>
                 </x:choice>
                 <x:attribute name="times" type="tns:positiveIntegerMin1"/>
                 <x:attribute name="variations" type="tns:csv"/>

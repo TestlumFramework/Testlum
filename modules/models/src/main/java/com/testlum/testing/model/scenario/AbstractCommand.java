@@ -58,6 +58,7 @@ import jakarta.xml.bind.annotation.*;
     Twilio.class,
     Ai.class,
     Webhook.class,
+    Mock.class,
     Ui.class,
     AssertEquality.class,
     AbstractUiCommand.class,

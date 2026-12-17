@@ -9,6 +9,7 @@ Thank you for considering contributing to Testlum! We welcome all contributions:
 - [Development Setup](#development-setup)
 - [Project Structure](#project-structure)
 - [Code Style](#code-style)
+- [Documenting Commands](#documenting-commands)
 - [How to Contribute](#how-to-contribute)
 - [Pull Request Process](#pull-request-process)
 - [Reporting Issues](#reporting-issues)
@@ -100,6 +101,58 @@ Checkstyle runs automatically during the build. To check manually:
 mvn checkstyle:check
 ```
 
+## Documenting Commands
+
+The AI agent in Testlum IDE learns the commands from the schemas in `engine/src/main/resources/schema`: it reads the descriptions and the examples written there. A command without them is a command that the agent uses by guesswork. This also applies to the commands that you add in your own fork of the engine.
+
+### What to Write
+
+- **A description** of every type, every attribute and every element with a simple type (text, number, enumeration)
+- **An example** for every type that has its own class with `@InterpreterForClass` or `@ExecutorForClass`. Nested tags are shown in the example of their parent
+
+```xml
+<x:complexType name="ping">
+    <x:annotation>
+        <x:documentation>
+            Checks that a server answers. Use it before the commands that need this server.
+            It does not check the response body: use http for that.
+        </x:documentation>
+        <x:appinfo source="testlum:example"><![CDATA[
+            <ping comment="Check that the server is up" host="localhost"/>
+        ]]></x:appinfo>
+    </x:annotation>
+    <x:complexContent>
+        <x:extension base="tns:abstractCommand">
+            <x:attribute name="host" type="tns:nonEmptyString" use="required">
+                <x:annotation>
+                    <x:documentation>Host name without the protocol: "localhost".</x:documentation>
+                </x:annotation>
+            </x:attribute>
+        </x:extension>
+    </x:complexContent>
+</x:complexType>
+```
+
+### How to Write
+
+- Write short English sentences. Say what the command does, when to use it, and what can go wrong
+- Check the behavior against the code of the executor, not against the wiki
+- If the engine behaves differently from what the schema allows, describe the actual behavior and the workaround
+- Keep real hosts, emails, phone numbers and passwords out of the examples
+- **When you change an executor, review the description of its command in the same PR.** The tests notice a missing description, but not an outdated one
+
+### How to Check
+
+`CommandDocumentationTest` fails if a description or an example is missing, or if an example does not match the schema. It runs with the other tests, or separately:
+
+```bash
+mvn -pl engine -am test -Dtest=CommandDocumentationTest -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+### If You Maintain a Fork
+
+After you merge this version of the engine, the test also checks your own commands. Run it, then add the missing descriptions and examples that it lists. Nothing has to be changed in the IDE: the agent reads the schema of the engine that the project uses.
+
 ## How to Contribute
 
 ### 1. Create a Branch
@@ -175,6 +228,7 @@ Then open a Pull Request on GitHub.
 
 - [ ] Code follows the project style guidelines
 - [ ] JavaDoc added for new public APIs
+- [ ] Command descriptions in the schema match the changed executors
 - [ ] All tests pass locally
 - [ ] No merge conflicts with main branch
 - [ ] PR description clearly explains the changes

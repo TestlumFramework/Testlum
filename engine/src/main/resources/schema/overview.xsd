@@ -8,12 +8,38 @@
     <x:include schemaLocation="shared.xsd"/>
 
     <x:complexType name="overview">
+        <x:annotation>
+            <x:documentation>
+                Information about the scenario for people, it does not change the run. Always fill in name and description.
+                Set jira, developer, link and testRail only if the user gives them, never make them up.
+            </x:documentation>
+        </x:annotation>
         <x:all>
-            <x:element name="description" type="tns:stringMin10"/>
-            <x:element name="name" type="tns:nonEmptyString"/>
-            <x:element name="jira" type="tns:nonEmptyString" minOccurs="0"/>
-            <x:element name="developer" type="tns:nonEmptyString" minOccurs="0"/>
-            <x:element name="link" type="tns:nonEmptyString" minOccurs="0"/>
+            <x:element name="description" type="tns:stringMin10">
+                <x:annotation>
+                    <x:documentation>What the scenario checks, at least 10 characters.</x:documentation>
+                </x:annotation>
+            </x:element>
+            <x:element name="name" type="tns:nonEmptyString">
+                <x:annotation>
+                    <x:documentation>Short name of the scenario. Shown in the report.</x:documentation>
+                </x:annotation>
+            </x:element>
+            <x:element name="jira" type="tns:nonEmptyString" minOccurs="0">
+                <x:annotation>
+                    <x:documentation>Key of the Jira task, or a link to it.</x:documentation>
+                </x:annotation>
+            </x:element>
+            <x:element name="developer" type="tns:nonEmptyString" minOccurs="0">
+                <x:annotation>
+                    <x:documentation>Author of the scenario.</x:documentation>
+                </x:annotation>
+            </x:element>
+            <x:element name="link" type="tns:nonEmptyString" minOccurs="0">
+                <x:annotation>
+                    <x:documentation>Link to the documentation or the requirements.</x:documentation>
+                </x:annotation>
+            </x:element>
             <x:element name="testRail" type="tns:testRail" minOccurs="0"/>
         </x:all>
     </x:complexType>
@@ -29,12 +55,34 @@
     </x:simpleType>
 
     <x:complexType name="testRail">
-        <x:attribute name="enabled" type="x:boolean" use="required"/>
+        <x:annotation>
+            <x:documentation>
+                Sends the result of the scenario to TestRail. It works only if testRail is also enabled in the report settings of the global config.
+                Set exactly one of testCaseId and caseMatchKeyValue, otherwise the scenario is not valid.
+            </x:documentation>
+        </x:annotation>
+        <x:attribute name="enabled" type="x:boolean" use="required">
+            <x:annotation>
+                <x:documentation>true to send the result. With false the other attributes are ignored.</x:documentation>
+            </x:annotation>
+        </x:attribute>
         <!-- Exactly one of testCaseId / caseMatchKeyValue must be set -->
         <!-- testCaseId accepts a single id or a comma separated list, e.g. "91,94" -->
-        <x:attribute name="testCaseId" type="tns:testCaseIds"/>
-        <x:attribute name="caseMatchKeyValue" type="tns:nonEmptyString"/>
-        <x:attribute name="testRailRunId" type="tns:testRunId"/>
+        <x:attribute name="testCaseId" type="tns:testCaseIds">
+            <x:annotation>
+                <x:documentation>Id of the case in TestRail, or several ones: "91,94". It can come from an environment variable: "${CASE_ID}".</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="caseMatchKeyValue" type="tns:nonEmptyString">
+            <x:annotation>
+                <x:documentation>Finds the case by the value of its field instead of the id. The field is set as caseMatchKey in the report settings.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="testRailRunId" type="tns:testRunId">
+            <x:annotation>
+                <x:documentation>Id of an existing run. Without it a new run is created every time. It can come from an environment variable: "${RUN_ID}".</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:simpleType name="testCaseIds">

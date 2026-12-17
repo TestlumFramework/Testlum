@@ -186,6 +186,26 @@
     </x:complexType>
 
     <x:complexType name="repeat">
+        <x:annotation>
+            <x:documentation>
+                Repeats the commands inside, either a number of times or once per row of a CSV file. Set times or variations, otherwise the command fails.
+                With variations the values of a row are used as {{columnName}}. All {{names}} in a row are checked before its first command, so a variable
+                that is first set by a var inside this repeat cannot be used there: the command fails. With times it can.
+                To run the whole scenario once per row, use variations in settings instead.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <repeat comment="Create the users from the file" variations="users.csv">
+                    <http comment="Create the user {{name}}" alias="DEFAULT">
+                        <post endpoint="/users">
+                            <response code="201"/>
+                            <body>
+                                <raw>{"name": "{{name}}", "role": "{{role}}"}</raw>
+                            </body>
+                        </post>
+                    </http>
+                </repeat>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
                 <x:choice maxOccurs="unbounded">
@@ -219,8 +239,16 @@
                     <x:element name="twilio" type="tns:twilio"/>
                     <x:element name="ai" type="tns:ai"/>
                 </x:choice>
-                <x:attribute name="times" type="tns:positiveIntegerMin1"/>
-                <x:attribute name="variations" type="tns:csv"/>
+                <x:attribute name="times" type="tns:positiveIntegerMin1">
+                    <x:annotation>
+                        <x:documentation>How many times to run the commands. Ignored when variations is set.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="variations" type="tns:csv">
+                    <x:annotation>
+                        <x:documentation>Name of a CSV file in the data folder or its subfolders, without the path. The first line has the column names, and every row must have the same number of values.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>

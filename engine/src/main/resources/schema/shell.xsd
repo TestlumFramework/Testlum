@@ -8,13 +8,42 @@
     <x:include schemaLocation="shared.xsd"/>
 
     <x:complexType name="shell">
+        <x:annotation>
+            <x:documentation>
+                Runs a command or a script on the machine that runs the test, and checks its exit code. Use it only if no other command can do the job.
+                Never delete or change anything outside the project, unless the user asks for it.
+                Always set file: without it the exit code is not checked, and a failed command passes.
+                The output is neither checked nor shown nor saved. If there is much of it, about 64 KB or more, the command hangs: redirect it to a file inside the script.
+                Commands differ between Windows and Linux or macOS. All shellCommand run first, then all shellFile.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <shell comment="Generate the report with the project script" file="expected_1.json">
+                    <shellFile>generate_report.sh 2026</shellFile>
+                </shell>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
                 <x:sequence>
-                    <x:element name="shellFile" type="x:string" minOccurs="0" maxOccurs="unbounded"/>
-                    <x:element name="shellCommand" type="x:string" minOccurs="0" maxOccurs="unbounded"/>
+                    <x:element name="shellFile" type="x:string" minOccurs="0" maxOccurs="unbounded">
+                        <x:annotation>
+                            <x:documentation>
+                                Script in the data folder or its subfolders, without the path, then its arguments separated by spaces: generate_report.sh 2026.
+                                It is run by sh, on Windows by cmd.exe, in the folder of the script. Use it for everything more complex than one simple command.
+                            </x:documentation>
+                        </x:annotation>
+                    </x:element>
+                    <x:element name="shellCommand" type="x:string" minOccurs="0" maxOccurs="unbounded">
+                        <x:annotation>
+                            <x:documentation>One simple program with arguments: mkdir build. It is not run by a shell, so |, &amp;&amp;, &gt;, * and quotes do not work in it: put such commands into a script.</x:documentation>
+                        </x:annotation>
+                    </x:element>
                 </x:sequence>
-                <x:attribute name="file" type="tns:expectedPattern"/>
+                <x:attribute name="file" type="tns:expectedPattern">
+                    <x:annotation>
+                        <x:documentation>File with the expected exit code: {"expectedCode": 0}. The same one is used for every command and script inside.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>

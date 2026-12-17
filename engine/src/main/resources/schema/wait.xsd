@@ -90,10 +90,28 @@
     </x:complexType>
 
     <x:complexType name="wait">
+        <x:annotation>
+            <x:documentation>
+                Pauses the scenario. Use it only when there is nothing to check for readiness, such as a job in the background or a message that comes later.
+                Do not add it just in case: it makes every run longer. Other commands wait for their own result by themselves.
+                To wait for an element of a page use wait inside web.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <wait comment="Wait until the order is processed" time="5"/>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
-                <x:attribute name="time" type="tns:timePattern" use="required"/>
-                <x:attribute name="unit" type="tns:timeunit" default="seconds"/>
+                <x:attribute name="time" type="tns:timePattern" use="required">
+                    <x:annotation>
+                        <x:documentation>How long to pause: a whole number or one variable, such as {{delay}}.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="unit" type="tns:timeunit" default="seconds">
+                    <x:annotation>
+                        <x:documentation>seconds or millis.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>

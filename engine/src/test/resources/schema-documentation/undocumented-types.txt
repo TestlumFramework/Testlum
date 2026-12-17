@@ -1,8 +1,0 @@
-ai
-condition
-overview
-repeat
-settings
-shell
-testRail
-wait

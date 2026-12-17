@@ -8,14 +8,50 @@
     <x:include schemaLocation="shared.xsd"/>
 
     <x:complexType name="settings">
+        <x:annotation>
+            <x:documentation>How to run the scenario. The order is fixed: variations, tags. An empty tag is enough for an ordinary scenario.</x:documentation>
+        </x:annotation>
         <x:sequence>
-            <x:element name="variations" type="tns:csv" minOccurs="0"/>
-            <x:element name="tags" type="tns:nonEmptyString" minOccurs="0"/>
+            <x:element name="variations" type="tns:csv" minOccurs="0">
+                <x:annotation>
+                    <x:documentation>
+                        Name of a CSV file in the data folder or its subfolders, without the path. The whole scenario is run once per row, with the values as {{columnName}}.
+                        The first line has the column names. At least one column must be used in the scenario, otherwise it is not valid.
+                    </x:documentation>
+                </x:annotation>
+            </x:element>
+            <x:element name="tags" type="tns:nonEmptyString" minOccurs="0">
+                <x:annotation>
+                    <x:documentation>
+                        Tags separated by commas without spaces: "smoke,api". With a space the tag after it does not match. Use the existing tags of the project.
+                        If the run is limited to tags, scenarios without a matching one are skipped.
+                    </x:documentation>
+                </x:annotation>
+            </x:element>
         </x:sequence>
-        <x:attribute name="active" type="x:boolean" default="true"/>
-        <x:attribute name="onlyThis" type="x:boolean" default="false"/>
-        <x:attribute name="showInRecorder" type="x:boolean" default="false"/>
-        <x:attribute name="truncateStorages" type="x:boolean" default="false"/>
+        <x:attribute name="active" type="x:boolean" default="true">
+            <x:annotation>
+                <x:documentation>false to skip the scenario. Do not turn off a failing scenario, unless the user asks for it.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="onlyThis" type="x:boolean" default="false">
+            <x:annotation>
+                <x:documentation>true to run only this scenario: all the others without it are skipped. For local debugging, do not leave it in the project.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="showInRecorder" type="x:boolean" default="false">
+            <x:annotation>
+                <x:documentation>Setting for the Testlum Recorder. It does not change the run.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="truncateStorages" type="x:boolean" default="false">
+            <x:annotation>
+                <x:documentation>
+                    true to clear the storages before the scenario: all the data in every integration with truncate="true" in the config is deleted, not only the data of the test.
+                    Set it only if the user asks for it, or if other scenarios of the project for the same storages have it.
+                </x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:simpleType name="csv">

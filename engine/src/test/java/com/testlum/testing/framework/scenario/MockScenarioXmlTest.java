@@ -2,8 +2,6 @@ package com.testlum.testing.framework.scenario;
 
 import com.testlum.testing.framework.xml.XMLParsers;
 import com.testlum.testing.model.scenario.Mock;
-import com.testlum.testing.model.scenario.MockBodyKey;
-import com.testlum.testing.model.scenario.MockHeader;
 import com.testlum.testing.model.scenario.Repeat;
 import com.testlum.testing.model.scenario.Scenario;
 import com.testlum.testing.model.scenario.Webhook;
@@ -39,11 +37,7 @@ class MockScenarioXmlTest {
     @Test
     void mockIsParsedInTheScenarioAndInRepeat() throws IOException {
         Scenario scenario = parse("""
-                    <mock alias="BANK" comment="Bank approves the card">
-                        <request method="POST" path="/v1/payments">
-                            <bodyKey key="card.number" value="{{cardNumber}}"/>
-                            <header name="X-Api-Key" value="secret"/>
-                        </request>
+                    <mock alias="BANK" method="POST" matchValue="{{cardNumber}}" comment="Bank approves the card">
                         <response status="200" file="bank_approved.json">
                             <header name="X-Bank-Id" value="7"/>
                         </response>
@@ -61,20 +55,16 @@ class MockScenarioXmlTest {
 
         Mock approve = assertInstanceOf(Mock.class, scenario.getCommands().get(0));
         assertEquals("BANK", approve.getAlias());
-        assertEquals("POST", approve.getRequest().getMethod());
-        assertEquals("/v1/payments", approve.getRequest().getPath());
-        MockBodyKey bodyKey = assertInstanceOf(MockBodyKey.class,
-                approve.getRequest().getHeaderOrQueryParamOrBodyKey().get(0));
-        assertEquals("card.number", bodyKey.getKey());
-        assertEquals("{{cardNumber}}", bodyKey.getValue());
-        assertInstanceOf(MockHeader.class, approve.getRequest().getHeaderOrQueryParamOrBodyKey().get(1));
+        assertEquals("POST", approve.getMethod());
+        assertEquals("{{cardNumber}}", approve.getMatchValue());
         assertEquals(200, approve.getResponse().getStatus());
         assertEquals("bank_approved.json", approve.getResponse().getFile());
         assertEquals("X-Bank-Id", approve.getResponse().getHeader().get(0).getName());
 
         Repeat repeat = assertInstanceOf(Repeat.class, scenario.getCommands().get(1));
         Mock decline = assertInstanceOf(Mock.class, repeat.getCommands().get(0));
-        assertNull(decline.getRequest());
+        assertNull(decline.getMethod());
+        assertNull(decline.getMatchValue());
         assertEquals(402, decline.getResponse().getStatus());
         assertEquals("{\"status\": \"DECLINED\", \"card\": \"{{cardNumber}}\"}", decline.getResponse().getBody());
         assertNull(decline.getResponse().getFile());
@@ -84,9 +74,7 @@ class MockScenarioXmlTest {
     @Test
     void responseIsRequired() {
         assertThrows(RuntimeException.class, () -> parse("""
-                    <mock alias="BANK" comment="No response">
-                        <request method="POST"/>
-                    </mock>
+                    <mock alias="BANK" method="POST" comment="No response"/>
                 """));
     }
 
@@ -105,8 +93,31 @@ class MockScenarioXmlTest {
     @Test
     void unknownMethodIsRejected() {
         assertThrows(RuntimeException.class, () -> parse("""
-                    <mock alias="BANK" comment="Unknown method">
-                        <request method="FETCH"/>
+                    <mock alias="BANK" method="FETCH" comment="Unknown method">
+                        <response/>
+                    </mock>
+                """));
+    }
+
+    @Test
+    void requestIsChosenOnlyByTheRouteMethodAndMatchValue() {
+        assertThrows(RuntimeException.class, () -> parse("""
+                    <mock alias="BANK" path="/v1/payments" comment="Path">
+                        <response/>
+                    </mock>
+                """));
+        assertThrows(RuntimeException.class, () -> parse("""
+                    <mock alias="BANK" comment="Request block">
+                        <request method="POST"/>
+                        <response/>
+                    </mock>
+                """));
+    }
+
+    @Test
+    void matchValueCannotBeEmpty() {
+        assertThrows(RuntimeException.class, () -> parse("""
+                    <mock alias="BANK" matchValue="" comment="Empty match value">
                         <response/>
                     </mock>
                 """));

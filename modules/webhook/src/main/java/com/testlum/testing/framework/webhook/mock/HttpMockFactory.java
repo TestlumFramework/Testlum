@@ -1,20 +1,15 @@
 package com.testlum.testing.framework.webhook.mock;
 
+import com.testlum.testing.framework.constant.ExceptionMessage;
 import com.testlum.testing.framework.exception.DefaultFrameworkException;
 import com.testlum.testing.framework.inbound.server.dto.InboundResponse;
 import com.testlum.testing.framework.inbound.server.util.InboundResponseFactory;
-import com.testlum.testing.framework.util.WebhookUrlUtil;
-import com.testlum.testing.framework.webhook.HttpRouteRegistry;
 import com.testlum.testing.framework.webhook.WebhookEndpoint;
+import com.testlum.testing.framework.webhook.WebhookMatcherType;
 import com.testlum.testing.model.scenario.Mock;
-import com.testlum.testing.model.scenario.MockBodyKey;
 import com.testlum.testing.model.scenario.MockHeader;
-import com.testlum.testing.model.scenario.MockQueryParam;
-import com.testlum.testing.model.scenario.MockRequest;
 import com.testlum.testing.model.scenario.MockResponse;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.web.util.pattern.PathPattern;
-import org.springframework.web.util.pattern.PatternParseException;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -31,83 +26,34 @@ public class HttpMockFactory {
     private static final String HTML = "text/html; charset=utf-8";
     private static final String TEXT = "text/plain; charset=utf-8";
 
-    private final HttpRouteRegistry routes;
-
-    public HttpMockFactory(final HttpRouteRegistry routes) {
-        this.routes = routes;
-    }
-
     public HttpMock create(final Mock mock, final WebhookEndpoint endpoint, final String fileContent) {
-        MockRequestMatcher requestMatcher = requestMatcher(mock.getAlias(), endpoint, mock.getRequest());
+        MockRequestMatcher requestMatcher = requestMatcher(mock, endpoint);
         return new HttpMock(mock.getAlias(), endpoint, requestMatcher, response(mock.getResponse(), fileContent));
     }
 
-    private MockRequestMatcher requestMatcher(final String alias,
-                                              final WebhookEndpoint endpoint,
-                                              final MockRequest request) {
+    private static MockRequestMatcher requestMatcher(final Mock mock, final WebhookEndpoint endpoint) {
         MockRequestMatcher.Builder matcher = MockRequestMatcher.builder();
-        if (request == null) {
-            return matcher.build();
+        if (StringUtils.isNotBlank(mock.getMethod())) {
+            addMethod(matcher, mock, endpoint);
         }
-        if (StringUtils.isNotBlank(request.getMethod())) {
-            matcher.method(request.getMethod());
+        if (StringUtils.isNotBlank(mock.getMatchValue())) {
+            if (endpoint.getMatcherType() == WebhookMatcherType.NONE) {
+                throw new DefaultFrameworkException(ExceptionMessage.MOCK_MATCH_VALUE_WITHOUT_MATCHER,
+                        mock.getAlias(), mock.getMatchValue());
+            }
+            matcher.matchValue(endpoint, mock.getMatchValue());
         }
-        if (StringUtils.isNotBlank(request.getPath())) {
-            matcher.path(pathPattern(alias, endpoint, request.getMethod(), request.getPath()));
-        }
-        request.getHeaderOrQueryParamOrBodyKey().forEach(condition -> addCondition(matcher, condition));
         return matcher.build();
     }
 
-    private PathPattern pathPattern(final String alias,
-                                    final WebhookEndpoint endpoint,
-                                    final String method,
-                                    final String path) {
-        String normalized = WebhookUrlUtil.normalizePath(path);
-        PathPattern pattern = parse(normalized);
-        if (!pattern.hasPatternSyntax()) {
-            checkRoutedTo(alias, endpoint, method, normalized);
-        }
-        return pattern;
-    }
-
-    private static PathPattern parse(final String path) {
-        try {
-            return WebhookUrlUtil.parsePathPattern(path);
-        } catch (PatternParseException e) {
-            throw new DefaultFrameworkException(String.format(
-                    "Mock path '%s' is not a valid path pattern: %s", path, e.getMessage()), e);
-        }
-    }
-
-    /**
-     * Checks that requests with the mock's method (the route's method if the mock has none) and path go to the route.
-     */
-    private void checkRoutedTo(final String alias,
-                               final WebhookEndpoint endpoint,
-                               final String method,
-                               final String path) {
-        String requestMethod = StringUtils.isNotBlank(method) ? method : endpoint.getMethod();
-        boolean routed = routes.findByRequest(requestMethod, path)
-                .map(route -> route.getRoutingKey().equals(endpoint.getRoutingKey()))
-                .orElse(false);
-        if (!routed) {
-            String requests = StringUtils.isBlank(requestMethod) ? "requests" : requestMethod + " requests";
-            throw new DefaultFrameworkException(String.format(
-                    "Mock path '%s' would never get a request: %s to it don't go to route '%s' (%s)",
-                    path, requests, alias, endpoint));
-        }
-    }
-
-    private static void addCondition(final MockRequestMatcher.Builder matcher, final Object condition) {
-        if (condition instanceof MockHeader header) {
-            matcher.header(header.getName(), header.getValue());
-        } else if (condition instanceof MockQueryParam param) {
-            matcher.queryParam(param.getName(), param.getValue());
-        } else if (condition instanceof MockBodyKey bodyKey) {
-            matcher.bodyKey(bodyKey.getKey(), bodyKey.getValue());
-        } else {
-            throw new DefaultFrameworkException("Unsupported mock request condition: " + condition);
+    private static void addMethod(final MockRequestMatcher.Builder matcher,
+                                  final Mock mock,
+                                  final WebhookEndpoint endpoint) {
+        if (endpoint.matchesAnyMethod()) {
+            matcher.method(mock.getMethod());
+        } else if (!endpoint.getMethod().equalsIgnoreCase(mock.getMethod())) {
+            throw new DefaultFrameworkException(ExceptionMessage.MOCK_METHOD_NOT_ROUTED,
+                    mock.getMethod(), mock.getAlias(), endpoint.getMethod());
         }
     }
 

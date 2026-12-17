@@ -11,35 +11,26 @@
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
                 <x:sequence>
-                    <x:element name="request" type="tns:mockRequest" minOccurs="0"/>
                     <x:element name="response" type="tns:mockResponse"/>
                 </x:sequence>
-                <x:attribute name="alias" type="tns:aliasPattern" use="required" />
+                <x:attribute name="alias" type="tns:aliasPattern" use="required"/>
+                <x:attribute name="method">
+                    <x:simpleType>
+                        <x:restriction base="x:string">
+                            <x:enumeration value="GET"/>
+                            <x:enumeration value="POST"/>
+                            <x:enumeration value="PUT"/>
+                            <x:enumeration value="PATCH"/>
+                            <x:enumeration value="DELETE"/>
+                            <x:enumeration value="HEAD"/>
+                            <x:enumeration value="OPTIONS"/>
+                            <x:enumeration value="TRACE"/>
+                        </x:restriction>
+                    </x:simpleType>
+                </x:attribute>
+                <x:attribute name="matchValue" type="tns:nonEmptyString"/>
             </x:extension>
         </x:complexContent>
-    </x:complexType>
-
-    <x:complexType name="mockRequest">
-        <x:choice minOccurs="0" maxOccurs="unbounded">
-            <x:element name="header" type="tns:mockHeader"/>
-            <x:element name="queryParam" type="tns:mockQueryParam"/>
-            <x:element name="bodyKey" type="tns:mockBodyKey"/>
-        </x:choice>
-        <x:attribute name="method">
-            <x:simpleType>
-                <x:restriction base="x:string">
-                    <x:enumeration value="GET"/>
-                    <x:enumeration value="POST"/>
-                    <x:enumeration value="PUT"/>
-                    <x:enumeration value="PATCH"/>
-                    <x:enumeration value="DELETE"/>
-                    <x:enumeration value="HEAD"/>
-                    <x:enumeration value="OPTIONS"/>
-                    <x:enumeration value="TRACE"/>
-                </x:restriction>
-            </x:simpleType>
-        </x:attribute>
-        <x:attribute name="path" type="tns:nonEmptyString" />
     </x:complexType>
 
     <x:complexType name="mockResponse">
@@ -53,16 +44,6 @@
 
     <x:complexType name="mockHeader">
         <x:attribute name="name" type="tns:nonEmptyString" use="required"/>
-        <x:attribute name="value" type="x:string" use="required"/>
-    </x:complexType>
-
-    <x:complexType name="mockQueryParam">
-        <x:attribute name="name" type="tns:nonEmptyString" use="required"/>
-        <x:attribute name="value" type="x:string" use="required"/>
-    </x:complexType>
-
-    <x:complexType name="mockBodyKey">
-        <x:attribute name="key" type="tns:nonEmptyString" use="required"/>
         <x:attribute name="value" type="x:string" use="required"/>
     </x:complexType>
 

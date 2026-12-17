@@ -22,10 +22,8 @@ import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
-import static com.testlum.testing.framework.webhook.mock.MockModels.bodyKey;
 import static com.testlum.testing.framework.webhook.mock.MockModels.header;
 import static com.testlum.testing.framework.webhook.mock.MockModels.mock;
-import static com.testlum.testing.framework.webhook.mock.MockModels.request;
 import static com.testlum.testing.framework.webhook.mock.MockModels.response;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -63,9 +61,8 @@ class HttpMockServerFlowTest {
 
     @Test
     void matchingRequestGetsTheMockResponseAtOnce() throws Exception {
-        register(mock("BANK",
-                request("POST", "/bank/v1/payments", bodyKey("card.number", "4111")),
-                response(200, "bank_approved.json", header("X-Bank-Id", "7"))), APPROVED);
+        register(mock("BANK", "POST", "4111", response(200, "bank_approved.json", header("X-Bank-Id", "7"))),
+                APPROVED);
 
         HttpResponse<String> response = send("/bank/v1/payments", card("4111")).get(5, TimeUnit.SECONDS);
 
@@ -77,7 +74,7 @@ class HttpMockServerFlowTest {
 
     @Test
     void mockedRequestIsVerifiedByAWebhookStepThatCannotChangeTheResponse() throws Exception {
-        register(mock("BANK", request("POST", "/bank/v1/payments"), response(201, "a.json")), APPROVED);
+        register(mock("BANK", "POST", null, response(201, "a.json")), APPROVED);
         assertEquals(201, send("/bank/v1/payments", card("4111")).get(5, TimeUnit.SECONDS).statusCode());
 
         BufferedWebhook verified = claim("4111");
@@ -88,7 +85,7 @@ class HttpMockServerFlowTest {
 
     @Test
     void requestThatNoMockMatchesWaitsForAWebhookStep() throws Exception {
-        register(mock("BANK", request(null, null, bodyKey("card.number", "4111")), response(200, null)), null);
+        register(mock("BANK", null, "4111", response(200, null)), null);
 
         CompletableFuture<HttpResponse<String>> unmocked = send("/bank/v1/payments", card("5555"));
         TimeUnit.MILLISECONDS.sleep(300);
@@ -100,16 +97,16 @@ class HttpMockServerFlowTest {
 
     @Test
     void laterMockOverridesTheEarlierOne() throws Exception {
-        register(mock("BANK", null, response(200, null)), null);
+        register(mock("BANK", response(200, null)), null);
         assertEquals(200, send("/bank/v1/payments", card("4111")).get(5, TimeUnit.SECONDS).statusCode());
 
-        register(mock("BANK", null, response(402, null)), null);
+        register(mock("BANK", response(402, null)), null);
         assertEquals(402, send("/bank/v1/payments", card("4111")).get(5, TimeUnit.SECONDS).statusCode());
     }
 
     @Test
     void mocksStopAnsweringWhenTheScenarioFinishes() throws Exception {
-        register(mock("BANK", null, response(200, null)), null);
+        register(mock("BANK", response(200, null)), null);
 
         scenarioMocks.close();
         scenarioWebhooks.close();
@@ -119,7 +116,7 @@ class HttpMockServerFlowTest {
     }
 
     private void register(final Mock mock, final String body) {
-        mocks.register(scenario, new HttpMockFactory(routes).create(mock, bank, body));
+        mocks.register(scenario, new HttpMockFactory().create(mock, bank, body));
     }
 
     private BufferedWebhook claim(final String cardNumber) {

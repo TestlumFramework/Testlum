@@ -24,7 +24,8 @@ import java.nio.charset.StandardCharsets;
 public class MockInterpreter extends AbstractInterpreter<Mock> {
 
     private static final String ENDPOINT = "Endpoint";
-    private static final String REQUEST = "Request";
+    private static final String METHOD = "Method";
+    private static final String MATCH_VALUE = "Match value";
     private static final String RESPONSE_STATUS = "Response status";
     private static final String RESPONSE_FILE = "Response file";
     private static final String RESPONSE_BODY = "Response body";
@@ -40,7 +41,7 @@ public class MockInterpreter extends AbstractInterpreter<Mock> {
         this.routes = dependencies.getContext().getBean(HttpRouteRegistry.class);
         this.mocks = dependencies.getContext().getBean(HttpMockRegistry.class);
         this.inboundServer = dependencies.getContext().getBean(InboundServer.class);
-        this.mockFactory = new HttpMockFactory(routes);
+        this.mockFactory = new HttpMockFactory();
     }
 
     @Override
@@ -50,7 +51,7 @@ public class MockInterpreter extends AbstractInterpreter<Mock> {
         WebhookEndpoint endpoint = routes.require(mock.getAlias(), dependencies.getEnvironment());
         HttpMock httpMock = mockFactory.create(mock, endpoint, readResponseFile(mock.getResponse().getFile()));
         mocks.register(dependencies.getScenarioContext(), httpMock);
-        reportMock(httpMock, mock.getResponse().getFile(), result);
+        reportMock(httpMock, mock, result);
     }
 
     private void checkInboundServerIsRunning() {
@@ -67,17 +68,25 @@ public class MockInterpreter extends AbstractInterpreter<Mock> {
         return inject(fileSearcher.searchFileToString(file, dependencies.getFile()));
     }
 
-    private void reportMock(final HttpMock mock, final String file, final CommandResult result) {
-        report(ALIAS, mock.getAlias(), result);
-        report(ENDPOINT, mock.getEndpoint().toString(), result);
-        report(REQUEST, mock.getRequestMatcher().toString(), result);
-        report(RESPONSE_STATUS, mock.getResponse().getStatus(), result);
-        reportResponseHeaders(mock.getResponse(), result);
-        byte[] body = mock.getResponse().getBody();
+    private void reportMock(final HttpMock httpMock, final Mock mock, final CommandResult result) {
+        report(ALIAS, httpMock.getAlias(), result);
+        report(ENDPOINT, httpMock.getEndpoint().toString(), result);
+        if (StringUtils.isNotBlank(mock.getMethod())) {
+            report(METHOD, mock.getMethod(), result);
+        }
+        if (StringUtils.isNotBlank(mock.getMatchValue())) {
+            report(MATCH_VALUE, mock.getMatchValue(), result);
+        }
+        reportResponse(httpMock.getResponse(), mock.getResponse().getFile(), result);
+    }
+
+    private void reportResponse(final InboundResponse response, final String file, final CommandResult result) {
+        report(RESPONSE_STATUS, response.getStatus(), result);
+        reportResponseHeaders(response, result);
         if (StringUtils.isNotBlank(file)) {
             report(RESPONSE_FILE, file, result);
-        } else if (body.length > 0) {
-            report(RESPONSE_BODY, new String(body, StandardCharsets.UTF_8), result);
+        } else if (response.getBody().length > 0) {
+            report(RESPONSE_BODY, new String(response.getBody(), StandardCharsets.UTF_8), result);
         }
     }
 

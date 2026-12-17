@@ -20,11 +20,13 @@ import com.testlum.testing.model.global_config.HttpServer;
 import com.testlum.testing.model.global_config.DynamoIntegration;
 import com.testlum.testing.model.global_config.ElasticsearchIntegration;
 import com.testlum.testing.model.global_config.GraphqlIntegration;
+import com.testlum.testing.model.global_config.HttpMethod;
 import com.testlum.testing.model.global_config.HttpRoute;
 import com.testlum.testing.model.global_config.HttpRoutes;
 import com.testlum.testing.model.global_config.Integrations;
 import com.testlum.testing.model.global_config.KafkaIntegration;
 import com.testlum.testing.model.global_config.LambdaIntegration;
+import com.testlum.testing.model.global_config.Matcher;
 import com.testlum.testing.model.global_config.MongoIntegration;
 import com.testlum.testing.model.global_config.MysqlIntegration;
 import com.testlum.testing.model.global_config.OracleIntegration;
@@ -246,6 +248,38 @@ class ScenarioValidatorTest {
         }
 
         @Test
+        void mockMethodMustBeTheRouteMethodIfTheRouteHasOne() {
+            httpServer(true);
+            HttpRoute payments = httpRoute("PAYMENTS", true);
+            payments.setMethod(HttpMethod.POST);
+            routes.setHttp(httpRoutes(payments, httpRoute("BANK", true)));
+
+            assertDoesNotThrow(() -> validator.validate(
+                    createScenario(true, mockStep("PAYMENTS", "POST", null), mockStep("BANK", "GET", null)),
+                    xmlFile()));
+            DefaultFrameworkException e = assertThrows(DefaultFrameworkException.class, () -> validator.validate(
+                    createScenario(true, mockStep("PAYMENTS", "GET", null)), xmlFile()));
+            assertTrue(e.getMessage().contains("Mock method GET would never get a request"), e.getMessage());
+            assertTrue(e.getMessage().contains("<PAYMENTS> takes only POST requests"), e.getMessage());
+        }
+
+        @Test
+        void mockMatchValueNeedsTheRouteMatcher() {
+            httpServer(true);
+            HttpRoute events = httpRoute("EVENTS", true);
+            events.setMatcher(new Matcher());
+            events.getMatcher().setByBodyKey("event.id");
+            routes.setHttp(httpRoutes(events, httpRoute("BANK", true)));
+
+            assertDoesNotThrow(() -> validator.validate(
+                    createScenario(true, mockStep("EVENTS", null, "{{eventId}}")), xmlFile()));
+            DefaultFrameworkException e = assertThrows(DefaultFrameworkException.class, () -> validator.validate(
+                    createScenario(true, mockStep("BANK", null, "42")), xmlFile()));
+            assertTrue(e.getMessage().contains("<BANK> has no <matcher>"), e.getMessage());
+            assertTrue(e.getMessage().contains("matchValue '42'"), e.getMessage());
+        }
+
+        @Test
         void webhookWithoutRoutesIsRejected() {
             httpServer(true);
 
@@ -281,8 +315,16 @@ class ScenarioValidatorTest {
         }
 
         private com.testlum.testing.model.scenario.Mock mockStep(final String alias) {
+            return mockStep(alias, null, null);
+        }
+
+        private com.testlum.testing.model.scenario.Mock mockStep(final String alias,
+                                                                final String method,
+                                                                final String matchValue) {
             com.testlum.testing.model.scenario.Mock mock = new com.testlum.testing.model.scenario.Mock();
             mock.setAlias(alias);
+            mock.setMethod(method);
+            mock.setMatchValue(matchValue);
             mock.setResponse(new MockResponse());
             return mock;
         }

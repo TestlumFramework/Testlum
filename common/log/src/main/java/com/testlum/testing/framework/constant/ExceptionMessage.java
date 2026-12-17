@@ -127,6 +127,10 @@ public class ExceptionMessage {
             + "the same enabled routes");
     public static final String HTTP_ROUTE_NOT_FOUND = "Cannot find enabled <http> route with alias <%s> in "
             + ROUTES_CONFIG_FILENAME;
+    public static final String MOCK_METHOD_NOT_ROUTED = "Mock method %s would never get a request: http route <%s> "
+            + "takes only %s requests";
+    public static final String MOCK_MATCH_VALUE_WITHOUT_MATCHER = "Http route <%s> has no <matcher> in "
+            + ROUTES_CONFIG_FILENAME + ", so the <mock> step can't use matchValue '%s'";
     public static final String AUTH_NOT_PRESENT_IN_ALL_ENVS = LogFormat.withRed("<Api> integration with alias <%s> have "
             + "configuration for <auth> command, but not in all enabled environments (" + INTEGRATION_CONFIG_FILENAME
             + " files)");

@@ -1,23 +1,21 @@
 package com.testlum.testing.framework.webhook.mock;
 
 import com.testlum.testing.framework.inbound.server.dto.InboundRequest;
-import com.testlum.testing.framework.webhook.matcher.HeaderMatchStrategy;
-import com.testlum.testing.framework.webhook.matcher.JsonPathMatchStrategy;
+import com.testlum.testing.framework.webhook.WebhookEndpoint;
+import com.testlum.testing.framework.webhook.WebhookMatchers;
 import com.testlum.testing.framework.webhook.matcher.MethodMatchStrategy;
-import com.testlum.testing.framework.webhook.matcher.PathPatternMatchStrategy;
-import com.testlum.testing.framework.webhook.matcher.QueryParamMatchStrategy;
 import com.testlum.testing.framework.webhook.matcher.WebhookMatchStrategy;
-import org.springframework.web.util.pattern.PathPattern;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 public final class MockRequestMatcher implements WebhookMatchStrategy {
 
     private static final String ANY_REQUEST = "any request";
+    private static final int METHOD_WEIGHT = 1;
+    private static final int MATCH_VALUE_WEIGHT = 2;
 
     private final List<Condition> conditions;
 
@@ -34,24 +32,19 @@ public final class MockRequestMatcher implements WebhookMatchStrategy {
         return conditions.stream().allMatch(condition -> condition.strategy().matches(request));
     }
 
+    public int specificity() {
+        return conditions.stream().mapToInt(Condition::weight).sum();
+    }
+
     @Override
     public String toString() {
         if (conditions.isEmpty()) {
             return ANY_REQUEST;
         }
-        String requestLine = describe(true, " ");
-        String others = describe(false, ", ");
-        return Stream.of(requestLine, others).filter(part -> !part.isEmpty()).collect(Collectors.joining(", "));
+        return conditions.stream().map(Condition::description).collect(Collectors.joining(", "));
     }
 
-    private String describe(final boolean requestLine, final String delimiter) {
-        return conditions.stream()
-                .filter(condition -> condition.requestLine() == requestLine)
-                .map(Condition::description)
-                .collect(Collectors.joining(delimiter));
-    }
-
-    private record Condition(String description, WebhookMatchStrategy strategy, boolean requestLine) {
+    private record Condition(String description, WebhookMatchStrategy strategy, int weight) {
     }
 
     public static final class Builder {
@@ -62,32 +55,17 @@ public final class MockRequestMatcher implements WebhookMatchStrategy {
         }
 
         public Builder method(final String method) {
-            return add(new Condition(method.toUpperCase(Locale.ROOT), new MethodMatchStrategy(method), true));
+            return add(new Condition(method.toUpperCase(Locale.ROOT), new MethodMatchStrategy(method), METHOD_WEIGHT));
         }
 
-        public Builder path(final PathPattern path) {
-            return add(new Condition(path.getPatternString(), new PathPatternMatchStrategy(path), true));
-        }
-
-        public Builder header(final String name, final String value) {
-            return add(condition("header " + name + " = " + value, new HeaderMatchStrategy(name, value, false)));
-        }
-
-        public Builder queryParam(final String name, final String value) {
-            return add(condition("query param " + name + " = " + value,
-                    new QueryParamMatchStrategy(name, value, false)));
-        }
-
-        public Builder bodyKey(final String key, final String value) {
-            return add(condition("body key " + key + " = " + value, new JsonPathMatchStrategy(key, value)));
+        public Builder matchValue(final WebhookEndpoint endpoint, final String value) {
+            String description = String.format("%s %s = %s",
+                    WebhookMatchers.describe(endpoint.getMatcherType()), endpoint.getMatcherKey(), value);
+            return add(new Condition(description, WebhookMatchers.forValue(endpoint, value), MATCH_VALUE_WEIGHT));
         }
 
         public MockRequestMatcher build() {
             return new MockRequestMatcher(conditions);
-        }
-
-        private static Condition condition(final String description, final WebhookMatchStrategy strategy) {
-            return new Condition(description, strategy, false);
         }
 
         private Builder add(final Condition condition) {

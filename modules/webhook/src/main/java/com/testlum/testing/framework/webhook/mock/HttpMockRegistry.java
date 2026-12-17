@@ -6,6 +6,7 @@ import com.testlum.testing.framework.webhook.WebhookEndpoint;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Optional;
@@ -16,11 +17,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * Mocks registered by <mock> steps. A mock is active until the scenario that registered it finishes.
  * <p>
- * A request routed to a webhook endpoint gets the response of the newest active mock on that endpoint
- * that matches it, whichever scenario registered it.
+ * A request routed to a webhook endpoint gets the response of the most specific active mock on that endpoint
+ * that matches it, the newest of equally specific ones, whichever scenario registered it.
  */
 @Slf4j
 public class HttpMockRegistry {
+
+    private static final Comparator<HttpMock> MOST_SPECIFIC_FIRST =
+            Comparator.comparingInt((HttpMock mock) -> mock.getRequestMatcher().specificity()).reversed();
 
     private final List<RegisteredMock> mocks = new CopyOnWriteArrayList<>();
     private final Set<Object> runningScenarios = Collections.synchronizedSet(
@@ -39,12 +43,13 @@ public class HttpMockRegistry {
     }
 
     /**
-     * The newest active mock that answers the request routed to the endpoint.
+     * The active mock that answers the request routed to the endpoint.
      */
     public Optional<HttpMock> findMatching(final WebhookEndpoint endpoint, final InboundRequest request) {
         return mocks.stream()
                 .map(RegisteredMock::mock)
                 .filter(mock -> matches(mock, endpoint, request))
+                .sorted(MOST_SPECIFIC_FIRST)
                 .findFirst();
     }
 

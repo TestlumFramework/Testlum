@@ -2,10 +2,7 @@ package com.testlum.testing.framework.webhook.mock;
 
 import com.testlum.testing.framework.inbound.server.dto.InboundRequest;
 import com.testlum.testing.model.scenario.Mock;
-import com.testlum.testing.model.scenario.MockBodyKey;
 import com.testlum.testing.model.scenario.MockHeader;
-import com.testlum.testing.model.scenario.MockQueryParam;
-import com.testlum.testing.model.scenario.MockRequest;
 import com.testlum.testing.model.scenario.MockResponse;
 
 import java.nio.charset.StandardCharsets;
@@ -17,20 +14,17 @@ final class MockModels {
     private MockModels() {
     }
 
-    static Mock mock(final String alias, final MockRequest request, final MockResponse response) {
-        Mock mock = new Mock();
-        mock.setAlias(alias);
-        mock.setRequest(request);
-        mock.setResponse(response);
-        return mock;
+    static Mock mock(final String alias, final MockResponse response) {
+        return mock(alias, null, null, response);
     }
 
-    static MockRequest request(final String method, final String path, final Object... conditions) {
-        MockRequest request = new MockRequest();
-        request.setMethod(method);
-        request.setPath(path);
-        request.getHeaderOrQueryParamOrBodyKey().addAll(List.of(conditions));
-        return request;
+    static Mock mock(final String alias, final String method, final String matchValue, final MockResponse response) {
+        Mock mock = new Mock();
+        mock.setAlias(alias);
+        mock.setMethod(method);
+        mock.setMatchValue(matchValue);
+        mock.setResponse(response);
+        return mock;
     }
 
     static MockResponse response(final Integer status, final String file, final MockHeader... headers) {
@@ -52,20 +46,6 @@ final class MockModels {
         header.setName(name);
         header.setValue(value);
         return header;
-    }
-
-    static MockQueryParam queryParam(final String name, final String value) {
-        MockQueryParam param = new MockQueryParam();
-        param.setName(name);
-        param.setValue(value);
-        return param;
-    }
-
-    static MockBodyKey bodyKey(final String key, final String value) {
-        MockBodyKey bodyKey = new MockBodyKey();
-        bodyKey.setKey(key);
-        bodyKey.setValue(value);
-        return bodyKey;
     }
 
     static InboundRequest inbound(final String method, final String path, final String body) {

@@ -27,13 +27,12 @@ public final class WebhookMatchers {
         if (StringUtils.isBlank(matchValue)) {
             throw noMatchValueException(alias, endpoint, type);
         }
-        return strategyFor(type, endpoint, matchValue);
+        return forValue(endpoint, matchValue);
     }
 
-    private static WebhookMatchStrategy strategyFor(final WebhookMatcherType type,
-                                                    final WebhookEndpoint endpoint,
-                                                    final String matchValue) {
+    public static WebhookMatchStrategy forValue(final WebhookEndpoint endpoint, final String matchValue) {
         String key = endpoint.getMatcherKey();
+        WebhookMatcherType type = endpoint.getMatcherType();
         return switch (type) {
             case HEADER -> new HeaderMatchStrategy(key, matchValue, false);
             case QUERY_PARAM -> new QueryParamMatchStrategy(key, matchValue, false);

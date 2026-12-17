@@ -1478,14 +1478,6 @@ public class ObjectFactory {
     }
 
     /**
-     * Create an instance of {@link MockRequest }
-     *
-     */
-    public MockRequest createMockRequest() {
-        return new MockRequest();
-    }
-
-    /**
      * Create an instance of {@link MockResponse }
      *
      */
@@ -1499,22 +1491,6 @@ public class ObjectFactory {
      */
     public MockHeader createMockHeader() {
         return new MockHeader();
-    }
-
-    /**
-     * Create an instance of {@link MockQueryParam }
-     *
-     */
-    public MockQueryParam createMockQueryParam() {
-        return new MockQueryParam();
-    }
-
-    /**
-     * Create an instance of {@link MockBodyKey }
-     *
-     */
-    public MockBodyKey createMockBodyKey() {
-        return new MockBodyKey();
     }
 
 }

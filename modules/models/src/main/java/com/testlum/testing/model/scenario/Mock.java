@@ -18,10 +18,24 @@ import jakarta.xml.bind.annotation.XmlType;
  *   &lt;complexContent&gt;
  *     &lt;extension base="{http://www.testlum.com/testing/model/scenario}abstractCommand"&gt;
  *       &lt;sequence&gt;
- *         &lt;element name="request" type="{http://www.testlum.com/testing/model/scenario}mockRequest" minOccurs="0"/&gt;
  *         &lt;element name="response" type="{http://www.testlum.com/testing/model/scenario}mockResponse"/&gt;
  *       &lt;/sequence&gt;
  *       &lt;attribute name="alias" use="required" type="{http://www.testlum.com/testing/model/scenario}aliasPattern" /&gt;
+ *       &lt;attribute name="method"&gt;
+ *         &lt;simpleType&gt;
+ *           &lt;restriction base="{http://www.w3.org/2001/XMLSchema}string"&gt;
+ *             &lt;enumeration value="GET"/&gt;
+ *             &lt;enumeration value="POST"/&gt;
+ *             &lt;enumeration value="PUT"/&gt;
+ *             &lt;enumeration value="PATCH"/&gt;
+ *             &lt;enumeration value="DELETE"/&gt;
+ *             &lt;enumeration value="HEAD"/&gt;
+ *             &lt;enumeration value="OPTIONS"/&gt;
+ *             &lt;enumeration value="TRACE"/&gt;
+ *           &lt;/restriction&gt;
+ *         &lt;/simpleType&gt;
+ *       &lt;/attribute&gt;
+ *       &lt;attribute name="matchValue" type="{http://www.testlum.com/testing/model/scenario}nonEmptyString" /&gt;
  *     &lt;/extension&gt;
  *   &lt;/complexContent&gt;
  * &lt;/complexType&gt;
@@ -31,42 +45,20 @@ import jakarta.xml.bind.annotation.XmlType;
  */
 @XmlAccessorType(XmlAccessType.FIELD)
 @XmlType(name = "mock", propOrder = {
-    "request",
     "response"
 })
 public class Mock
     extends AbstractCommand
 {
 
-    protected MockRequest request;
     @XmlElement(required = true)
     protected MockResponse response;
     @XmlAttribute(name = "alias", required = true)
     protected String alias;
-
-    /**
-     * Gets the value of the request property.
-     *
-     * @return
-     *     possible object is
-     *     {@link MockRequest }
-     *
-     */
-    public MockRequest getRequest() {
-        return request;
-    }
-
-    /**
-     * Sets the value of the request property.
-     *
-     * @param value
-     *     allowed object is
-     *     {@link MockRequest }
-     *
-     */
-    public void setRequest(MockRequest value) {
-        this.request = value;
-    }
+    @XmlAttribute(name = "method")
+    protected String method;
+    @XmlAttribute(name = "matchValue")
+    protected String matchValue;
 
     /**
      * Gets the value of the response property.
@@ -114,6 +106,54 @@ public class Mock
      */
     public void setAlias(String value) {
         this.alias = value;
+    }
+
+    /**
+     * Gets the value of the method property.
+     *
+     * @return
+     *     possible object is
+     *     {@link String }
+     *
+     */
+    public String getMethod() {
+        return method;
+    }
+
+    /**
+     * Sets the value of the method property.
+     *
+     * @param value
+     *     allowed object is
+     *     {@link String }
+     *
+     */
+    public void setMethod(String value) {
+        this.method = value;
+    }
+
+    /**
+     * Gets the value of the matchValue property.
+     *
+     * @return
+     *     possible object is
+     *     {@link String }
+     *
+     */
+    public String getMatchValue() {
+        return matchValue;
+    }
+
+    /**
+     * Sets the value of the matchValue property.
+     *
+     * @param value
+     *     allowed object is
+     *     {@link String }
+     *
+     */
+    public void setMatchValue(String value) {
+        this.matchValue = value;
     }
 
 }

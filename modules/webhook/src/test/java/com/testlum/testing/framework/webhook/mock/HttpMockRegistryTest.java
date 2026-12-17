@@ -16,12 +16,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class HttpMockRegistryTest {
 
     private final HttpMockRegistry registry = new HttpMockRegistry();
-    private final WebhookEndpoint bank = new WebhookEndpoint(null, "/bank/**", WebhookMatcherType.NONE, null);
-    private final WebhookEndpoint shop = new WebhookEndpoint(null, "/shop/**", WebhookMatcherType.NONE, null);
+    private final WebhookEndpoint bank =
+            new WebhookEndpoint(null, "/bank/**", WebhookMatcherType.BODY_KEY, "card.number");
+    private final WebhookEndpoint shop =
+            new WebhookEndpoint(null, "/shop/**", WebhookMatcherType.BODY_KEY, "card.number");
     private final Object scenario = new Object();
 
     @Test
-    void newestMatchingMockAnswers() {
+    void newestOfEquallySpecificMocksAnswers() {
         registry.scenarioStarted(scenario);
         HttpMock approve = mock(bank, "4111", 200);
         HttpMock decline = mock(bank, "4111", 402);
@@ -33,6 +35,21 @@ class HttpMockRegistryTest {
         assertSame(decline, registry.findMatching(bank, card("4111")).orElseThrow());
         assertSame(otherCard, registry.findMatching(bank, card("5555")).orElseThrow());
         assertTrue(registry.findMatching(bank, card("9999")).isEmpty());
+    }
+
+    @Test
+    void mostSpecificMatchingMockAnswersWhicheverIsNewer() {
+        registry.scenarioStarted(scenario);
+        HttpMock postCard = register(MockRequestMatcher.builder().method("POST").matchValue(bank, "4111"), 201);
+        HttpMock anyMethodCard = register(MockRequestMatcher.builder().matchValue(bank, "4111"), 200);
+        HttpMock post = register(MockRequestMatcher.builder().method("POST"), 202);
+        final HttpMock fallback = register(MockRequestMatcher.builder(), 404);
+
+        assertSame(postCard, registry.findMatching(bank, card("4111")).orElseThrow());
+        assertSame(anyMethodCard,
+                registry.findMatching(bank, inbound("PUT", "/bank/pay", cardBody("4111"))).orElseThrow());
+        assertSame(post, registry.findMatching(bank, card("5555")).orElseThrow());
+        assertSame(fallback, registry.findMatching(bank, inbound("GET", "/bank/pay", "")).orElseThrow());
     }
 
     @Test
@@ -79,12 +96,22 @@ class HttpMockRegistryTest {
         assertEquals(2, mock.getHits());
     }
 
+    private HttpMock register(final MockRequestMatcher.Builder matcher, final int status) {
+        HttpMock mock = new HttpMock("BANK", bank, matcher.build(), InboundResponseFactory.status(status));
+        registry.register(scenario, mock);
+        return mock;
+    }
+
     private static HttpMock mock(final WebhookEndpoint endpoint, final String cardNumber, final int status) {
-        MockRequestMatcher matcher = MockRequestMatcher.builder().bodyKey("card.number", cardNumber).build();
+        MockRequestMatcher matcher = MockRequestMatcher.builder().matchValue(endpoint, cardNumber).build();
         return new HttpMock("BANK", endpoint, matcher, InboundResponseFactory.status(status));
     }
 
     private static InboundRequest card(final String number) {
-        return inbound("POST", "/bank/pay", "{\"card\": {\"number\": \"" + number + "\"}}");
+        return inbound("POST", "/bank/pay", cardBody(number));
+    }
+
+    private static String cardBody(final String number) {
+        return "{\"card\": {\"number\": \"" + number + "\"}}";
     }
 }

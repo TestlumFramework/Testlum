@@ -108,6 +108,27 @@
     </x:element>
 
     <x:complexType name="auth">
+        <x:annotation>
+            <x:documentation>
+                Logs in to an API and adds the Authorization header to the http, graphql and sendgrid commands after it, for any alias.
+                A header with the same name in a command replaces it. The way to log in is authStrategy of the API in the integration config.
+                basic: no request is sent, the header is made of username and password. jwt and custom: credentials are sent with POST to
+                loginEndpoint, and the token is taken from the response.
+                With jwt a login rejected with a 4xx code does not fail the command, so check access with a request inside.
+                After the block the header is removed, unless autoLogout is false in the config.
+                condition and threshold of auth are ignored: the login and all commands inside always run. Set condition on the commands inside;
+                the login itself cannot be skipped.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <auth comment="Log in as the default user" apiAlias="SHOP" credentials="shop-user.json" loginEndpoint="/auth/login">
+                    <http comment="Check that the profile is available" alias="SHOP">
+                        <get endpoint="/profile">
+                            <response code="200" file="expected_1.json"/>
+                        </get>
+                    </http>
+                </auth>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
                 <x:choice maxOccurs="unbounded">
@@ -141,9 +162,25 @@
                     <x:element name="wait" type="tns:wait"/>
                     <x:element name="ai" type="tns:ai"/>
                 </x:choice>
-                <x:attribute name="apiAlias" type="tns:nonEmptyString" default="DEFAULT"/>
-                <x:attribute name="credentials" type="tns:jsonFileExtension" use="required"/>
-                <x:attribute name="loginEndpoint" type="tns:endpointPattern" use="required"/>
+                <x:attribute name="apiAlias" type="tns:nonEmptyString" default="DEFAULT">
+                    <x:annotation>
+                        <x:documentation>Alias of the API in the integration config. The API must have the auth tag there. The http commands directly inside must have the same alias, otherwise the scenario is not run.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="credentials" type="tns:jsonFileExtension" use="required">
+                    <x:annotation>
+                        <x:documentation>
+                            Name of a JSON file in the data folder or its subfolders, without folders: "shop-user.json". For basic it has the fields username
+                            and password, for jwt and custom it is the body of the login request. Environment variables in it are replaced: "${SHOP_PASSWORD}".
+                            Scenario variables are not.
+                        </x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="loginEndpoint" type="tns:endpointPattern" use="required">
+                    <x:annotation>
+                        <x:documentation>Path of the login request, added to the url of the API: "/auth/login". The basic strategy does not use it, but it is still required.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>

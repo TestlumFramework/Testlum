@@ -8,6 +8,36 @@
     <x:include schemaLocation="shared.xsd"/>
 
     <x:complexType name="websocket">
+        <x:annotation>
+            <x:documentation>
+                Sends messages over a WebSocket connection and checks the received ones. It connects by itself if there is no open connection.
+                The protocol of the API in the integration config decides what to write inside. For standard: send and receive, without
+                endpoint and topic. For stomp: the stomp tag with subscribe, send and receive in it. The wrong form does not work.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <websocket comment="Check the echo of the server" alias="ECHO">
+                    <send comment="Send a greeting">
+                        <message>hello</message>
+                    </send>
+                    <receive comment="Receive the greeting back" limit="1" timeoutMillis="3000">
+                        <message>["hello"]</message>
+                    </receive>
+                </websocket>
+            ]]></x:appinfo>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <websocket comment="Check the answer to a ping" alias="NOTIFICATIONS">
+                    <stomp>
+                        <subscribe comment="Subscribe to the answers" topic="/topic/ping"/>
+                        <send comment="Send a ping" endpoint="/app/ping">
+                            <message>ping</message>
+                        </send>
+                        <receive comment="Receive the answer" topic="/topic/ping" limit="1" timeoutMillis="3000">
+                            <file>expected_1.json</file>
+                        </receive>
+                    </stomp>
+                </websocket>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
                 <x:choice>
@@ -19,13 +49,31 @@
                         <x:element name="receive" type="tns:websocketReceive"/>
                     </x:choice>
                 </x:choice>
-                <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT"/>
-                <x:attribute name="disconnect" type="x:boolean" default="true"/>
+                <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT">
+                    <x:annotation>
+                        <x:documentation>Alias of the API in the websockets integration of the environment.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="disconnect" type="x:boolean" default="true">
+                    <x:annotation>
+                        <x:documentation>
+                            Closes the connection after the command. Set false to continue in a later websocket command with the same alias: subscriptions
+                            and messages that were not read stay. Leave true in the last one.
+                            With the standard protocol messages that were not read stay even after disconnecting, and the next receive gets them, so read all of them.
+                        </x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="websocketStomp">
+        <x:annotation>
+            <x:documentation>
+                Steps for an API with the stomp protocol, run in the written order. Subscribe to a topic before the send that causes a message
+                in it: earlier messages are not received.
+            </x:documentation>
+        </x:annotation>
         <x:choice maxOccurs="unbounded">
             <x:element name="subscribe" type="tns:websocketSubscribe"/>
             <x:element name="send" type="tns:websocketSend"/>
@@ -34,30 +82,98 @@
     </x:complexType>
 
     <x:complexType name="websocketSubscribe">
-        <x:attribute name="comment" type="tns:stringMin10" use="required"/>
-        <x:attribute name="topic" type="tns:endpointPattern" use="required"/>
+        <x:annotation>
+            <x:documentation>Starts to collect messages of a topic, so that receive can read them. A repeated subscription to the same topic changes nothing.</x:documentation>
+        </x:annotation>
+        <x:attribute name="comment" type="tns:stringMin10" use="required">
+            <x:annotation>
+                <x:documentation>What the step does and why, at least 10 characters. Shown in the log and the report.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="topic" type="tns:endpointPattern" use="required">
+            <x:annotation>
+                <x:documentation>Topic to listen to: "/topic/ping". Write the same value in topic of receive.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="websocketSend">
+        <x:annotation>
+            <x:documentation>
+                Sends one text message. With the standard protocol it is sent as it is, with all spaces and line breaks.
+                With stomp it is always sent as a JSON string with the type application/json: ping becomes "ping", and {"id": 1} becomes
+                "{\"id\": 1}", so a server that expects a JSON object may not accept it.
+            </x:documentation>
+        </x:annotation>
         <x:sequence>
             <x:choice>
-                <x:element name="message" type="tns:nonEmptyString"/>
-                <x:element name="file" type="tns:bodyFile"/>
+                <x:element name="message" type="tns:nonEmptyString">
+                    <x:annotation>
+                        <x:documentation>Text of the message.</x:documentation>
+                    </x:annotation>
+                </x:element>
+                <x:element name="file" type="tns:bodyFile">
+                    <x:annotation>
+                        <x:documentation>File with the message: "body_1.json". It is looked for in the scenario folder, then in its parent folders. Variables in the file are replaced.</x:documentation>
+                    </x:annotation>
+                </x:element>
             </x:choice>
         </x:sequence>
-        <x:attribute name="comment" type="tns:stringMin10" use="required"/>
-        <x:attribute name="endpoint" type="tns:endpointPattern"/>
+        <x:attribute name="comment" type="tns:stringMin10" use="required">
+            <x:annotation>
+                <x:documentation>What the step does and why, at least 10 characters. Shown in the log and the report.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="endpoint" type="tns:endpointPattern">
+            <x:annotation>
+                <x:documentation>Destination on the server: "/app/ping". Required inside stomp: without it the step fails. The standard protocol ignores it.</x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
     <x:complexType name="websocketReceive">
+        <x:annotation>
+            <x:documentation>
+                Takes the received messages, the oldest first, and compares them with the expected ones. Messages that were taken are not returned again.
+                The expected value is always a JSON array, even for one message: ["pong"] or [{"id": 1}]. For no messages it is [].
+                The comparison is strict: the same number and order of messages, and exactly the same fields.
+            </x:documentation>
+        </x:annotation>
         <x:choice>
-            <x:element name="message" type="tns:nonEmptyString"/>
-            <x:element name="file" type="tns:expectedPattern"/>
+            <x:element name="message" type="tns:nonEmptyString">
+                <x:annotation>
+                    <x:documentation>Expected messages as a JSON array. Values in it may be patterns, as in file of response.</x:documentation>
+                </x:annotation>
+            </x:element>
+            <x:element name="file" type="tns:expectedPattern">
+                <x:annotation>
+                    <x:documentation>File with the expected JSON array: "expected_1.json". It is looked for in the scenario folder, then in its parent folders.</x:documentation>
+                </x:annotation>
+            </x:element>
         </x:choice>
-        <x:attribute name="comment" type="tns:stringMin10" use="required"/>
-        <x:attribute name="topic" type="tns:endpointPattern"/>
-        <x:attribute name="limit" type="x:positiveInteger"/>
-        <x:attribute name="timeoutMillis" type="x:long" default="0"/>
+        <x:attribute name="comment" type="tns:stringMin10" use="required">
+            <x:annotation>
+                <x:documentation>What the step does and why, at least 10 characters. Shown in the log and the report.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="topic" type="tns:endpointPattern">
+            <x:annotation>
+                <x:documentation>Topic to read. Required inside stomp, with a subscribe to it before: otherwise there are no messages, without an error about the topic. The standard protocol ignores it.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="limit" type="x:positiveInteger">
+            <x:annotation>
+                <x:documentation>Maximum number of messages to take. When omitted, all that have come are taken.</x:documentation>
+            </x:annotation>
+        </x:attribute>
+        <x:attribute name="timeoutMillis" type="x:long" default="0">
+            <x:annotation>
+                <x:documentation>
+                    How long to wait for messages, in milliseconds. By default it does not wait, so almost always set it. With limit the wait ends as soon
+                    as there are enough messages, without limit it always lasts the whole time.
+                </x:documentation>
+            </x:annotation>
+        </x:attribute>
     </x:complexType>
 
 </x:schema>

@@ -9,18 +9,43 @@
     <x:include schemaLocation="http.xsd"/>
 
     <x:complexType name="graphql">
+        <x:annotation>
+            <x:documentation>
+                Sends a GraphQL request and checks the response. Use it instead of http when the API is set in the graphql integration.
+                Always set file in response, unless the response has no body: unlike in http, without file any other body fails the command.
+                GraphQL servers usually return errors with the code 200, so the code alone does not prove success.
+                The response body is saved, so that var with path can read it.
+            </x:documentation>
+            <x:appinfo source="testlum:example"><![CDATA[
+                <graphql comment="Find the book by its title" alias="DEFAULT">
+                    <post endpoint="/graphql">
+                        <response code="200" file="expected_1.json"/>
+                        <body>
+                            <raw>{"query": "{ getBookByTitle(title: \"Kobzar\") { id author title } }"}</raw>
+                        </body>
+                    </post>
+                </graphql>
+            ]]></x:appinfo>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
                 <x:choice>
                     <x:element name="post" type="tns:graphqlPost"/>
                     <x:element name="get" type="tns:graphqlGet"/>
                 </x:choice>
-                <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT"/>
+                <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT">
+                    <x:annotation>
+                        <x:documentation>Alias of the API in the graphql integration of the environment, not in the http one. Its url is added before endpoint.</x:documentation>
+                    </x:annotation>
+                </x:attribute>
             </x:extension>
         </x:complexContent>
     </x:complexType>
 
     <x:complexType name="graphqlPost">
+        <x:annotation>
+            <x:documentation>POST request with the query in the body. Use it for mutations and for queries with variables. The order is fixed: response, header, body.</x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:httpInfo">
                 <x:sequence>
@@ -31,6 +56,13 @@
     </x:complexType>
     
     <x:complexType name="graphqlGet">
+        <x:annotation>
+            <x:documentation>
+                GET request with the query in the URL. Use it only for queries: servers usually reject mutations sent with GET.
+                Each param becomes an encoded URL parameter: query with the text of the query, and if needed variables and operationName.
+                The order is fixed: response, header, param.
+            </x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:httpInfo">
                 <x:sequence>
@@ -41,9 +73,20 @@
     </x:complexType>
     
     <x:complexType name="graphqlBody">
+        <x:annotation>
+            <x:documentation>
+                Request body: a JSON object with the field query and, if needed, variables and operationName. The text of a query without this
+                object is sent as it is, and servers usually reject it. The body is sent as application/json, unless the Content-Type header says otherwise.
+                For letters outside Latin add the header Content-Type with "application/json; charset=UTF-8", otherwise they are sent as "?".
+            </x:documentation>
+        </x:annotation>
         <x:choice>
             <x:element name="from" type="tns:file"/>
-            <x:element name="raw" type="tns:nonEmptyString"/>
+            <x:element name="raw" type="tns:nonEmptyString">
+                <x:annotation>
+                    <x:documentation>Body as text: {"query": "{ getBooks { id } }"}. Escape quotes inside the query as \". Two or more spaces or line breaks in a row become one space.</x:documentation>
+                </x:annotation>
+            </x:element>
         </x:choice>
     </x:complexType>
 

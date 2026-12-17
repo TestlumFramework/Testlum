@@ -1,5 +1,4 @@
 ai
-auth
 clickhouse
 condition
 dynamo
@@ -11,10 +10,6 @@ elasticsearchGetRequest
 elasticsearchHeadRequest
 elasticsearchPostRequest
 elasticsearchPutRequest
-graphql
-graphqlBody
-graphqlGet
-graphqlPost
 kafka
 kafkaHeader
 kafkaHeaders
@@ -62,8 +57,3 @@ sqs
 testRail
 twilio
 wait
-websocket
-websocketReceive
-websocketSend
-websocketStomp
-websocketSubscribe

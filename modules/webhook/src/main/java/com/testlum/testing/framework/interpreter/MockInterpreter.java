@@ -8,8 +8,8 @@ import com.testlum.testing.framework.interpreter.lib.AbstractInterpreter;
 import com.testlum.testing.framework.interpreter.lib.InterpreterDependencies;
 import com.testlum.testing.framework.interpreter.lib.InterpreterForClass;
 import com.testlum.testing.framework.report.CommandResult;
+import com.testlum.testing.framework.webhook.HttpRouteRegistry;
 import com.testlum.testing.framework.webhook.WebhookEndpoint;
-import com.testlum.testing.framework.webhook.WebhookIntegrationRegistry;
 import com.testlum.testing.framework.webhook.mock.HttpMock;
 import com.testlum.testing.framework.webhook.mock.HttpMockFactory;
 import com.testlum.testing.framework.webhook.mock.HttpMockRegistry;
@@ -30,24 +30,24 @@ public class MockInterpreter extends AbstractInterpreter<Mock> {
     private static final String RESPONSE_BODY = "Response body";
     private static final String RESPONSE_HEADERS = "Response headers";
 
-    private final WebhookIntegrationRegistry integrations;
+    private final HttpRouteRegistry routes;
     private final HttpMockRegistry mocks;
     private final InboundServer inboundServer;
     private final HttpMockFactory mockFactory;
 
     public MockInterpreter(final InterpreterDependencies dependencies) {
         super(dependencies);
-        this.integrations = dependencies.getContext().getBean(WebhookIntegrationRegistry.class);
+        this.routes = dependencies.getContext().getBean(HttpRouteRegistry.class);
         this.mocks = dependencies.getContext().getBean(HttpMockRegistry.class);
         this.inboundServer = dependencies.getContext().getBean(InboundServer.class);
-        this.mockFactory = new HttpMockFactory(integrations);
+        this.mockFactory = new HttpMockFactory(routes);
     }
 
     @Override
     protected void acceptImpl(final Mock o, final CommandResult result) {
         checkInboundServerIsRunning();
         Mock mock = injectCommand(o);
-        WebhookEndpoint endpoint = integrations.require(mock.getAlias(), dependencies.getEnvironment());
+        WebhookEndpoint endpoint = routes.require(mock.getAlias(), dependencies.getEnvironment());
         HttpMock httpMock = mockFactory.create(mock, endpoint, readResponseFile(mock.getResponse().getFile()));
         mocks.register(dependencies.getScenarioContext(), httpMock);
         reportMock(httpMock, mock.getResponse().getFile(), result);
@@ -55,8 +55,8 @@ public class MockInterpreter extends AbstractInterpreter<Mock> {
 
     private void checkInboundServerIsRunning() {
         if (!inboundServer.isRunning()) {
-            throw new DefaultFrameworkException("<mock> needs the HTTP server that serves <httpServerRoutes>: "
-                    + "add <httpServer enabled=\"true\"/> to global-config.xml");
+            throw new DefaultFrameworkException("<mock> needs the HTTP server that serves the http routes "
+                    + "of routes.xml: add <httpServer enabled=\"true\"/> to global-config.xml");
         }
     }
 
@@ -69,7 +69,7 @@ public class MockInterpreter extends AbstractInterpreter<Mock> {
 
     private void reportMock(final HttpMock mock, final String file, final CommandResult result) {
         report(ALIAS, mock.getAlias(), result);
-        report(ENDPOINT, mock.getEndpoint().getPath(), result);
+        report(ENDPOINT, mock.getEndpoint().toString(), result);
         report(REQUEST, mock.getRequestMatcher().toString(), result);
         report(RESPONSE_STATUS, mock.getResponse().getStatus(), result);
         reportResponseHeaders(mock.getResponse(), result);

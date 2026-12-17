@@ -2,8 +2,8 @@ package com.testlum.testing.framework.webhook.mock;
 
 import com.testlum.testing.framework.exception.DefaultFrameworkException;
 import com.testlum.testing.framework.inbound.server.dto.InboundResponse;
+import com.testlum.testing.framework.webhook.HttpRouteRegistry;
 import com.testlum.testing.framework.webhook.WebhookEndpoint;
-import com.testlum.testing.framework.webhook.WebhookIntegrationRegistry;
 import com.testlum.testing.framework.webhook.WebhookMatcherType;
 import com.testlum.testing.model.scenario.Mock;
 import org.junit.jupiter.api.Test;
@@ -21,6 +21,7 @@ import static com.testlum.testing.framework.webhook.mock.MockModels.queryParam;
 import static com.testlum.testing.framework.webhook.mock.MockModels.request;
 import static com.testlum.testing.framework.webhook.mock.MockModels.response;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -30,10 +31,10 @@ class HttpMockFactoryTest {
 
     private static final String CARD = "{\"card\": {\"number\": \"4111\"}}";
 
-    private final WebhookEndpoint bank = new WebhookEndpoint("/bank/**", WebhookMatcherType.NONE, null);
+    private final WebhookEndpoint bank = new WebhookEndpoint(null, "/bank/**", WebhookMatcherType.NONE, null);
     private final WebhookEndpoint refunds =
-            new WebhookEndpoint("/bank/v1/refunds/{id}", WebhookMatcherType.NONE, null);
-    private final HttpMockFactory factory = new HttpMockFactory(integrations());
+            new WebhookEndpoint(null, "/bank/v1/refunds/{id}", WebhookMatcherType.NONE, null);
+    private final HttpMockFactory factory = new HttpMockFactory(routes());
 
     @Test
     void requestBlockBecomesTheMatcher() {
@@ -77,6 +78,20 @@ class HttpMockFactoryTest {
         Mock mock = mock("BANK", request(null, "/bank/v1/refunds/7"), response(null, null));
 
         assertThrows(DefaultFrameworkException.class, () -> factory.create(mock, bank, null));
+    }
+
+    @Test
+    void literalPathIsRoutedByTheMockMethodOrTheRouteMethod() {
+        WebhookEndpoint payments = new WebhookEndpoint("POST", "/payments/**", WebhookMatcherType.NONE, null);
+        HttpRouteRegistry routes = new HttpRouteRegistry();
+        routes.register("dev", "PAYMENTS", payments);
+        HttpMockFactory paymentsFactory = new HttpMockFactory(routes);
+
+        assertDoesNotThrow(() -> paymentsFactory.create(
+                mock("PAYMENTS", request(null, "/payments/42"), response(null, null)), payments, null));
+        DefaultFrameworkException e = assertThrows(DefaultFrameworkException.class, () -> paymentsFactory.create(
+                mock("PAYMENTS", request("GET", "/payments/42"), response(null, null)), payments, null));
+        assertTrue(e.getMessage().contains("GET requests"), e.getMessage());
     }
 
     @Test
@@ -184,10 +199,10 @@ class HttpMockFactoryTest {
                 .getResponse().getHeaders().get("Content-Type");
     }
 
-    private WebhookIntegrationRegistry integrations() {
-        WebhookIntegrationRegistry integrations = new WebhookIntegrationRegistry();
-        integrations.register("dev", "BANK", bank);
-        integrations.register("dev", "REFUNDS", refunds);
-        return integrations;
+    private HttpRouteRegistry routes() {
+        HttpRouteRegistry routes = new HttpRouteRegistry();
+        routes.register("dev", "BANK", bank);
+        routes.register("dev", "REFUNDS", refunds);
+        return routes;
     }
 }

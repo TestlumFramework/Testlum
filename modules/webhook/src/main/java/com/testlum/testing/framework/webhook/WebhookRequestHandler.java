@@ -10,7 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.Optional;
 
 /**
- * Handles requests to the inbound server. A request to the path of a route is buffered.
+ * Handles requests to the inbound server. A request that an http route of routes.xml receives is buffered.
  * <p>
  * A request that a <mock> matches gets the mock's response at once; any other request waits for
  * a <webhook> step to answer it.
@@ -18,11 +18,11 @@ import java.util.Optional;
 @Slf4j
 public class WebhookRequestHandler implements InboundRequestHandler {
 
-    private final WebhookIntegrationRegistry registry;
+    private final HttpRouteRegistry registry;
     private final WebhookBuffer buffer;
     private final HttpMockRegistry mocks;
 
-    public WebhookRequestHandler(final WebhookIntegrationRegistry registry,
+    public WebhookRequestHandler(final HttpRouteRegistry registry,
                                  final WebhookBuffer buffer,
                                  final HttpMockRegistry mocks) {
         this.registry = registry;
@@ -32,9 +32,9 @@ public class WebhookRequestHandler implements InboundRequestHandler {
 
     @Override
     public InboundResponse handle(final InboundRequest request) {
-        Optional<WebhookEndpoint> endpoint = registry.findByRequestPath(request.getPath());
+        Optional<WebhookEndpoint> endpoint = registry.findByRequest(request.getMethod(), request.getPath());
         if (endpoint.isEmpty()) {
-            log.warn("Inbound request {} doesn't match the path of any route in <httpServerRoutes>", request);
+            log.warn("Inbound request {} doesn't match any http route", request);
             return handlerNotFound(request);
         }
         log.info("Request received on route {}: {}", endpoint.get(), request);
@@ -55,6 +55,6 @@ public class WebhookRequestHandler implements InboundRequestHandler {
 
     private InboundResponse handlerNotFound(final InboundRequest request) {
         return InboundResponseFactory.notFound(
-                String.format("No route for %s %s", request.getMethod(), request.getPath()));
+                String.format("No http route for %s %s", request.getMethod(), request.getPath()));
     }
 }

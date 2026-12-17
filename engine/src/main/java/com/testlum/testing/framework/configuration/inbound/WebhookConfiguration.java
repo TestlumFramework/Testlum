@@ -1,23 +1,21 @@
 package com.testlum.testing.framework.configuration.inbound;
 
-import com.testlum.testing.framework.EnvToIntegrationMap;
+import com.testlum.testing.framework.EnvToRoutesMap;
+import com.testlum.testing.framework.webhook.HttpRouteRegistry;
 import com.testlum.testing.framework.webhook.WebhookBuffer;
 import com.testlum.testing.framework.webhook.WebhookEndpoint;
-import com.testlum.testing.framework.webhook.WebhookIntegrationRegistry;
 import com.testlum.testing.framework.webhook.WebhookMatcherType;
 import com.testlum.testing.framework.webhook.mock.HttpMockRegistry;
-import com.testlum.testing.model.global_config.Integration;
-import com.testlum.testing.model.global_config.Integrations;
+import com.testlum.testing.model.global_config.HttpRoute;
 import com.testlum.testing.model.global_config.Matcher;
-import com.testlum.testing.model.global_config.Webhook;
-import lombok.extern.slf4j.Slf4j;
+import com.testlum.testing.model.global_config.Route;
+import com.testlum.testing.model.global_config.Routes;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.util.Objects;
 import java.util.stream.Stream;
 
-@Slf4j
 @Configuration
 public class WebhookConfiguration {
 
@@ -34,32 +32,25 @@ public class WebhookConfiguration {
     }
 
     @Bean
-    public WebhookIntegrationRegistry webhookIntegrationRegistry(final EnvToIntegrationMap envToIntegrations) {
-        WebhookIntegrationRegistry registry = new WebhookIntegrationRegistry();
-        envToIntegrations.forEach((env, integrations) -> registerWebhooks(registry, env, integrations));
+    public HttpRouteRegistry httpRouteRegistry(final EnvToRoutesMap envToRoutes) {
+        HttpRouteRegistry registry = new HttpRouteRegistry();
+        envToRoutes.forEach((env, routes) -> registerHttpRoutes(registry, env, routes));
         return registry;
     }
 
-    private void registerWebhooks(final WebhookIntegrationRegistry registry,
-                                  final String env,
-                                  final Integrations integrations) {
-        if (Objects.isNull(integrations) || Objects.isNull(integrations.getWebhooks())) {
+    private void registerHttpRoutes(final HttpRouteRegistry registry, final String env, final Routes routes) {
+        if (Objects.isNull(routes) || Objects.isNull(routes.getHttp())) {
             return;
         }
-        integrations.getWebhooks().getWebhook().stream()
-                .filter(Integration::isEnabled)
-                .forEach(webhook -> registerEndpoint(registry, env, webhook));
+        routes.getHttp().getRoute().stream()
+                .filter(Route::isEnabled)
+                .forEach(route -> registry.register(env, route.getAlias(), toEndpoint(route)));
     }
 
-    private void registerEndpoint(final WebhookIntegrationRegistry registry, final String env, final Webhook webhook) {
-        WebhookEndpoint endpoint = toEndpoint(webhook);
-        registry.register(env, webhook.getAlias(), endpoint);
-        log.info("Webhook integration '{}' (env '{}') listens on {}", webhook.getAlias(), env, endpoint);
-    }
-
-    private WebhookEndpoint toEndpoint(final Webhook webhook) {
-        MatcherRule rule = resolveRule(webhook.getMatcher());
-        return new WebhookEndpoint(webhook.getUrl(), rule.type(), rule.key());
+    private WebhookEndpoint toEndpoint(final HttpRoute route) {
+        MatcherRule rule = resolveRule(route.getMatcher());
+        String method = Objects.isNull(route.getMethod()) ? null : route.getMethod().value();
+        return new WebhookEndpoint(method, route.getPath(), rule.type(), rule.key());
     }
 
     private static MatcherRule resolveRule(final Matcher matcher) {

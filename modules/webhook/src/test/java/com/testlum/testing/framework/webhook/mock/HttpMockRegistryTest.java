@@ -16,8 +16,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class HttpMockRegistryTest {
 
     private final HttpMockRegistry registry = new HttpMockRegistry();
-    private final WebhookEndpoint bank = new WebhookEndpoint("/bank/**", WebhookMatcherType.NONE, null);
-    private final WebhookEndpoint shop = new WebhookEndpoint("/shop/**", WebhookMatcherType.NONE, null);
+    private final WebhookEndpoint bank = new WebhookEndpoint(null, "/bank/**", WebhookMatcherType.NONE, null);
+    private final WebhookEndpoint shop = new WebhookEndpoint(null, "/shop/**", WebhookMatcherType.NONE, null);
     private final Object scenario = new Object();
 
     @Test

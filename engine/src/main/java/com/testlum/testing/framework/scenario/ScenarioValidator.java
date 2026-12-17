@@ -22,6 +22,7 @@ import com.testlum.testing.model.global_config.DynamoIntegration;
 import com.testlum.testing.model.global_config.ElasticsearchIntegration;
 import com.testlum.testing.model.global_config.GlobalTestConfiguration;
 import com.testlum.testing.model.global_config.GraphqlIntegration;
+import com.testlum.testing.model.global_config.HttpRoutes;
 import com.testlum.testing.model.global_config.HttpServer;
 import com.testlum.testing.model.global_config.Integration;
 import com.testlum.testing.model.global_config.Integrations;
@@ -35,6 +36,7 @@ import com.testlum.testing.model.global_config.OracleIntegration;
 import com.testlum.testing.model.global_config.PostgresIntegration;
 import com.testlum.testing.model.global_config.RabbitmqIntegration;
 import com.testlum.testing.model.global_config.RedisIntegration;
+import com.testlum.testing.model.global_config.Routes;
 import com.testlum.testing.model.global_config.S3Integration;
 import com.testlum.testing.model.global_config.SendgridIntegration;
 import com.testlum.testing.model.global_config.SesIntegration;
@@ -71,10 +73,8 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
 
     private static final String NO_VALUE_FOUND_FOR_KEY = "Unable to find value for key <%s>.";
     private static final Pattern VARIATION_VARIABLE_PATTERN = Pattern.compile("\\{\\{(.*?)}}");
-    private static final String HTTP_SERVER_DISABLED = "<%s> needs the HTTP server that serves <httpServerRoutes>: "
-            + "add <httpServer enabled=\"true\"/> to global-config.xml";
-    private static final String ROUTE_NOT_FOUND = "<%s alias=\"%s\">: no enabled route with this alias. "
-            + "Add it to <httpServerRoutes> in integration.xml: <route alias=\"%s\" enabled=\"true\" path=\"/...\"/>";
+    private static final String HTTP_SERVER_DISABLED = "<%s> needs the HTTP server that serves the http routes "
+            + "of routes.xml: add <httpServer enabled=\"true\"/> to global-config.xml";
 
     private final Integrations integrations;
     private final MobileUtil mobileUtil;
@@ -89,6 +89,7 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
     private final UiConfig uiConfig;
     private final UIConfiguration uiConfigs;
     private final GlobalTestConfiguration globalTestConfiguration;
+    private final Routes routes;
 
     private Map<AbstractCommandPredicate, AbstractCommandValidator> abstractCommandValidatorsMap;
     private Map<AbstractCommandPredicate, AbstractCommandValidator> uiCommandValidatorsMap;
@@ -109,6 +110,7 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
         registerMessagingValidators(map, integrations);
         registerCloudValidators(map, integrations);
         registerNotificationValidators(map, integrations);
+        registerRouteValidators(map);
         registerMiscValidators(map);
         registerUiValidators(map);
         return Collections.unmodifiableMap(map);
@@ -121,8 +123,11 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
         map.put(o -> o instanceof Graphql, (f, c) -> validateGraphql(f, (Graphql) c, integrations));
         map.put(o -> o instanceof Websocket, (f, c) -> validateWs(f, (Websocket) c, integrations));
         map.put(o -> o instanceof Elasticsearch, (f, c) -> validateEs(f, (Elasticsearch) c, integrations));
-        map.put(o -> o instanceof Webhook, (f, c) -> validateWebhook(f, (Webhook) c, integrations));
-        map.put(o -> o instanceof Mock, (f, c) -> validateMock(f, (Mock) c, integrations));
+    }
+
+    private void registerRouteValidators(final Map<AbstractCommandPredicate, AbstractCommandValidator> map) {
+        map.put(o -> o instanceof Webhook, (f, c) -> validateWebhook(f, (Webhook) c));
+        map.put(o -> o instanceof Mock, (f, c) -> validateMock(f, (Mock) c));
     }
 
     private void validateAuth(final Auth auth, final Integrations i) {
@@ -136,13 +141,13 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
         validateHttpCommand(f, http);
     }
 
-    private void validateWebhook(final File f, final Webhook webhook, final Integrations i) {
-        validateRoute("webhook", webhook.getAlias(), i);
+    private void validateWebhook(final File f, final Webhook webhook) {
+        validateHttpRoute("webhook", webhook.getAlias());
         validateFileIfExist(f, webhook.getExpected());
     }
 
-    private void validateMock(final File f, final Mock mock, final Integrations i) {
-        validateRoute("mock", mock.getAlias(), i);
+    private void validateMock(final File f, final Mock mock) {
+        validateHttpRoute("mock", mock.getAlias());
         MockResponse response = mock.getResponse();
         if (StringUtils.isNotBlank(response.getFile()) && Objects.nonNull(response.getBody())) {
             throw new DefaultFrameworkException(
@@ -151,15 +156,19 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
         validateFileIfExist(f, response.getFile());
     }
 
-    private void validateRoute(final String command, final String alias, final Integrations i) {
+    private void validateHttpRoute(final String command, final String alias) {
         HttpServer server = globalTestConfiguration.getHttpServer();
         if (Objects.isNull(server) || !server.isEnabled()) {
             throw new DefaultFrameworkException(HTTP_SERVER_DISABLED, command);
         }
-        List<com.testlum.testing.model.global_config.Webhook> routes = Objects.isNull(i.getWebhooks())
-                ? List.of() : i.getWebhooks().getWebhook();
-        if (routes.stream().noneMatch(route -> route.isEnabled() && route.getAlias().equals(alias))) {
-            throw new DefaultFrameworkException(ROUTE_NOT_FOUND, command, alias, alias);
+        boolean enabled = Optional.ofNullable(routes)
+                .map(Routes::getHttp)
+                .map(HttpRoutes::getRoute)
+                .orElseGet(List::of)
+                .stream()
+                .anyMatch(route -> route.isEnabled() && route.getAlias().equals(alias));
+        if (!enabled) {
+            throw new DefaultFrameworkException(ExceptionMessage.HTTP_ROUTE_NOT_FOUND, alias);
         }
     }
 

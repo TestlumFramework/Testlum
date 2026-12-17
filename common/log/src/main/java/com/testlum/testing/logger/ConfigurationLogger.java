@@ -4,6 +4,7 @@ import com.testlum.log.table.DynamicTableBuilder;
 import com.testlum.log.table.TableBuilder;
 import com.testlum.testing.framework.constant.LogMessage;
 import com.testlum.testing.model.global_config.Integrations;
+import com.testlum.testing.model.global_config.Routes;
 import com.testlum.testing.model.global_config.RunScenariosByTag;
 import com.testlum.testing.model.global_config.UiConfig;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,7 @@ public class ConfigurationLogger {
     private final UiConfigurationLogger uiConfigurationLogger;
     private final IntegrationConfigurationLogger integrationConfigurationLogger;
     private final TagConfigurationLogger tagConfigurationLogger;
+    private final RoutesConfigurationLogger routesConfigurationLogger;
 
     public void logIntegrationConfiguration(final Map<String, Integrations> integrationsMap) {
         DynamicTableBuilder table = TableBuilder.grid(LogMessage.INTEGRATION_CONFIG_TABLE_TITLE)
@@ -41,6 +43,16 @@ public class ConfigurationLogger {
                 (environment, uiConfig) ->
                         this.uiConfigurationLogger.appendEnvironmentSections(table, environment, uiConfig)
         );
+        if (!table.getRows().isEmpty()) {
+            log.info(table.build());
+        }
+    }
+
+    public void logRoutesConfiguration(final Map<String, Routes> routesMap) {
+        DynamicTableBuilder table = TableBuilder.grid(LogMessage.ROUTES_CONFIG_TABLE_TITLE)
+                .columnCount(RoutesConfigurationLogger.COLUMN_COUNT);
+        routesMap.forEach((environment, routes) ->
+                this.routesConfigurationLogger.appendEnvironmentSections(table, environment, routes));
         if (!table.getRows().isEmpty()) {
             log.info(table.build());
         }

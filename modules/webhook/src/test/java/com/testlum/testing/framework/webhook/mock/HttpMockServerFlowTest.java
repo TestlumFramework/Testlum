@@ -2,9 +2,9 @@ package com.testlum.testing.framework.webhook.mock;
 
 import com.testlum.testing.framework.inbound.server.server.impl.JdkInboundServer;
 import com.testlum.testing.framework.webhook.BufferedWebhook;
+import com.testlum.testing.framework.webhook.HttpRouteRegistry;
 import com.testlum.testing.framework.webhook.WebhookBuffer;
 import com.testlum.testing.framework.webhook.WebhookEndpoint;
-import com.testlum.testing.framework.webhook.WebhookIntegrationRegistry;
 import com.testlum.testing.framework.webhook.WebhookMatcherType;
 import com.testlum.testing.framework.webhook.WebhookMatchers;
 import com.testlum.testing.framework.webhook.WebhookRequestHandler;
@@ -37,9 +37,9 @@ class HttpMockServerFlowTest {
     private final HttpClient sender = HttpClient.newHttpClient();
     private final WebhookBuffer buffer = new WebhookBuffer(100);
     private final HttpMockRegistry mocks = new HttpMockRegistry();
-    private final WebhookIntegrationRegistry integrations = new WebhookIntegrationRegistry();
+    private final HttpRouteRegistry routes = new HttpRouteRegistry();
     private final WebhookEndpoint bank =
-            new WebhookEndpoint("/bank/**", WebhookMatcherType.BODY_KEY, "card.number");
+            new WebhookEndpoint(null, "/bank/**", WebhookMatcherType.BODY_KEY, "card.number");
     private final Object scenario = new Object();
     private JdkInboundServer server;
     private WebhookBuffer.ScenarioScope scenarioWebhooks;
@@ -47,8 +47,8 @@ class HttpMockServerFlowTest {
 
     @BeforeEach
     void startServerAndScenario() {
-        integrations.register("dev", "BANK", bank);
-        server = new JdkInboundServer(true, "127.0.0.1", 0, 10, new WebhookRequestHandler(integrations, buffer, mocks));
+        routes.register("dev", "BANK", bank);
+        server = new JdkInboundServer(true, "127.0.0.1", 0, 10, new WebhookRequestHandler(routes, buffer, mocks));
         server.start();
         scenarioWebhooks = buffer.scenarioStarted();
         scenarioMocks = mocks.scenarioStarted(scenario);
@@ -119,7 +119,7 @@ class HttpMockServerFlowTest {
     }
 
     private void register(final Mock mock, final String body) {
-        mocks.register(scenario, new HttpMockFactory(integrations).create(mock, bank, body));
+        mocks.register(scenario, new HttpMockFactory(routes).create(mock, bank, body));
     }
 
     private BufferedWebhook claim(final String cardNumber) {

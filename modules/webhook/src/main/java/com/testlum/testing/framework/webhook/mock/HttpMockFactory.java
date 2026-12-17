@@ -4,8 +4,8 @@ import com.testlum.testing.framework.exception.DefaultFrameworkException;
 import com.testlum.testing.framework.inbound.server.dto.InboundResponse;
 import com.testlum.testing.framework.inbound.server.util.InboundResponseFactory;
 import com.testlum.testing.framework.util.WebhookUrlUtil;
+import com.testlum.testing.framework.webhook.HttpRouteRegistry;
 import com.testlum.testing.framework.webhook.WebhookEndpoint;
-import com.testlum.testing.framework.webhook.WebhookIntegrationRegistry;
 import com.testlum.testing.model.scenario.Mock;
 import com.testlum.testing.model.scenario.MockBodyKey;
 import com.testlum.testing.model.scenario.MockHeader;
@@ -31,10 +31,10 @@ public class HttpMockFactory {
     private static final String HTML = "text/html; charset=utf-8";
     private static final String TEXT = "text/plain; charset=utf-8";
 
-    private final WebhookIntegrationRegistry integrations;
+    private final HttpRouteRegistry routes;
 
-    public HttpMockFactory(final WebhookIntegrationRegistry integrations) {
-        this.integrations = integrations;
+    public HttpMockFactory(final HttpRouteRegistry routes) {
+        this.routes = routes;
     }
 
     public HttpMock create(final Mock mock, final WebhookEndpoint endpoint, final String fileContent) {
@@ -53,17 +53,20 @@ public class HttpMockFactory {
             matcher.method(request.getMethod());
         }
         if (StringUtils.isNotBlank(request.getPath())) {
-            matcher.path(pathPattern(alias, endpoint, request.getPath()));
+            matcher.path(pathPattern(alias, endpoint, request.getMethod(), request.getPath()));
         }
         request.getHeaderOrQueryParamOrBodyKey().forEach(condition -> addCondition(matcher, condition));
         return matcher.build();
     }
 
-    private PathPattern pathPattern(final String alias, final WebhookEndpoint endpoint, final String path) {
+    private PathPattern pathPattern(final String alias,
+                                    final WebhookEndpoint endpoint,
+                                    final String method,
+                                    final String path) {
         String normalized = WebhookUrlUtil.normalizePath(path);
         PathPattern pattern = parse(normalized);
         if (!pattern.hasPatternSyntax()) {
-            checkRoutedTo(alias, endpoint, normalized);
+            checkRoutedTo(alias, endpoint, method, normalized);
         }
         return pattern;
     }
@@ -77,14 +80,22 @@ public class HttpMockFactory {
         }
     }
 
-    private void checkRoutedTo(final String alias, final WebhookEndpoint endpoint, final String path) {
-        boolean routed = integrations.findByRequestPath(path)
+    /**
+     * Checks that requests with the mock's method (the route's method if the mock has none) and path go to the route.
+     */
+    private void checkRoutedTo(final String alias,
+                               final WebhookEndpoint endpoint,
+                               final String method,
+                               final String path) {
+        String requestMethod = StringUtils.isNotBlank(method) ? method : endpoint.getMethod();
+        boolean routed = routes.findByRequest(requestMethod, path)
                 .map(route -> route.getRoutingKey().equals(endpoint.getRoutingKey()))
                 .orElse(false);
         if (!routed) {
+            String requests = StringUtils.isBlank(requestMethod) ? "requests" : requestMethod + " requests";
             throw new DefaultFrameworkException(String.format(
-                    "Mock path '%s' would never get a request: requests to it don't go to route '%s' (path '%s')",
-                    path, alias, endpoint.getPath()));
+                    "Mock path '%s' would never get a request: %s to it don't go to route '%s' (%s)",
+                    path, requests, alias, endpoint));
         }
     }
 

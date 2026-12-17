@@ -41,7 +41,8 @@ class ConfigurationLoggerTagTest {
 
     private RecordingTagLogger run(final RunScenariosByTag config) {
         RecordingTagLogger tagLogger = new RecordingTagLogger();
-        new ConfigurationLogger(new UiConfigurationLogger(), new IntegrationConfigurationLogger(), tagLogger)
+        new ConfigurationLogger(new UiConfigurationLogger(), new IntegrationConfigurationLogger(), tagLogger,
+                new RoutesConfigurationLogger())
                 .logTagConfiguration(config, Map.of("smoke", 3L));
         return tagLogger;
     }

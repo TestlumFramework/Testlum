@@ -3,7 +3,6 @@ package com.testlum.testing.framework.util;
 import org.springframework.http.server.PathContainer;
 import org.springframework.web.util.pattern.PathPattern;
 import org.springframework.web.util.pattern.PathPatternParser;
-import org.springframework.web.util.pattern.PatternParseException;
 
 public class WebhookUrlUtil {
 

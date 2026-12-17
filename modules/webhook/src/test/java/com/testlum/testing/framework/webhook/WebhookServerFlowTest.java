@@ -26,13 +26,13 @@ class WebhookServerFlowTest {
     private final HttpClient sender = HttpClient.newHttpClient();
     private final WebhookBuffer buffer = new WebhookBuffer(100);
     private final WebhookEndpoint endpoint = new WebhookEndpoint(
-            "/hooks/payment", WebhookMatcherType.BODY_KEY, "userId");
+            "POST", "/hooks/payment", WebhookMatcherType.BODY_KEY, "userId");
     private JdkInboundServer server;
     private WebhookBuffer.ScenarioScope scenario;
 
     @BeforeEach
     void startServerAndScenario() {
-        WebhookIntegrationRegistry registry = new WebhookIntegrationRegistry();
+        HttpRouteRegistry registry = new HttpRouteRegistry();
         registry.register("dev", "PAYMENT", endpoint);
         server = new JdkInboundServer(true, "127.0.0.1", 0, 10,
                 new WebhookRequestHandler(registry, buffer, new HttpMockRegistry()));
@@ -114,6 +114,16 @@ class WebhookServerFlowTest {
     @Test
     void unknownPathIsNotFound() throws Exception {
         assertEquals(404, send("/hooks/unknown", "{}").get(5, TimeUnit.SECONDS).statusCode());
+    }
+
+    @Test
+    void otherMethodOfTheRoutePathIsNotFound() throws Exception {
+        HttpRequest put = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + server.getPort() + "/hooks/payment"))
+                .PUT(HttpRequest.BodyPublishers.ofString("{\"userId\": \"42\"}"))
+                .build();
+
+        assertEquals(404, sender.send(put, HttpResponse.BodyHandlers.ofString()).statusCode());
+        assertEquals(0, buffer.size(endpoint));
     }
 
     private BufferedWebhook claim(final String userId, final Duration timeout) {

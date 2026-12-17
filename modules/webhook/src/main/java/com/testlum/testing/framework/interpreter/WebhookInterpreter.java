@@ -10,9 +10,9 @@ import com.testlum.testing.framework.interpreter.lib.InterpreterForClass;
 import com.testlum.testing.framework.interpreter.lib.http.HttpValidator;
 import com.testlum.testing.framework.report.CommandResult;
 import com.testlum.testing.framework.webhook.BufferedWebhook;
+import com.testlum.testing.framework.webhook.HttpRouteRegistry;
 import com.testlum.testing.framework.webhook.WebhookBuffer;
 import com.testlum.testing.framework.webhook.WebhookEndpoint;
-import com.testlum.testing.framework.webhook.WebhookIntegrationRegistry;
 import com.testlum.testing.framework.webhook.WebhookMatcherType;
 import com.testlum.testing.framework.webhook.WebhookMatchers;
 import com.testlum.testing.model.scenario.Webhook;
@@ -29,7 +29,7 @@ import java.util.Objects;
 import java.util.TreeMap;
 
 /**
- * Waits for a webhook on the endpoint of a webhook integration, replies to its sender
+ * Waits for a request of an http route of routes.xml, replies to its sender
  * with the step's status (200 by default) and validates the received body and headers.
  */
 @Slf4j
@@ -44,13 +44,13 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
     private static final String RECEIVED_REQUEST = "Received request";
     private static final String RECEIVED_HEADERS = "Received headers";
 
-    private final WebhookIntegrationRegistry integrations;
+    private final HttpRouteRegistry routes;
     private final WebhookBuffer buffer;
     private final InboundServer inboundServer;
 
     public WebhookInterpreter(final InterpreterDependencies dependencies) {
         super(dependencies);
-        this.integrations = dependencies.getContext().getBean(WebhookIntegrationRegistry.class);
+        this.routes = dependencies.getContext().getBean(HttpRouteRegistry.class);
         this.buffer = dependencies.getContext().getBean(WebhookBuffer.class);
         this.inboundServer = dependencies.getContext().getBean(InboundServer.class);
     }
@@ -89,9 +89,9 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
     }
 
     private WebhookEndpoint findEndpoint(final String alias) {
-        return integrations.find(alias, dependencies.getEnvironment())
+        return routes.find(alias, dependencies.getEnvironment())
                 .orElseThrow(() -> new DefaultFrameworkException(String.format(
-                        "Webhook integration with alias '%s' is not configured or not enabled for environment '%s'",
+                        "Http route with alias '%s' is not configured or not enabled in routes.xml of environment '%s'",
                         alias, dependencies.getEnvironment())));
     }
 
@@ -105,7 +105,7 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
     private void reportStep(final WebhookStep step, final CommandResult result) {
         report(ALIAS, step.alias(), result);
         log.info(ENDPOINT_LOG, step.endpoint());
-        result.put(ENDPOINT, step.endpoint().getPath());
+        result.put(ENDPOINT, step.endpoint().toString());
         if (step.hasMatchValue()) {
             report(MATCH_VALUE, step.matchValue(), result);
         }
@@ -179,7 +179,7 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
                 WebhookMatchers.describe(endpoint.getMatcherType()), endpoint.getMatcherKey(), step.matchValue());
         int unmatched = buffer.size(endpoint);
         return unmatched > 0
-                ? description + String.format(". %d other webhook(s) on this endpoint didn't match", unmatched)
+                ? description + String.format(". %d other request(s) of this route didn't match", unmatched)
                 : description;
     }
 

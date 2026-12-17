@@ -86,6 +86,11 @@
         <x:attribute name="enabled" type="x:boolean" use="required"/>
     </x:complexType>
 
+    <x:complexType name="route" abstract="true">
+        <x:attribute name="alias" type="tns:configAlias" use="required"/>
+        <x:attribute name="enabled" type="x:boolean" use="required"/>
+    </x:complexType>
+
     <x:complexType name="databaseConfig" abstract="true">
         <x:complexContent>
             <x:extension base="tns:storageIntegration">

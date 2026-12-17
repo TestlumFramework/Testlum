@@ -27,7 +27,7 @@ public enum WebhookMatcherType {
     BODY_KEY,
 
     /**
-     * Value of the configured {path_variable} in the integration url path.
+     * Value of the configured {path_variable} in the route path.
      */
     PATH_VAR
 

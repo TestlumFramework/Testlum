@@ -1,13 +1,15 @@
 package com.testlum.testing.framework.configuration.inbound;
 
+import com.testlum.testing.framework.EnvToRoutesMap;
 import com.testlum.testing.framework.inbound.InboundServerLifecycle;
 import com.testlum.testing.framework.inbound.ngrok.NgrokTunnel;
 import com.testlum.testing.framework.inbound.server.handler.InboundRequestHandler;
 import com.testlum.testing.framework.inbound.server.server.InboundServer;
 import com.testlum.testing.framework.inbound.server.server.impl.JdkInboundServer;
+import com.testlum.testing.framework.webhook.HttpRouteRegistry;
 import com.testlum.testing.framework.webhook.WebhookBuffer;
-import com.testlum.testing.framework.webhook.WebhookIntegrationRegistry;
 import com.testlum.testing.framework.webhook.WebhookRequestHandler;
+import com.testlum.testing.logger.ConfigurationLogger;
 import com.testlum.testing.model.global_config.GlobalTestConfiguration;
 import com.testlum.testing.model.global_config.HttpServer;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,9 +24,9 @@ public class InboundServerConfiguration {
     private static final int MAX_PENDING_CONNECTIONS = 50;
 
     @Bean
-    public InboundRequestHandler inboundRequestHandler(final WebhookIntegrationRegistry webhookIntegrationRegistry,
+    public InboundRequestHandler inboundRequestHandler(final HttpRouteRegistry httpRouteRegistry,
                                                        final WebhookBuffer webhookBuffer) {
-        return new WebhookRequestHandler(webhookIntegrationRegistry, webhookBuffer);
+        return new WebhookRequestHandler(httpRouteRegistry, webhookBuffer);
     }
 
     @Bean
@@ -43,13 +45,18 @@ public class InboundServerConfiguration {
         );
     }
 
-    @Bean(initMethod = "start", destroyMethod = "stop")
+    @Bean(destroyMethod = "stop")
     public InboundServerLifecycle inboundServerLifecycle(final InboundServer inboundServer,
                                                          final GlobalTestConfiguration globalTestConfiguration,
+                                                         final EnvToRoutesMap envToRoutes,
+                                                         final ConfigurationLogger configurationLogger,
                                                          @Autowired(required = false) final NgrokTunnel ngrokTunnel) {
         HttpServer httpServer = globalTestConfiguration.getHttpServer();
         boolean enabled = httpServer != null && httpServer.isEnabled();
-        return new InboundServerLifecycle(enabled, inboundServer, ngrokTunnel);
+        InboundServerLifecycle lifecycle = new InboundServerLifecycle(enabled, inboundServer, ngrokTunnel);
+        lifecycle.start();
+        configurationLogger.logRoutesConfiguration(envToRoutes);
+        return lifecycle;
     }
 
     private JdkInboundServer defaultInboundServer(final InboundRequestHandler handler) {

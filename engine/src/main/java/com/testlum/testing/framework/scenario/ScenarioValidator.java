@@ -21,6 +21,7 @@ import com.testlum.testing.model.global_config.ClickhouseIntegration;
 import com.testlum.testing.model.global_config.DynamoIntegration;
 import com.testlum.testing.model.global_config.ElasticsearchIntegration;
 import com.testlum.testing.model.global_config.GraphqlIntegration;
+import com.testlum.testing.model.global_config.HttpRoutes;
 import com.testlum.testing.model.global_config.Integration;
 import com.testlum.testing.model.global_config.Integrations;
 import com.testlum.testing.model.global_config.KafkaIntegration;
@@ -33,6 +34,7 @@ import com.testlum.testing.model.global_config.OracleIntegration;
 import com.testlum.testing.model.global_config.PostgresIntegration;
 import com.testlum.testing.model.global_config.RabbitmqIntegration;
 import com.testlum.testing.model.global_config.RedisIntegration;
+import com.testlum.testing.model.global_config.Routes;
 import com.testlum.testing.model.global_config.S3Integration;
 import com.testlum.testing.model.global_config.SendgridIntegration;
 import com.testlum.testing.model.global_config.SesIntegration;
@@ -40,7 +42,6 @@ import com.testlum.testing.model.global_config.SmtpIntegration;
 import com.testlum.testing.model.global_config.SqsIntegration;
 import com.testlum.testing.model.global_config.TwilioIntegration;
 import com.testlum.testing.model.global_config.UiConfig;
-import com.testlum.testing.model.global_config.Webhooks;
 import com.testlum.testing.model.global_config.Websockets;
 import com.testlum.testing.model.scenario.*;
 import jakarta.annotation.PostConstruct;
@@ -83,6 +84,7 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
     private final GlobalVariationsProvider globalVariationsProvider;
     private final UiConfig uiConfig;
     private final UIConfiguration uiConfigs;
+    private final Routes routes;
 
     private Map<AbstractCommandPredicate, AbstractCommandValidator> abstractCommandValidatorsMap;
     private Map<AbstractCommandPredicate, AbstractCommandValidator> uiCommandValidatorsMap;
@@ -103,6 +105,7 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
         registerMessagingValidators(map, integrations);
         registerCloudValidators(map, integrations);
         registerNotificationValidators(map, integrations);
+        registerRouteValidators(map);
         registerMiscValidators(map);
         registerUiValidators(map);
         return Collections.unmodifiableMap(map);
@@ -115,7 +118,10 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
         map.put(o -> o instanceof Graphql, (f, c) -> validateGraphql(f, (Graphql) c, integrations));
         map.put(o -> o instanceof Websocket, (f, c) -> validateWs(f, (Websocket) c, integrations));
         map.put(o -> o instanceof Elasticsearch, (f, c) -> validateEs(f, (Elasticsearch) c, integrations));
-        map.put(o -> o instanceof Webhook, (f, c) -> validateWebhook(f, (Webhook) c, integrations));
+    }
+
+    private void registerRouteValidators(final Map<AbstractCommandPredicate, AbstractCommandValidator> map) {
+        map.put(o -> o instanceof Webhook, (f, c) -> validateWebhook(f, (Webhook) c));
     }
 
     private void validateAuth(final Auth auth, final Integrations i) {
@@ -129,10 +135,21 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
         validateHttpCommand(f, http);
     }
 
-    private void validateWebhook(final File f, final Webhook webhook, final Integrations i) {
-        checkIntegrationExistence(i.getWebhooks(), Webhooks.class);
-        validateAlias(i.getWebhooks().getWebhook(), webhook.getAlias());
+    private void validateWebhook(final File f, final Webhook webhook) {
+        validateHttpRouteAlias(webhook.getAlias());
         validateFileIfExist(f, webhook.getExpected());
+    }
+
+    private void validateHttpRouteAlias(final String alias) {
+        boolean enabled = Optional.ofNullable(routes)
+                .map(Routes::getHttp)
+                .map(HttpRoutes::getRoute)
+                .orElseGet(List::of)
+                .stream()
+                .anyMatch(route -> route.isEnabled() && route.getAlias().equals(alias));
+        if (!enabled) {
+            throw new DefaultFrameworkException(ExceptionMessage.HTTP_ROUTE_NOT_FOUND, alias);
+        }
     }
 
     private void validateGraphql(final File f, final Graphql gql, final Integrations i) {

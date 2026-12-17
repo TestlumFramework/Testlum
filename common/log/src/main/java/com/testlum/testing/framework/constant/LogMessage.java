@@ -217,11 +217,19 @@ public final class LogMessage {
     public static final String INTEGRATION_CONFIG_TABLE_ALIAS_HEADER = "Alias";
     public static final String INTEGRATION_CONFIG_TABLE_ENABLED_HEADER = "Enabled";
 
+    public static final String ROUTES_CONFIG_TABLE_TITLE = "Routes Configuration";
+    public static final String ROUTES_CONFIG_TABLE_ENV_ROW = "Environment: %s";
+    public static final String ROUTES_CONFIG_TABLE_GROUP_HEADER = "Group";
+    public static final String ROUTES_CONFIG_TABLE_ALIAS_HEADER = "Alias";
+    public static final String ROUTES_CONFIG_TABLE_ROUTE_HEADER = "Route";
+    public static final String ROUTES_CONFIG_TABLE_MATCHER_HEADER = "Matcher";
+    public static final String ROUTES_CONFIG_TABLE_ENABLED_HEADER = "Enabled";
+
     public static final String INBOUND_SERVER_TABLE_TITLE = "Inbound HTTP Server Started";
     public static final String INBOUND_SERVER_TABLE_LISTENING_ROW = "Listening on";
     public static final String INBOUND_SERVER_TABLE_MAX_THREADS_ROW = "Max threads";
     public static final String INBOUND_SERVER_TABLE_FOOTER =
-            "Requests are routed by URL path to webhook integrations; unknown paths get 404";
+            "Requests are routed by method and path to the http routes of routes.xml; others get 404";
 
     public static final String NGROK_TUNNEL_TABLE_TITLE = "Ngrok Tunnel Started";
     public static final String NGROK_TUNNEL_TABLE_PUBLIC_URL_ROW = "Public URL";

@@ -8,6 +8,7 @@
     <x:include schemaLocation="report.xsd"/>
     <x:include schemaLocation="ui-config.xsd"/>
     <x:include schemaLocation="integration-config.xsd"/>
+    <x:include schemaLocation="routes-config.xsd"/>
 
     <x:annotation>
         <x:appinfo>
@@ -67,6 +68,12 @@
     </x:complexType>
     
     <x:complexType name="httpServer">
+        <x:annotation>
+            <x:documentation>
+                Testlum's own HTTP server, which your system sends requests to. Which requests it receives is
+                set by the http routes of routes.xml.
+            </x:documentation>
+        </x:annotation>
         <x:sequence>
             <x:element name="host" type="tns:nonEmptyString" default="127.0.0.1" minOccurs="0"/>
             <x:element name="port" type="x:nonNegativeInteger" default="58743" minOccurs="0"/>

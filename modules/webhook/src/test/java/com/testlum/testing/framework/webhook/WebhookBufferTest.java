@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class WebhookBufferTest {
 
     private final WebhookEndpoint endpoint =
-            endpoint("https://x.app/hook", WebhookMatcherType.HEADER, "X-User-Id");
+            endpoint("/hook", WebhookMatcherType.HEADER, "X-User-Id");
     private final WebhookBuffer buffer = new WebhookBuffer(100);
     private WebhookBuffer.ScenarioScope scenario;
 

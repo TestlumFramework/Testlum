@@ -18,6 +18,8 @@ import com.testlum.testing.model.global_config.ClickhouseIntegration;
 import com.testlum.testing.model.global_config.DynamoIntegration;
 import com.testlum.testing.model.global_config.ElasticsearchIntegration;
 import com.testlum.testing.model.global_config.GraphqlIntegration;
+import com.testlum.testing.model.global_config.HttpRoute;
+import com.testlum.testing.model.global_config.HttpRoutes;
 import com.testlum.testing.model.global_config.Integrations;
 import com.testlum.testing.model.global_config.KafkaIntegration;
 import com.testlum.testing.model.global_config.LambdaIntegration;
@@ -27,6 +29,7 @@ import com.testlum.testing.model.global_config.OracleIntegration;
 import com.testlum.testing.model.global_config.PostgresIntegration;
 import com.testlum.testing.model.global_config.RabbitmqIntegration;
 import com.testlum.testing.model.global_config.RedisIntegration;
+import com.testlum.testing.model.global_config.Routes;
 import com.testlum.testing.model.global_config.S3Integration;
 import com.testlum.testing.model.global_config.SendgridIntegration;
 import com.testlum.testing.model.global_config.SesIntegration;
@@ -89,14 +92,17 @@ class ScenarioValidatorTest {
     @Mock
     private UIConfiguration uiConfigs;
 
+    private Routes routes;
+
     private ScenarioValidator validator;
 
     @BeforeEach
     void setUp() throws Exception {
+        routes = new Routes();
         validator = new ScenarioValidator(
                 integrations, mobileUtil, integrationsUtil, testResourceSettings,
                 httpUtil, fileSearcher, sendGridUtil, browserUtil,
-                datasetValidator, globalVariationsProvider, uiConfig, uiConfigs
+                datasetValidator, globalVariationsProvider, uiConfig, uiConfigs, routes
         );
         validator.init();
     }
@@ -189,6 +195,62 @@ class ScenarioValidatorTest {
             assertDoesNotThrow(() -> validator.validate(scenario, xmlFile()));
 
             verify(globalVariationsProvider, never()).process(any(Scenario.class), any(File.class));
+        }
+    }
+
+    @Nested
+    class WebhookRouteValidation {
+
+        @Test
+        void webhookOfEnabledHttpRouteIsValid() {
+            routes.setHttp(httpRoutes(httpRoute("PAYMENTS", true)));
+
+            assertDoesNotThrow(() -> validator.validate(createScenario(true, webhook("PAYMENTS")), xmlFile()));
+        }
+
+        @Test
+        void webhookOfUnknownRouteIsRejected() {
+            routes.setHttp(httpRoutes(httpRoute("PAYMENTS", true)));
+
+            DefaultFrameworkException e = assertThrows(DefaultFrameworkException.class,
+                    () -> validator.validate(createScenario(true, webhook("REFUNDS")), xmlFile()));
+            assertTrue(e.getMessage().contains("REFUNDS"), e.getMessage());
+            assertTrue(e.getMessage().contains("routes.xml"), e.getMessage());
+        }
+
+        @Test
+        void webhookOfDisabledRouteIsRejected() {
+            routes.setHttp(httpRoutes(httpRoute("PAYMENTS", false)));
+
+            assertThrows(DefaultFrameworkException.class,
+                    () -> validator.validate(createScenario(true, webhook("PAYMENTS")), xmlFile()));
+        }
+
+        @Test
+        void webhookWithoutRoutesIsRejected() {
+            assertThrows(DefaultFrameworkException.class,
+                    () -> validator.validate(createScenario(true, webhook("PAYMENTS")), xmlFile()));
+        }
+
+        private Webhook webhook(final String alias) {
+            Webhook webhook = new Webhook();
+            webhook.setAlias(alias);
+            webhook.setTimeout(5);
+            return webhook;
+        }
+
+        private HttpRoutes httpRoutes(final HttpRoute... routeList) {
+            HttpRoutes httpRoutes = new HttpRoutes();
+            httpRoutes.getRoute().addAll(List.of(routeList));
+            return httpRoutes;
+        }
+
+        private HttpRoute httpRoute(final String alias, final boolean enabled) {
+            HttpRoute route = new HttpRoute();
+            route.setAlias(alias);
+            route.setEnabled(enabled);
+            route.setPath("/hooks/" + alias.toLowerCase());
+            return route;
         }
     }
 

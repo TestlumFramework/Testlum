@@ -5,6 +5,7 @@ import com.testlum.testing.framework.constant.LogMessage;
 import com.testlum.testing.framework.exception.DefaultFrameworkException;
 import com.testlum.testing.framework.util.InjectionService;
 import com.testlum.testing.framework.validator.IntegrationsValidator;
+import com.testlum.testing.framework.validator.RoutesValidator;
 import com.testlum.testing.framework.validator.UiConfigValidator;
 import com.testlum.testing.framework.vault.VaultService;
 import com.testlum.testing.framework.xml.XMLParsers;
@@ -34,6 +35,7 @@ public class GlobalTestConfigurationProvider {
     private final XMLParsers xmlParsers;
     private final UiConfigValidator validator;
     private final IntegrationsValidator integrationsValidator;
+    private final RoutesValidator routesValidator;
     private final InjectionService injectionService;
     private final ConfigurationLogger configurationLogger;
 
@@ -68,6 +70,12 @@ public class GlobalTestConfigurationProvider {
     }
 
     @Bean
+    public EnvToRoutesMap getRoutes(final List<Environment> environments,
+                                    final Optional<VaultService> vaultService) {
+        return collectRoutes(environments, vaultService);
+    }
+
+    @Bean
     public Integrations getDefaultIntegrations(final EnvToIntegrationMap integrations,
                                                final List<Environment> environments) {
         return integrations.get(getDefaultEnabledEnvironment(environments));
@@ -77,6 +85,11 @@ public class GlobalTestConfigurationProvider {
     public UiConfig getDefaultUiConfigs(@Qualifier("uiConfig") final UIConfiguration uiConfigs,
                                         final List<Environment> environments) {
         return uiConfigs.get(getDefaultEnabledEnvironment(environments));
+    }
+
+    @Bean
+    public Routes getDefaultRoutes(final EnvToRoutesMap routes, final List<Environment> environments) {
+        return routes.get(getDefaultEnabledEnvironment(environments));
     }
 
     private List<Environment> filterEnabledEnvironments(final GlobalTestConfiguration globalTestConfiguration) {
@@ -126,6 +139,23 @@ public class GlobalTestConfigurationProvider {
                     log.warn(LogMessage.DISABLED_CONFIGURATION, UiConfig.class.getSimpleName());
                     return new UiConfig();
                 });
+    }
+
+    private EnvToRoutesMap collectRoutes(final List<Environment> environments,
+                                         final Optional<VaultService> vaultService) {
+        Map<String, Routes> routesMap = environments.stream()
+                .collect(Collectors.toMap(Environment::getFolder, env -> initRoutes(env, vaultService),
+                        GlobalTestConfigurationProvider::rejectDuplicateEnvironment, LinkedHashMap::new));
+        routesValidator.validate(routesMap);
+        return new EnvToRoutesMap(routesMap);
+    }
+
+    private Routes initRoutes(final Environment env, final Optional<VaultService> vaultService) {
+        return fileSearcher.searchFileFromEnvFolder(env.getFolder(), TestResourceSettings.ROUTES_CONFIG_FILENAME)
+                .map(configFile -> xmlParsers.forRoutes().process(configFile))
+                .map(routes -> injectFromVaultIfPresent(vaultService, routes))
+                .map(injectionService::injectFromSystem)
+                .orElseGet(Routes::new);
     }
 
     private <T> T injectFromVaultIfPresent(final Optional<VaultService> vaultService, final T t) {

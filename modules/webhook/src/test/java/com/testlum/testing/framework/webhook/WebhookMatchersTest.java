@@ -19,7 +19,7 @@ class WebhookMatchersTest {
     @Test
     void headerNameIsCaseInsensitive() {
         WebhookMatchStrategy matcher = WebhookMatchers.forStep("A",
-                endpoint("https://x.app/hook", WebhookMatcherType.HEADER, "X-User-Id"), "42");
+                endpoint("/hook", WebhookMatcherType.HEADER, "X-User-Id"), "42");
         assertTrue(matcher.matches(request("/hook", Map.of("x-user-id", List.of("42")), Map.of(), "")));
         assertFalse(matcher.matches(request("/hook", Map.of("X-User-Id", List.of("43")), Map.of(), "")));
         assertFalse(matcher.matches(request("/hook", Map.of(), Map.of(), "")));
@@ -28,7 +28,7 @@ class WebhookMatchersTest {
     @Test
     void queryParam() {
         WebhookMatchStrategy matcher = WebhookMatchers.forStep("A",
-                endpoint("https://x.app/hook", WebhookMatcherType.QUERY_PARAM, "userId"), "42");
+                endpoint("/hook", WebhookMatcherType.QUERY_PARAM, "userId"), "42");
         assertTrue(matcher.matches(request("/hook", Map.of(), Map.of("userId", List.of("42")), "")));
         assertFalse(matcher.matches(request("/hook", Map.of(), Map.of("userId", List.of("7")), "")));
     }
@@ -37,9 +37,9 @@ class WebhookMatchersTest {
     void bodyKeyAcceptsPlainKeysAndJsonPaths() {
         String body = "{\"user\": {\"id\": 42}, \"status\": \"paid\"}";
         WebhookMatchStrategy nested = WebhookMatchers.forStep("A",
-                endpoint("https://x.app/hook", WebhookMatcherType.BODY_KEY, "user.id"), "42");
+                endpoint("/hook", WebhookMatcherType.BODY_KEY, "user.id"), "42");
         WebhookMatchStrategy jsonPath = WebhookMatchers.forStep("A",
-                endpoint("https://x.app/hook", WebhookMatcherType.BODY_KEY, "$.status"), "paid");
+                endpoint("/hook", WebhookMatcherType.BODY_KEY, "$.status"), "paid");
         assertTrue(nested.matches(request("/hook", Map.of(), Map.of(), body)));
         assertTrue(jsonPath.matches(request("/hook", Map.of(), Map.of(), body)));
     }
@@ -47,7 +47,7 @@ class WebhookMatchersTest {
     @Test
     void bodyKeyDoesNotThrowOnMissingKeyOrNonJsonBody() {
         WebhookMatchStrategy matcher = WebhookMatchers.forStep("A",
-                endpoint("https://x.app/hook", WebhookMatcherType.BODY_KEY, "user.id"), "42");
+                endpoint("/hook", WebhookMatcherType.BODY_KEY, "user.id"), "42");
         assertFalse(matcher.matches(request("/hook", Map.of(), Map.of(), "{\"other\": 1}")));
         assertFalse(matcher.matches(request("/hook", Map.of(), Map.of(), "user_id=42")));
         assertFalse(matcher.matches(request("/hook", Map.of(), Map.of(), "")));
@@ -56,14 +56,14 @@ class WebhookMatchersTest {
     @Test
     void pathVariable() {
         WebhookMatchStrategy matcher = WebhookMatchers.forStep("A",
-                endpoint("https://x.app/orders/{orderId}", WebhookMatcherType.PATH_VAR, "orderId"), "42");
+                endpoint("/orders/{orderId}", WebhookMatcherType.PATH_VAR, "orderId"), "42");
         assertTrue(matcher.matches(request("/orders/42", Map.of(), Map.of(), "")));
         assertFalse(matcher.matches(request("/orders/420", Map.of(), Map.of(), "")));
     }
 
     @Test
     void matcherWithoutMatchValueIsAConfigurationError() {
-        WebhookEndpoint endpoint = endpoint("https://x.app/hook", WebhookMatcherType.HEADER, "X-User-Id");
+        WebhookEndpoint endpoint = endpoint("/hook", WebhookMatcherType.HEADER, "X-User-Id");
         assertThrows(DefaultFrameworkException.class, () -> WebhookMatchers.forStep("A", endpoint, null));
         assertThrows(DefaultFrameworkException.class, () -> WebhookMatchers.forStep("A", endpoint, " "));
     }
@@ -71,7 +71,7 @@ class WebhookMatchersTest {
     @Test
     void noMatcherMatchesEverything() {
         WebhookMatchStrategy matcher = WebhookMatchers.forStep("A",
-                endpoint("https://x.app/hook", WebhookMatcherType.NONE, null), null);
+                endpoint("/hook", WebhookMatcherType.NONE, null), null);
         assertTrue(matcher.matches(request("/hook", Map.of(), Map.of(), "anything")));
     }
 

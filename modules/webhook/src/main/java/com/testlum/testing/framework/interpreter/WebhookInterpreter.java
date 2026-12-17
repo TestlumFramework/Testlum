@@ -29,7 +29,7 @@ import java.util.Objects;
 import java.util.TreeMap;
 
 /**
- * Waits for a webhook on the endpoint of a webhook integration, replies to its sender
+ * Waits for a request on a route of the httpServerRoutes integration, replies to its sender
  * with the step's status (200 by default) and validates the received body and headers.
  */
 @Slf4j
@@ -63,8 +63,7 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
         reportStep(step, result);
 
         BufferedWebhook received = awaitWebhook(step);
-        int replied = received.reply(step.replyStatus());
-        log.info(LogFormat.table(REPLY_STATUS), replied);
+        reportReply(received, step, result);
 
         InboundRequest request = received.getRequest();
         Map<String, String> actualHeaders = firstValues(request.getHeaders());
@@ -76,23 +75,17 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
 
     private void checkInboundServerIsRunning() {
         if (!inboundServer.isRunning()) {
-            throw new DefaultFrameworkException("<webhook> needs the inbound HTTP server. "
-                    + "Enable it in the global config: <httpServer enabled=\"true\">");
+            throw new DefaultFrameworkException("<webhook> needs the HTTP server that serves <httpServerRoutes>: "
+                    + "add <httpServer enabled=\"true\"/> to global-config.xml");
         }
     }
 
     private WebhookStep resolveStep(final Webhook webhook) {
         String alias = webhook.getAlias();
-        return new WebhookStep(alias, findEndpoint(alias), webhook.getMatchValue(),
+        WebhookEndpoint endpoint = integrations.require(alias, dependencies.getEnvironment());
+        return new WebhookStep(alias, endpoint, webhook.getMatchValue(),
                 Duration.ofSeconds(webhook.getTimeout()),
                 Objects.requireNonNullElse(webhook.getStatus(), DEFAULT_REPLY_STATUS));
-    }
-
-    private WebhookEndpoint findEndpoint(final String alias) {
-        return integrations.find(alias, dependencies.getEnvironment())
-                .orElseThrow(() -> new DefaultFrameworkException(String.format(
-                        "Webhook integration with alias '%s' is not configured or not enabled for environment '%s'",
-                        alias, dependencies.getEnvironment())));
     }
 
     private BufferedWebhook awaitWebhook(final WebhookStep step) {
@@ -111,6 +104,19 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
         }
         report(TIMEOUT, step.timeoutText(), result);
         result.put(REPLY_STATUS, step.replyStatus());
+    }
+
+    /**
+     * A webhook that a <mock> answered on arrival keeps the mock's response; the step's status is not sent.
+     */
+    private void reportReply(final BufferedWebhook received, final WebhookStep step, final CommandResult result) {
+        boolean answeredByMock = received.isReplied();
+        int replied = received.reply(step.replyStatus());
+        if (answeredByMock) {
+            report(REPLY_STATUS, replied + " (answered by <mock>)", result);
+        } else {
+            report(REPLY_STATUS, replied, result);
+        }
     }
 
     private void reportReceivedRequest(final InboundRequest request,

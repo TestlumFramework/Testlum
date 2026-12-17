@@ -1,25 +1,14 @@
 package com.testlum.testing.framework.util;
 
-import java.util.Objects;
-import java.util.regex.Pattern;
+import org.springframework.http.server.PathContainer;
+import org.springframework.web.util.pattern.PathPattern;
+import org.springframework.web.util.pattern.PathPatternParser;
+import org.springframework.web.util.pattern.PatternParseException;
 
 public class WebhookUrlUtil {
 
-    private static final Pattern SCHEME_AND_HOST = Pattern.compile("^[a-zA-Z][a-zA-Z0-9+.-]*://[^/?#]*");
-
-
-    /** Extracts and normalizes the path of a url.
-     * <p>
-     * Example: {@code https://x.ngrok.app/hooks/pay/?a=1 -> /hooks/pay}.
-     */
-    public static String pathOf(final String url) {
-        String path = SCHEME_AND_HOST.matcher(Objects.requireNonNull(url, "url").trim()).replaceFirst("");
-        int queryOrFragment = indexOfQueryOrFragment(path);
-        if (queryOrFragment >= 0) {
-            path = path.substring(0, queryOrFragment);
-        }
-        return normalizePath(path);
-    }
+    private static final PathContainer.Options PATH_OPTIONS = PathContainer.Options.create('/', false);
+    private static final PathPatternParser PATTERN_PARSER = createPatternParser();
 
     /**
      * Leading slash, no trailing slash (except the root path).
@@ -35,13 +24,23 @@ public class WebhookUrlUtil {
         return normalized;
     }
 
+    /**
+     * Parses a Spring MVC path pattern: /hooks/{id}, /hooks/*, /hooks/**.
+     */
+    public static PathPattern parsePathPattern(final String path) {
+        return PATTERN_PARSER.parse(path);
+    }
 
-    private static int indexOfQueryOrFragment(final String path) {
-        int query = path.indexOf('?');
-        int fragment = path.indexOf('#');
-        if (query < 0) {
-            return fragment;
-        }
-        return fragment < 0 ? query : Math.min(query, fragment);
+    /**
+     * A request path in the form path patterns are matched against.
+     */
+    public static PathContainer toPathContainer(final String requestPath) {
+        return PathContainer.parsePath(normalizePath(requestPath), PATH_OPTIONS);
+    }
+
+    private static PathPatternParser createPatternParser() {
+        PathPatternParser parser = new PathPatternParser();
+        parser.setPathOptions(PATH_OPTIONS);
+        return parser;
     }
 }

@@ -24,6 +24,7 @@ import java.util.concurrent.locks.ReentrantLock;
  * <p>
  * Webhooks are buffered because they often arrive before the step that waits for them starts.
  * A claimed webhook leaves the buffer. An unclaimed one stays until the scenario it arrived in finishes.
+ * Webhooks already answered by a <mock> are buffered too, so that a <webhook> step can verify them.
  */
 @Slf4j
 public class WebhookBuffer {
@@ -49,14 +50,16 @@ public class WebhookBuffer {
     }
 
     public BufferedWebhook add(final InboundRequest request, final WebhookEndpoint endpoint) {
+        return add(new BufferedWebhook(request, endpoint));
+    }
+
+    public BufferedWebhook add(final BufferedWebhook webhook) {
         synchronized (scenarioLock) {
-            BufferedWebhook webhook = new BufferedWebhook(request, endpoint);
-            if (runningScenarioStarts.isEmpty()) {
-                webhook.releaseUnclaimed();
+            if (!runningScenarioStarts.isEmpty()) {
+                bucket(webhook.getEndpoint()).add(webhook, maxPerEndpoint);
+            } else if (webhook.releaseUnclaimed()) {
                 log.warn("No scenario is running to claim the webhook, its sender gets {}: {}",
-                        BufferedWebhook.NOT_CLAIMED_STATUS, request);
-            } else {
-                bucket(endpoint).add(webhook, maxPerEndpoint);
+                        BufferedWebhook.NOT_CLAIMED_STATUS, webhook.getRequest());
             }
             return webhook;
         }
@@ -137,10 +140,14 @@ public class WebhookBuffer {
         private void dropOldestWhileFull(final WebhookEndpoint endpoint, final int capacity) {
             while (webhooks.size() >= capacity) {
                 BufferedWebhook dropped = webhooks.removeFirst();
-                dropped.releaseUnclaimed();
-                log.warn("Webhook buffer for {} is full ({}), dropping the oldest unclaimed webhook, "
-                                + "its sender gets {}: {}",
-                        endpoint, capacity, BufferedWebhook.NOT_CLAIMED_STATUS, dropped.getRequest());
+                if (dropped.releaseUnclaimed()) {
+                    log.warn("Webhook buffer for {} is full ({}), dropping the oldest unclaimed webhook, "
+                                    + "its sender gets {}: {}",
+                            endpoint, capacity, BufferedWebhook.NOT_CLAIMED_STATUS, dropped.getRequest());
+                } else {
+                    log.warn("Webhook buffer for {} is full ({}), dropping the oldest unverified mocked request: {}",
+                            endpoint, capacity, dropped.getRequest());
+                }
             }
         }
 
@@ -180,9 +187,10 @@ public class WebhookBuffer {
             try {
                 while (!webhooks.isEmpty() && !receivedSince(webhooks.peekFirst(), oldestRunningStart)) {
                     BufferedWebhook released = webhooks.removeFirst();
-                    released.releaseUnclaimed();
-                    log.info("Scenario finished and nobody claimed the webhook, its sender gets {}: {}",
-                            BufferedWebhook.NOT_CLAIMED_STATUS, released.getRequest());
+                    if (released.releaseUnclaimed()) {
+                        log.info("Scenario finished and nobody claimed the webhook, its sender gets {}: {}",
+                                BufferedWebhook.NOT_CLAIMED_STATUS, released.getRequest());
+                    }
                 }
             } finally {
                 lock.unlock();

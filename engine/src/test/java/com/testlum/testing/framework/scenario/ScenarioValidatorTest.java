@@ -15,6 +15,9 @@ import com.testlum.testing.framework.xml.XMLValidator;
 import com.testlum.testing.model.global_config.Api;
 import com.testlum.testing.model.global_config.Apis;
 import com.testlum.testing.model.global_config.ClickhouseIntegration;
+import com.testlum.testing.model.global_config.GlobalTestConfiguration;
+import com.testlum.testing.model.global_config.HttpServer;
+import com.testlum.testing.model.global_config.Webhooks;
 import com.testlum.testing.model.global_config.DynamoIntegration;
 import com.testlum.testing.model.global_config.ElasticsearchIntegration;
 import com.testlum.testing.model.global_config.GraphqlIntegration;
@@ -88,6 +91,8 @@ class ScenarioValidatorTest {
     private UiConfig uiConfig;
     @Mock
     private UIConfiguration uiConfigs;
+    @Mock
+    private GlobalTestConfiguration globalTestConfiguration;
 
     private ScenarioValidator validator;
 
@@ -96,7 +101,7 @@ class ScenarioValidatorTest {
         validator = new ScenarioValidator(
                 integrations, mobileUtil, integrationsUtil, testResourceSettings,
                 httpUtil, fileSearcher, sendGridUtil, browserUtil,
-                datasetValidator, globalVariationsProvider, uiConfig, uiConfigs
+                datasetValidator, globalVariationsProvider, uiConfig, uiConfigs, globalTestConfiguration
         );
         validator.init();
     }
@@ -494,6 +499,88 @@ class ScenarioValidatorTest {
 
             Scenario scenario = createScenario(true, http);
             assertDoesNotThrow(() -> validator.validate(scenario, xmlFile()));
+        }
+    }
+
+    @Nested
+    class ValidateHttpServerRouteCommands {
+
+        @Test
+        void webhookAndMockUseAnEnabledRouteWithTheirAlias() {
+            httpServer(true);
+            routes(route("BANK", true));
+            Scenario scenario = createScenario(true, webhook("BANK"), mockStep("BANK"));
+            assertDoesNotThrow(() -> validator.validate(scenario, xmlFile()));
+        }
+
+        @Test
+        void missingRouteMessageSaysWhatToAdd() {
+            httpServer(true);
+            routes(route("BANK", false), route("SHOP", true));
+            Scenario scenario = createScenario(true, mockStep("BANK"));
+            DefaultFrameworkException e = assertThrows(DefaultFrameworkException.class,
+                    () -> validator.validate(scenario, xmlFile()));
+            assertTrue(e.getMessage().contains("<mock alias=\"BANK\">: no enabled route with this alias"),
+                    e.getMessage());
+            assertTrue(e.getMessage().contains("<httpServerRoutes>"), e.getMessage());
+            assertTrue(e.getMessage().contains("<route alias=\"BANK\" enabled=\"true\" path=\"/...\"/>"),
+                    e.getMessage());
+        }
+
+        @Test
+        void webhookNeedsTheRoutesIntegration() {
+            httpServer(true);
+            when(integrations.getWebhooks()).thenReturn(null);
+            Scenario scenario = createScenario(true, webhook("BANK"));
+            DefaultFrameworkException e = assertThrows(DefaultFrameworkException.class,
+                    () -> validator.validate(scenario, xmlFile()));
+            assertTrue(e.getMessage().contains("<webhook alias=\"BANK\">"), e.getMessage());
+        }
+
+        @Test
+        void routeCommandsNeedTheHttpServer() {
+            when(globalTestConfiguration.getHttpServer()).thenReturn(null);
+            Scenario scenario = createScenario(true, webhook("BANK"));
+            DefaultFrameworkException e = assertThrows(DefaultFrameworkException.class,
+                    () -> validator.validate(scenario, xmlFile()));
+            assertTrue(e.getMessage().contains("<httpServer enabled=\"true\"/> to global-config.xml"),
+                    e.getMessage());
+
+            httpServer(false);
+            assertThrows(DefaultFrameworkException.class, () -> validator.validate(scenario, xmlFile()));
+        }
+
+        private void httpServer(final boolean enabled) {
+            HttpServer server = new HttpServer();
+            server.setEnabled(enabled);
+            when(globalTestConfiguration.getHttpServer()).thenReturn(server);
+        }
+
+        private void routes(final com.testlum.testing.model.global_config.Webhook... routes) {
+            Webhooks httpServerRoutes = new Webhooks();
+            httpServerRoutes.getWebhook().addAll(List.of(routes));
+            when(integrations.getWebhooks()).thenReturn(httpServerRoutes);
+        }
+
+        private com.testlum.testing.model.global_config.Webhook route(final String alias, final boolean enabled) {
+            com.testlum.testing.model.global_config.Webhook route = new com.testlum.testing.model.global_config.Webhook();
+            route.setAlias(alias);
+            route.setEnabled(enabled);
+            route.setUrl("/bank/**");
+            return route;
+        }
+
+        private Webhook webhook(final String alias) {
+            Webhook webhook = new Webhook();
+            webhook.setAlias(alias);
+            return webhook;
+        }
+
+        private com.testlum.testing.model.scenario.Mock mockStep(final String alias) {
+            com.testlum.testing.model.scenario.Mock mock = new com.testlum.testing.model.scenario.Mock();
+            mock.setAlias(alias);
+            mock.setResponse(new MockResponse());
+            return mock;
         }
     }
 

@@ -20,7 +20,9 @@ import com.testlum.testing.model.global_config.AppiumCapabilities;
 import com.testlum.testing.model.global_config.ClickhouseIntegration;
 import com.testlum.testing.model.global_config.DynamoIntegration;
 import com.testlum.testing.model.global_config.ElasticsearchIntegration;
+import com.testlum.testing.model.global_config.GlobalTestConfiguration;
 import com.testlum.testing.model.global_config.GraphqlIntegration;
+import com.testlum.testing.model.global_config.HttpServer;
 import com.testlum.testing.model.global_config.Integration;
 import com.testlum.testing.model.global_config.Integrations;
 import com.testlum.testing.model.global_config.KafkaIntegration;
@@ -40,7 +42,6 @@ import com.testlum.testing.model.global_config.SmtpIntegration;
 import com.testlum.testing.model.global_config.SqsIntegration;
 import com.testlum.testing.model.global_config.TwilioIntegration;
 import com.testlum.testing.model.global_config.UiConfig;
-import com.testlum.testing.model.global_config.Webhooks;
 import com.testlum.testing.model.global_config.Websockets;
 import com.testlum.testing.model.scenario.*;
 import jakarta.annotation.PostConstruct;
@@ -70,6 +71,10 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
 
     private static final String NO_VALUE_FOUND_FOR_KEY = "Unable to find value for key <%s>.";
     private static final Pattern VARIATION_VARIABLE_PATTERN = Pattern.compile("\\{\\{(.*?)}}");
+    private static final String HTTP_SERVER_DISABLED = "<%s> needs the HTTP server that serves <httpServerRoutes>: "
+            + "add <httpServer enabled=\"true\"/> to global-config.xml";
+    private static final String ROUTE_NOT_FOUND = "<%s alias=\"%s\">: no enabled route with this alias. "
+            + "Add it to <httpServerRoutes> in integration.xml: <route alias=\"%s\" enabled=\"true\" path=\"/...\"/>";
 
     private final Integrations integrations;
     private final MobileUtil mobileUtil;
@@ -83,6 +88,7 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
     private final GlobalVariationsProvider globalVariationsProvider;
     private final UiConfig uiConfig;
     private final UIConfiguration uiConfigs;
+    private final GlobalTestConfiguration globalTestConfiguration;
 
     private Map<AbstractCommandPredicate, AbstractCommandValidator> abstractCommandValidatorsMap;
     private Map<AbstractCommandPredicate, AbstractCommandValidator> uiCommandValidatorsMap;
@@ -116,6 +122,7 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
         map.put(o -> o instanceof Websocket, (f, c) -> validateWs(f, (Websocket) c, integrations));
         map.put(o -> o instanceof Elasticsearch, (f, c) -> validateEs(f, (Elasticsearch) c, integrations));
         map.put(o -> o instanceof Webhook, (f, c) -> validateWebhook(f, (Webhook) c, integrations));
+        map.put(o -> o instanceof Mock, (f, c) -> validateMock(f, (Mock) c, integrations));
     }
 
     private void validateAuth(final Auth auth, final Integrations i) {
@@ -130,9 +137,30 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
     }
 
     private void validateWebhook(final File f, final Webhook webhook, final Integrations i) {
-        checkIntegrationExistence(i.getWebhooks(), Webhooks.class);
-        validateAlias(i.getWebhooks().getWebhook(), webhook.getAlias());
+        validateRoute("webhook", webhook.getAlias(), i);
         validateFileIfExist(f, webhook.getExpected());
+    }
+
+    private void validateMock(final File f, final Mock mock, final Integrations i) {
+        validateRoute("mock", mock.getAlias(), i);
+        MockResponse response = mock.getResponse();
+        if (StringUtils.isNotBlank(response.getFile()) && Objects.nonNull(response.getBody())) {
+            throw new DefaultFrameworkException(
+                    "Mock response has both file '%s' and an inline <body>, use one of them", response.getFile());
+        }
+        validateFileIfExist(f, response.getFile());
+    }
+
+    private void validateRoute(final String command, final String alias, final Integrations i) {
+        HttpServer server = globalTestConfiguration.getHttpServer();
+        if (Objects.isNull(server) || !server.isEnabled()) {
+            throw new DefaultFrameworkException(HTTP_SERVER_DISABLED, command);
+        }
+        List<com.testlum.testing.model.global_config.Webhook> routes = Objects.isNull(i.getWebhooks())
+                ? List.of() : i.getWebhooks().getWebhook();
+        if (routes.stream().noneMatch(route -> route.isEnabled() && route.getAlias().equals(alias))) {
+            throw new DefaultFrameworkException(ROUTE_NOT_FOUND, command, alias, alias);
+        }
     }
 
     private void validateGraphql(final File f, final Graphql gql, final Integrations i) {

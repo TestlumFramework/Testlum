@@ -12,7 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Webhook integrations of all enabled environments.
+ * Routes of the httpServerRoutes integration, of all enabled environments.
  */
 public class WebhookIntegrationRegistry {
 
@@ -33,14 +33,20 @@ public class WebhookIntegrationRegistry {
     private DefaultFrameworkException duplicateIntegrationException(final String env, final String alias,
                                                                     final WebhookEndpoint endpoint) {
         return new DefaultFrameworkException(
-                String.format("Webhook integration '%s' (env '%s') uses path %s, which is already configured "
-                        + "differently by another webhook integration. Webhook integrations sharing a path must "
-                        + "have the same matcher and the same names of path variables",
+                String.format("Route '%s' (env '%s') uses path %s, which another route already uses "
+                        + "with different settings. Routes sharing a path must have the same matcher "
+                        + "and the same names of path variables",
                         alias, env, endpoint.getPath()));
     }
 
     public Optional<WebhookEndpoint> find(final String alias, final String env) {
         return Optional.ofNullable(byAliasAndEnv.get(key(alias, env)));
+    }
+
+    public WebhookEndpoint require(final String alias, final String env) {
+        return find(alias, env).orElseThrow(() -> new DefaultFrameworkException(String.format(
+                "No enabled route with alias '%s' in <httpServerRoutes> for environment '%s'",
+                alias, env)));
     }
 
     public Optional<WebhookEndpoint> findByRequestPath(final String requestPath) {

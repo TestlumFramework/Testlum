@@ -39,7 +39,7 @@ public final class WebhookMatchers {
             case QUERY_PARAM -> new QueryParamMatchStrategy(key, matchValue, false);
             case BODY_KEY -> new JsonPathMatchStrategy(key, matchValue);
             case PATH_VAR -> new PathVariableMatchStrategy(endpoint, key, matchValue);
-            default -> throw new DefaultFrameworkException("Unsupported webhook matcher: " + type);
+            default -> throw new DefaultFrameworkException("Unsupported route matcher: " + type);
         };
     }
 
@@ -47,7 +47,7 @@ public final class WebhookMatchers {
                                                                    final WebhookEndpoint endpoint,
                                                                    final WebhookMatcherType type) {
         return new DefaultFrameworkException(String.format(
-                "Webhook integration '%s' matches webhooks by %s '%s', so the <webhook> step needs matchValue",
+                "Route '%s' matches requests by %s '%s', so the <webhook> step needs matchValue",
                         alias, describe(type), endpoint.getMatcherKey()));
     }
 

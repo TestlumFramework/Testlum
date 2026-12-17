@@ -5,6 +5,7 @@ import com.testlum.testing.framework.webhook.WebhookBuffer;
 import com.testlum.testing.framework.webhook.WebhookEndpoint;
 import com.testlum.testing.framework.webhook.WebhookIntegrationRegistry;
 import com.testlum.testing.framework.webhook.WebhookMatcherType;
+import com.testlum.testing.framework.webhook.mock.HttpMockRegistry;
 import com.testlum.testing.model.global_config.Integration;
 import com.testlum.testing.model.global_config.Integrations;
 import com.testlum.testing.model.global_config.Matcher;
@@ -25,6 +26,11 @@ public class WebhookConfiguration {
     @Bean
     public WebhookBuffer webhookBuffer() {
         return new WebhookBuffer(MAX_BUFFERED_PER_ENDPOINT);
+    }
+
+    @Bean
+    public HttpMockRegistry httpMockRegistry() {
+        return new HttpMockRegistry();
     }
 
     @Bean

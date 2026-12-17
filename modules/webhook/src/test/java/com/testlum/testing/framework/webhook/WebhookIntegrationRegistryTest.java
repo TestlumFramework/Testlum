@@ -14,8 +14,8 @@ class WebhookIntegrationRegistryTest {
     @Test
     void samePathInSeveralEnvironmentsIsOneRoute() {
         WebhookIntegrationRegistry registry = new WebhookIntegrationRegistry();
-        registry.register("dev", "PAYMENT", endpoint("https://dev.app/hooks/pay", WebhookMatcherType.NONE, null));
-        registry.register("stage", "PAYMENT", endpoint("https://stage.app/hooks/pay", WebhookMatcherType.NONE, null));
+        registry.register("dev", "PAYMENT", endpoint("/hooks/pay", WebhookMatcherType.NONE, null));
+        registry.register("stage", "PAYMENT", endpoint("/hooks/pay", WebhookMatcherType.NONE, null));
 
         assertEquals(1, registry.getEndpoints().size());
         assertSame(registry.find("PAYMENT", "dev").orElseThrow(), registry.find("PAYMENT", "stage").orElseThrow());
@@ -23,10 +23,22 @@ class WebhookIntegrationRegistryTest {
     }
 
     @Test
+    void requireFailsForAliasNotConfiguredInTheEnvironment() {
+        WebhookIntegrationRegistry registry = new WebhookIntegrationRegistry();
+        WebhookEndpoint pay = endpoint("/hooks/pay", WebhookMatcherType.NONE, null);
+        registry.register("dev", "PAYMENT", pay);
+
+        assertSame(pay, registry.require("PAYMENT", "dev"));
+        DefaultFrameworkException e = assertThrows(DefaultFrameworkException.class,
+                () -> registry.require("PAYMENT", "prod"));
+        assertTrue(e.getMessage().contains("'PAYMENT'") && e.getMessage().contains("'prod'"), e.getMessage());
+    }
+
+    @Test
     void samePathWithDifferentSettingsIsRejected() {
         WebhookIntegrationRegistry registry = new WebhookIntegrationRegistry();
-        registry.register("dev", "A", endpoint("https://x.app/hooks/pay", WebhookMatcherType.NONE, null));
-        WebhookEndpoint otherMatcher = endpoint("https://x.app/hooks/pay", WebhookMatcherType.HEADER, "X-Id");
+        registry.register("dev", "A", endpoint("/hooks/pay", WebhookMatcherType.NONE, null));
+        WebhookEndpoint otherMatcher = endpoint("/hooks/pay", WebhookMatcherType.HEADER, "X-Id");
 
         assertThrows(DefaultFrameworkException.class, () -> registry.register("dev", "B", otherMatcher));
     }
@@ -34,8 +46,8 @@ class WebhookIntegrationRegistryTest {
     @Test
     void exactPathWinsOverPathWithVariable() {
         WebhookIntegrationRegistry registry = new WebhookIntegrationRegistry();
-        WebhookEndpoint byId = endpoint("https://x.app/orders/{id}", WebhookMatcherType.PATH_VAR, "id");
-        WebhookEndpoint latest = endpoint("https://x.app/orders/latest", WebhookMatcherType.NONE, null);
+        WebhookEndpoint byId = endpoint("/orders/{id}", WebhookMatcherType.PATH_VAR, "id");
+        WebhookEndpoint latest = endpoint("/orders/latest", WebhookMatcherType.NONE, null);
         registry.register("dev", "BY_ID", byId);
         registry.register("dev", "LATEST", latest);
 
@@ -47,11 +59,11 @@ class WebhookIntegrationRegistryTest {
     @Test
     void mostSpecificPatternGetsTheWebhookWhateverTheRegistrationOrder() {
         WebhookIntegrationRegistry registry = new WebhookIntegrationRegistry();
-        WebhookEndpoint everything = endpoint("https://x.app/**", WebhookMatcherType.NONE, null);
-        WebhookEndpoint hooks = endpoint("https://x.app/hooks/**", WebhookMatcherType.NONE, null);
-        WebhookEndpoint oneSegment = endpoint("https://x.app/hooks/*", WebhookMatcherType.NONE, null);
-        WebhookEndpoint refundByUser = endpoint("https://x.app/hooks/refunds/{userId}", WebhookMatcherType.NONE, null);
-        WebhookEndpoint refunds = endpoint("https://x.app/hooks/refunds", WebhookMatcherType.NONE, null);
+        WebhookEndpoint everything = endpoint("/**", WebhookMatcherType.NONE, null);
+        WebhookEndpoint hooks = endpoint("/hooks/**", WebhookMatcherType.NONE, null);
+        WebhookEndpoint oneSegment = endpoint("/hooks/*", WebhookMatcherType.NONE, null);
+        WebhookEndpoint refundByUser = endpoint("/hooks/refunds/{userId}", WebhookMatcherType.NONE, null);
+        WebhookEndpoint refunds = endpoint("/hooks/refunds", WebhookMatcherType.NONE, null);
         registry.register("dev", "EVERYTHING", everything);
         registry.register("dev", "HOOKS", hooks);
         registry.register("dev", "ONE_SEGMENT", oneSegment);
@@ -70,8 +82,8 @@ class WebhookIntegrationRegistryTest {
     @Test
     void samePatternWithAnotherVariableNameIsRejected() {
         WebhookIntegrationRegistry registry = new WebhookIntegrationRegistry();
-        registry.register("dev", "A", endpoint("https://x.app/orders/{id}", WebhookMatcherType.NONE, null));
-        WebhookEndpoint otherName = endpoint("https://x.app/orders/{orderId}", WebhookMatcherType.NONE, null);
+        registry.register("dev", "A", endpoint("/orders/{id}", WebhookMatcherType.NONE, null));
+        WebhookEndpoint otherName = endpoint("/orders/{orderId}", WebhookMatcherType.NONE, null);
 
         assertThrows(DefaultFrameworkException.class, () -> registry.register("dev", "B", otherName));
     }

@@ -8,6 +8,7 @@ import com.testlum.testing.framework.inbound.server.server.impl.JdkInboundServer
 import com.testlum.testing.framework.webhook.WebhookBuffer;
 import com.testlum.testing.framework.webhook.WebhookIntegrationRegistry;
 import com.testlum.testing.framework.webhook.WebhookRequestHandler;
+import com.testlum.testing.framework.webhook.mock.HttpMockRegistry;
 import com.testlum.testing.model.global_config.GlobalTestConfiguration;
 import com.testlum.testing.model.global_config.HttpServer;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,8 +24,9 @@ public class InboundServerConfiguration {
 
     @Bean
     public InboundRequestHandler inboundRequestHandler(final WebhookIntegrationRegistry webhookIntegrationRegistry,
-                                                       final WebhookBuffer webhookBuffer) {
-        return new WebhookRequestHandler(webhookIntegrationRegistry, webhookBuffer);
+                                                       final WebhookBuffer webhookBuffer,
+                                                       final HttpMockRegistry httpMockRegistry) {
+        return new WebhookRequestHandler(webhookIntegrationRegistry, webhookBuffer, httpMockRegistry);
     }
 
     @Bean

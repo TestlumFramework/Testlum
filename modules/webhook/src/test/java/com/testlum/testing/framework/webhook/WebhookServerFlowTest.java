@@ -1,6 +1,7 @@
 package com.testlum.testing.framework.webhook;
 
 import com.testlum.testing.framework.inbound.server.server.impl.JdkInboundServer;
+import com.testlum.testing.framework.webhook.mock.HttpMockRegistry;
 import com.testlum.testing.framework.webhook.matcher.WebhookMatchStrategy;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,7 +26,7 @@ class WebhookServerFlowTest {
     private final HttpClient sender = HttpClient.newHttpClient();
     private final WebhookBuffer buffer = new WebhookBuffer(100);
     private final WebhookEndpoint endpoint = new WebhookEndpoint(
-            "https://my.ngrok.app/hooks/payment", WebhookMatcherType.BODY_KEY, "userId");
+            "/hooks/payment", WebhookMatcherType.BODY_KEY, "userId");
     private JdkInboundServer server;
     private WebhookBuffer.ScenarioScope scenario;
 
@@ -33,7 +34,8 @@ class WebhookServerFlowTest {
     void startServerAndScenario() {
         WebhookIntegrationRegistry registry = new WebhookIntegrationRegistry();
         registry.register("dev", "PAYMENT", endpoint);
-        server = new JdkInboundServer(true, "127.0.0.1", 0, 10, new WebhookRequestHandler(registry, buffer));
+        server = new JdkInboundServer(true, "127.0.0.1", 0, 10,
+                new WebhookRequestHandler(registry, buffer, new HttpMockRegistry()));
         server.start();
         scenario = buffer.scenarioStarted();
     }

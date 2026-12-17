@@ -1,6 +1,7 @@
 package com.testlum.testing.framework.webhook;
 
 import com.testlum.testing.framework.inbound.server.dto.InboundRequest;
+import com.testlum.testing.framework.inbound.server.util.InboundResponseFactory;
 import com.testlum.testing.framework.webhook.matcher.WebhookMatchStrategy;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class WebhookBufferTest {
 
     private final WebhookEndpoint endpoint =
-            endpoint("https://x.app/hook", WebhookMatcherType.HEADER, "X-User-Id");
+            endpoint("/hook", WebhookMatcherType.HEADER, "X-User-Id");
     private final WebhookBuffer buffer = new WebhookBuffer(100);
     private WebhookBuffer.ScenarioScope scenario;
 
@@ -140,6 +141,31 @@ class WebhookBufferTest {
         secondScenario.close();
 
         assertEquals(404, duringBothScenarios.reply(200), "released when the second scenario finished too");
+    }
+
+    @Test
+    void webhookAnsweredByMockIsKeptForVerificationWithTheMockResponse() {
+        BufferedWebhook mocked = new BufferedWebhook(webhookFor("42"), endpoint);
+        mocked.reply(InboundResponseFactory.json(201, "{\"approved\": true}"));
+        buffer.add(mocked);
+
+        BufferedWebhook claimed = buffer.claim(endpoint, matcherFor("42"), Duration.ZERO).orElseThrow();
+
+        assertSame(mocked, claimed);
+        assertEquals(201, claimed.reply(200), "the sender already got the mock's response");
+    }
+
+    @Test
+    void releasingWebhookAnsweredByMockKeepsTheMockResponse() {
+        BufferedWebhook mocked = new BufferedWebhook(webhookFor("42"), endpoint);
+        mocked.reply(InboundResponseFactory.status(202));
+        buffer.add(mocked);
+
+        scenario.close();
+
+        assertEquals(0, buffer.size(endpoint));
+        assertFalse(mocked.releaseUnclaimed(), "already answered by the mock");
+        assertEquals(202, mocked.awaitReplyStatus());
     }
 
     private InboundRequest webhookFor(final String userId) {

@@ -106,7 +106,7 @@ public class SendGridInterpreter extends AbstractInterpreter<Sendgrid> {
         httpValidator.validateCode(expected.getCode(), actual.getStatusCode());
         httpValidator.validateBody(expectedBody, actual.getBody());
         httpValidator.validateHeaders(expected.getHeaders(), actual.getHeaders());
-        httpValidator.rethrowOnErrors();
+        httpValidator.rethrowOnErrors(result);
     }
 
     private Map<String, String> getHeaders(final SendgridInfo sendgridInfo) {

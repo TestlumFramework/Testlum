@@ -171,7 +171,7 @@ public class GraphqlInterpreter extends AbstractInterpreter<Graphql> {
         setContextBody(getContextBodyKey(expected.getFile()), actualBody);
         validateBody(expected, actualBody, httpValidator, result);
         validateHeaders(expected, actual, httpValidator);
-        httpValidator.rethrowOnErrors();
+        httpValidator.rethrowOnErrors(result);
     }
 
     private void validateBody(final Response expected,

@@ -23,6 +23,7 @@ public abstract class AbstractOAuthTokenClient<C extends AuthStrategy> {
     private static final Duration READ_TIMEOUT = Duration.ofSeconds(30);
     private static final int ERROR_DESCRIPTION_LINE_LENGTH = 75;
     private static final String ERROR_DESCRIPTION_INDENT = "  ";
+    private static final String ERROR_DESCRIPTION_LINE_SEPARATOR = "\n";
 
     private final JacksonService jacksonService;
     private final RestClient restClient;
@@ -139,7 +140,8 @@ public abstract class AbstractOAuthTokenClient<C extends AuthStrategy> {
                     String errorCode = knownErrorCode(values.get("error"));
                     Object rawDescription = values.get("error_description");
                     if (rawDescription instanceof String description && StringUtils.isNotBlank(description)) {
-                        return "(" + errorCode + ")" + System.lineSeparator() + formatErrorDescription(description);
+                        return "(" + errorCode + ")" + ERROR_DESCRIPTION_LINE_SEPARATOR
+                                + formatErrorDescription(description);
                     }
                     if (!"unknown_error".equals(errorCode)) {
                         return "(" + errorCode + ")";
@@ -161,7 +163,7 @@ public abstract class AbstractOAuthTokenClient<C extends AuthStrategy> {
         StringBuilder formatted = new StringBuilder();
         for (String sentence : normalized.split("(?<=[.!?])\\s+")) {
             if (!formatted.isEmpty()) {
-                formatted.append(System.lineSeparator());
+                formatted.append(ERROR_DESCRIPTION_LINE_SEPARATOR);
             }
             appendWrappedSentence(formatted, sentence);
         }
@@ -169,13 +171,12 @@ public abstract class AbstractOAuthTokenClient<C extends AuthStrategy> {
     }
 
     private void appendWrappedSentence(final StringBuilder formatted, final String sentence) {
-        String lineSeparator = System.lineSeparator();
         String[] words = sentence.split(" ");
         int lineLength = 0;
         formatted.append(ERROR_DESCRIPTION_INDENT);
         for (String word : words) {
             if (lineLength > 0 && lineLength + 1 + word.length() > ERROR_DESCRIPTION_LINE_LENGTH) {
-                formatted.append(lineSeparator).append(ERROR_DESCRIPTION_INDENT);
+                formatted.append(ERROR_DESCRIPTION_LINE_SEPARATOR).append(ERROR_DESCRIPTION_INDENT);
                 lineLength = 0;
             } else if (lineLength > 0) {
                 formatted.append(' ');

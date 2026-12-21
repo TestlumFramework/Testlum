@@ -1,6 +1,7 @@
 package com.testlum.testing.framework.webhook.mock;
 
 import com.testlum.testing.framework.inbound.server.server.impl.JdkInboundServer;
+import com.testlum.testing.framework.scenario.ScenarioContext;
 import com.testlum.testing.framework.webhook.BufferedWebhook;
 import com.testlum.testing.framework.webhook.HttpRouteRegistry;
 import com.testlum.testing.framework.webhook.WebhookBuffer;
@@ -19,12 +20,13 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
-import static com.testlum.testing.framework.webhook.mock.MockModels.header;
-import static com.testlum.testing.framework.webhook.mock.MockModels.mock;
-import static com.testlum.testing.framework.webhook.mock.MockModels.response;
+import static com.testlum.testing.framework.webhook.mock.MockModelsForTest.header;
+import static com.testlum.testing.framework.webhook.mock.MockModelsForTest.mock;
+import static com.testlum.testing.framework.webhook.mock.MockModelsForTest.response;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
@@ -38,10 +40,10 @@ class HttpMockServerFlowTest {
     private final HttpRouteRegistry routes = new HttpRouteRegistry();
     private final WebhookEndpoint bank =
             new WebhookEndpoint(null, "/bank/**", WebhookMatcherType.BODY_KEY, "card.number");
-    private final Object scenario = new Object();
+    private final ScenarioContext scenario = new ScenarioContext(new HashMap<>());
     private JdkInboundServer server;
     private WebhookBuffer.ScenarioScope scenarioWebhooks;
-    private HttpMockRegistry.ScenarioMocks scenarioMocks;
+    private HttpMockRegistry.ScenarioScope scenarioMocks;
 
     @BeforeEach
     void startServerAndScenario() {

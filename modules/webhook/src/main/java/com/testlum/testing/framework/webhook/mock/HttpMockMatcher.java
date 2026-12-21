@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
-public final class MockRequestMatcher implements WebhookMatchStrategy {
+public final class HttpMockMatcher implements WebhookMatchStrategy {
 
     private static final String ANY_REQUEST = "any request";
     private static final int METHOD_WEIGHT = 1;
@@ -19,7 +19,7 @@ public final class MockRequestMatcher implements WebhookMatchStrategy {
 
     private final List<Condition> conditions;
 
-    private MockRequestMatcher(final List<Condition> conditions) {
+    private HttpMockMatcher(final List<Condition> conditions) {
         this.conditions = List.copyOf(conditions);
     }
 
@@ -64,8 +64,8 @@ public final class MockRequestMatcher implements WebhookMatchStrategy {
             return add(new Condition(description, WebhookMatchers.forValue(endpoint, value), MATCH_VALUE_WEIGHT));
         }
 
-        public MockRequestMatcher build() {
-            return new MockRequestMatcher(conditions);
+        public HttpMockMatcher build() {
+            return new HttpMockMatcher(conditions);
         }
 
         private Builder add(final Condition condition) {

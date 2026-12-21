@@ -132,7 +132,7 @@ public class ScenarioRunner {
 
     private void runScenarioCommands() {
         try (WebhookBuffer.ScenarioScope ignored = webhookBuffer.scenarioStarted();
-             HttpMockRegistry.ScenarioMocks ignoredMocks =
+             HttpMockRegistry.ScenarioScope ignoredMocks =
                      httpMockRegistry.scenarioStarted(dependencies.getScenarioContext())) {
             runCommands(scenarioArguments.getScenario().getCommands());
         } catch (StopSignalException ignore) {

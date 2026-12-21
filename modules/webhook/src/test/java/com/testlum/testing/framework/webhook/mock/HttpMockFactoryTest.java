@@ -10,11 +10,11 @@ import org.junit.jupiter.api.Test;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
-import static com.testlum.testing.framework.webhook.mock.MockModels.header;
-import static com.testlum.testing.framework.webhook.mock.MockModels.inbound;
-import static com.testlum.testing.framework.webhook.mock.MockModels.inlineResponse;
-import static com.testlum.testing.framework.webhook.mock.MockModels.mock;
-import static com.testlum.testing.framework.webhook.mock.MockModels.response;
+import static com.testlum.testing.framework.webhook.mock.MockModelsForTest.header;
+import static com.testlum.testing.framework.webhook.mock.MockModelsForTest.inbound;
+import static com.testlum.testing.framework.webhook.mock.MockModelsForTest.inlineResponse;
+import static com.testlum.testing.framework.webhook.mock.MockModelsForTest.mock;
+import static com.testlum.testing.framework.webhook.mock.MockModelsForTest.response;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -38,7 +38,7 @@ class HttpMockFactoryTest {
         assertTrue(httpMock.matches(bank, inbound("DELETE", "/bank/anything", "")));
         assertFalse(httpMock.matches(byCard, inbound("DELETE", "/cards/1", "")),
                 "requests routed to another route are not the mock's");
-        assertEquals("any request", httpMock.getRequestMatcher().toString());
+        assertEquals("any request", httpMock.getMatcher().toString());
     }
 
     @Test
@@ -47,7 +47,7 @@ class HttpMockFactoryTest {
 
         assertTrue(httpMock.matches(byCard, inbound("POST", "/cards/pay", CARD)));
         assertFalse(httpMock.matches(byCard, inbound("POST", "/cards/pay", "{\"card\": {\"number\": \"5\"}}")));
-        assertEquals("body key card.number = 4111", httpMock.getRequestMatcher().toString());
+        assertEquals("body key card.number = 4111", httpMock.getMatcher().toString());
     }
 
     @Test
@@ -67,14 +67,14 @@ class HttpMockFactoryTest {
 
         assertTrue(httpMock.matches(byCard, inbound("POST", "/cards/pay", CARD)));
         assertFalse(httpMock.matches(byCard, inbound("PUT", "/cards/pay", CARD)));
-        assertEquals("POST, body key card.number = 4111", httpMock.getRequestMatcher().toString());
+        assertEquals("POST, body key card.number = 4111", httpMock.getMatcher().toString());
     }
 
     @Test
     void methodOfRouteWithMethodNarrowsNothing() {
         HttpMock httpMock = factory.create(mock("PAYMENTS", "POST", null, response(null, null)), payments, null);
 
-        assertEquals(0, httpMock.getRequestMatcher().specificity());
+        assertEquals(0, httpMock.getMatcher().specificity());
         assertTrue(httpMock.matches(payments, inbound("POST", "/payments/42", "")));
     }
 

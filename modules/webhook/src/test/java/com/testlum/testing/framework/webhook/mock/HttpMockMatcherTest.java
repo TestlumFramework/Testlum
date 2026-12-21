@@ -7,12 +7,12 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Map;
 
-import static com.testlum.testing.framework.webhook.mock.MockModels.inbound;
+import static com.testlum.testing.framework.webhook.mock.MockModelsForTest.inbound;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class MockRequestMatcherTest {
+class HttpMockMatcherTest {
 
     private static final String CARD = "{\"card\": {\"number\": \"4111\"}}";
 
@@ -21,7 +21,7 @@ class MockRequestMatcherTest {
 
     @Test
     void withoutConditionsMatchesAnyRequest() {
-        MockRequestMatcher matcher = MockRequestMatcher.builder().build();
+        HttpMockMatcher matcher = HttpMockMatcher.builder().build();
 
         assertTrue(matcher.matches(inbound("GET", "/anything", "")));
         assertEquals("any request", matcher.toString());
@@ -30,7 +30,7 @@ class MockRequestMatcherTest {
 
     @Test
     void methodIsCaseInsensitive() {
-        MockRequestMatcher matcher = MockRequestMatcher.builder().method("post").build();
+        HttpMockMatcher matcher = HttpMockMatcher.builder().method("post").build();
 
         assertTrue(matcher.matches(inbound("POST", "/bank/payments", "")));
         assertFalse(matcher.matches(inbound("GET", "/bank/payments", "")));
@@ -39,7 +39,7 @@ class MockRequestMatcherTest {
 
     @Test
     void matchValueIsLookedForByTheMatcherOfTheRoute() {
-        MockRequestMatcher matcher = MockRequestMatcher.builder().matchValue(byCard, "4111").build();
+        HttpMockMatcher matcher = HttpMockMatcher.builder().matchValue(byCard, "4111").build();
 
         assertTrue(matcher.matches(inbound("POST", "/bank/payments", CARD)));
         assertFalse(matcher.matches(inbound("POST", "/bank/payments", "{\"card\": {\"number\": \"5555\"}}")));
@@ -53,19 +53,19 @@ class MockRequestMatcherTest {
         WebhookEndpoint byQuery = new WebhookEndpoint(null, "/bank/**", WebhookMatcherType.QUERY_PARAM, "tenant");
         WebhookEndpoint byPath = new WebhookEndpoint(null, "/bank/{tenant}/**", WebhookMatcherType.PATH_VAR, "tenant");
 
-        assertTrue(MockRequestMatcher.builder().matchValue(byHeader, "acme").build()
+        assertTrue(HttpMockMatcher.builder().matchValue(byHeader, "acme").build()
                 .matches(inbound("GET", "/bank/a", Map.of("x-tenant", List.of("acme")), Map.of(), "")));
-        assertTrue(MockRequestMatcher.builder().matchValue(byQuery, "acme").build()
+        assertTrue(HttpMockMatcher.builder().matchValue(byQuery, "acme").build()
                 .matches(inbound("GET", "/bank/a", Map.of(), Map.of("tenant", List.of("acme")), "")));
-        assertTrue(MockRequestMatcher.builder().matchValue(byPath, "acme").build()
+        assertTrue(HttpMockMatcher.builder().matchValue(byPath, "acme").build()
                 .matches(inbound("GET", "/bank/acme/accounts", "")));
-        assertFalse(MockRequestMatcher.builder().matchValue(byPath, "acme").build()
+        assertFalse(HttpMockMatcher.builder().matchValue(byPath, "acme").build()
                 .matches(inbound("GET", "/bank/other/accounts", "")));
     }
 
     @Test
     void methodAndMatchValueMustBothHold() {
-        MockRequestMatcher matcher = MockRequestMatcher.builder().method("POST").matchValue(byCard, "4111").build();
+        HttpMockMatcher matcher = HttpMockMatcher.builder().method("POST").matchValue(byCard, "4111").build();
 
         assertTrue(matcher.matches(inbound("POST", "/bank/payments", CARD)));
         assertFalse(matcher.matches(inbound("PUT", "/bank/payments", CARD)));
@@ -75,9 +75,9 @@ class MockRequestMatcherTest {
 
     @Test
     void matchValueNarrowsMoreThanMethod() {
-        int method = MockRequestMatcher.builder().method("POST").build().specificity();
-        int matchValue = MockRequestMatcher.builder().matchValue(byCard, "4111").build().specificity();
-        int both = MockRequestMatcher.builder().method("POST").matchValue(byCard, "4111").build().specificity();
+        int method = HttpMockMatcher.builder().method("POST").build().specificity();
+        int matchValue = HttpMockMatcher.builder().matchValue(byCard, "4111").build().specificity();
+        int both = HttpMockMatcher.builder().method("POST").matchValue(byCard, "4111").build().specificity();
 
         assertTrue(0 < method, "a method narrows an any-request mock");
         assertTrue(method < matchValue);

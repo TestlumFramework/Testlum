@@ -4,10 +4,10 @@ import com.testlum.testing.framework.util.JacksonService;
 import com.testlum.testing.model.scenario.Mock;
 import org.junit.jupiter.api.Test;
 
-import static com.testlum.testing.framework.webhook.mock.MockModels.header;
-import static com.testlum.testing.framework.webhook.mock.MockModels.inlineResponse;
-import static com.testlum.testing.framework.webhook.mock.MockModels.mock;
-import static com.testlum.testing.framework.webhook.mock.MockModels.response;
+import static com.testlum.testing.framework.webhook.mock.MockModelsForTest.header;
+import static com.testlum.testing.framework.webhook.mock.MockModelsForTest.inlineResponse;
+import static com.testlum.testing.framework.webhook.mock.MockModelsForTest.mock;
+import static com.testlum.testing.framework.webhook.mock.MockModelsForTest.response;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class MockModelCopyTest {

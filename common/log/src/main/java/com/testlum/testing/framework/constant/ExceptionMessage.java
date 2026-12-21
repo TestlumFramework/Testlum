@@ -131,6 +131,10 @@ public class ExceptionMessage {
             + "takes only %s requests";
     public static final String MOCK_MATCH_VALUE_WITHOUT_MATCHER = "Http route <%s> has no <matcher> in "
             + ROUTES_CONFIG_FILENAME + ", so the <mock> step can't use matchValue '%s'";
+    public static final String MOCK_BODY_AND_FILE = "Mock response has both file '%s' and an inline <body>, "
+            + "use one of them";
+    public static final String MOCK_REGISTERED_OUTSIDE_SCENARIO = "Mock %s can be registered only while its "
+            + "scenario runs";
     public static final String AUTH_NOT_PRESENT_IN_ALL_ENVS = LogFormat.withRed("<Api> integration with alias <%s> have "
             + "configuration for <auth> command, but not in all enabled environments (" + INTEGRATION_CONFIG_FILENAME
             + " files)");

@@ -10,6 +10,7 @@ import com.testlum.testing.model.scenario.Mock;
 import com.testlum.testing.model.scenario.MockHeader;
 import com.testlum.testing.model.scenario.MockResponse;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.http.HttpHeaders;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -20,21 +21,20 @@ import java.util.TreeMap;
 
 public class HttpMockFactory {
 
-    private static final String CONTENT_TYPE = "Content-Type";
-    private static final String JSON = "application/json; charset=utf-8";
-    private static final String XML = "application/xml; charset=utf-8";
-    private static final String HTML = "text/html; charset=utf-8";
-    private static final String TEXT = "text/plain; charset=utf-8";
+    private static final String JSON_CONTENT_TYPE = "application/json; charset=utf-8";
+    private static final String XML_CONTENT_TYPE = "application/xml; charset=utf-8";
+    private static final String HTML_CONTENT_TYPE = "text/html; charset=utf-8";
+    private static final String TEXT_CONTENT_TYPE = "text/plain; charset=utf-8";
 
     public HttpMock create(final Mock mock, final WebhookEndpoint endpoint, final String fileContent) {
-        MockRequestMatcher requestMatcher = requestMatcher(mock, endpoint);
-        return new HttpMock(mock.getAlias(), endpoint, requestMatcher, response(mock.getResponse(), fileContent));
+        HttpMockMatcher matcher = createMatcher(mock, endpoint);
+        return new HttpMock(mock.getAlias(), endpoint, matcher, createResponse(mock.getResponse(), fileContent));
     }
 
-    private static MockRequestMatcher requestMatcher(final Mock mock, final WebhookEndpoint endpoint) {
-        MockRequestMatcher.Builder matcher = MockRequestMatcher.builder();
+    private static HttpMockMatcher createMatcher(final Mock mock, final WebhookEndpoint endpoint) {
+        HttpMockMatcher.Builder matcher = HttpMockMatcher.builder();
         if (StringUtils.isNotBlank(mock.getMethod())) {
-            addMethod(matcher, mock, endpoint);
+            addMethodCondition(matcher, mock, endpoint);
         }
         if (StringUtils.isNotBlank(mock.getMatchValue())) {
             if (endpoint.getMatcherType() == WebhookMatcherType.NONE) {
@@ -46,9 +46,9 @@ public class HttpMockFactory {
         return matcher.build();
     }
 
-    private static void addMethod(final MockRequestMatcher.Builder matcher,
-                                  final Mock mock,
-                                  final WebhookEndpoint endpoint) {
+    private static void addMethodCondition(final HttpMockMatcher.Builder matcher,
+                                           final Mock mock,
+                                           final WebhookEndpoint endpoint) {
         if (endpoint.matchesAnyMethod()) {
             matcher.method(mock.getMethod());
         } else if (!endpoint.getMethod().equalsIgnoreCase(mock.getMethod())) {
@@ -57,49 +57,48 @@ public class HttpMockFactory {
         }
     }
 
-    private static InboundResponse response(final MockResponse response, final String fileContent) {
+    private static InboundResponse createResponse(final MockResponse response, final String fileContent) {
         Map<String, List<String>> headers = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (MockHeader header : response.getHeader()) {
             headers.computeIfAbsent(header.getName(), name -> new ArrayList<>()).add(header.getValue());
         }
-        String body = body(response, fileContent);
-        if (StringUtils.isNotEmpty(body) && !headers.containsKey(CONTENT_TYPE)) {
-            headers.put(CONTENT_TYPE, List.of(contentTypeOf(response.getFile(), body)));
+        String body = resolveBody(response, fileContent);
+        if (StringUtils.isNotEmpty(body) && !headers.containsKey(HttpHeaders.CONTENT_TYPE)) {
+            headers.put(HttpHeaders.CONTENT_TYPE, List.of(resolveContentType(response.getFile(), body)));
         }
         byte[] bytes = body == null ? new byte[0] : body.getBytes(StandardCharsets.UTF_8);
         return InboundResponseFactory.of(response.getStatus(), headers, bytes);
     }
 
-    private static String body(final MockResponse response, final String fileContent) {
+    private static String resolveBody(final MockResponse response, final String fileContent) {
         if (response.getBody() == null) {
             return fileContent;
         }
         if (StringUtils.isNotBlank(response.getFile())) {
-            throw new DefaultFrameworkException(
-                    "Mock response has both file '%s' and an inline <body>, use one of them", response.getFile());
+            throw new DefaultFrameworkException(ExceptionMessage.MOCK_BODY_AND_FILE, response.getFile());
         }
         return response.getBody().strip();
     }
 
-    private static String contentTypeOf(final String file, final String body) {
+    private static String resolveContentType(final String file, final String body) {
         if (StringUtils.isBlank(file)) {
-            return contentTypeOfInline(body);
+            return detectContentType(body);
         }
         String name = file.toLowerCase(Locale.ROOT);
         if (name.endsWith(".json")) {
-            return JSON;
+            return JSON_CONTENT_TYPE;
         }
         if (name.endsWith(".xml")) {
-            return XML;
+            return XML_CONTENT_TYPE;
         }
-        return name.endsWith(".html") ? HTML : TEXT;
+        return name.endsWith(".html") ? HTML_CONTENT_TYPE : TEXT_CONTENT_TYPE;
     }
 
-    private static String contentTypeOfInline(final String body) {
+    private static String detectContentType(final String body) {
         char first = body.charAt(0);
         if (first == '{' || first == '[') {
-            return JSON;
+            return JSON_CONTENT_TYPE;
         }
-        return first == '<' ? XML : TEXT;
+        return first == '<' ? XML_CONTENT_TYPE : TEXT_CONTENT_TYPE;
     }
 }

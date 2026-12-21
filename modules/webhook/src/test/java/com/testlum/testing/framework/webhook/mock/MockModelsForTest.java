@@ -9,9 +9,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
-final class MockModels {
+final class MockModelsForTest {
 
-    private MockModels() {
+    private MockModelsForTest() {
     }
 
     static Mock mock(final String alias, final MockResponse response) {

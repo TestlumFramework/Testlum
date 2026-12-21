@@ -3,11 +3,14 @@ package com.testlum.testing.framework.webhook.mock;
 import com.testlum.testing.framework.exception.DefaultFrameworkException;
 import com.testlum.testing.framework.inbound.server.dto.InboundRequest;
 import com.testlum.testing.framework.inbound.server.util.InboundResponseFactory;
+import com.testlum.testing.framework.scenario.ScenarioContext;
 import com.testlum.testing.framework.webhook.WebhookEndpoint;
 import com.testlum.testing.framework.webhook.WebhookMatcherType;
 import org.junit.jupiter.api.Test;
 
-import static com.testlum.testing.framework.webhook.mock.MockModels.inbound;
+import java.util.HashMap;
+
+import static com.testlum.testing.framework.webhook.mock.MockModelsForTest.inbound;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -20,7 +23,7 @@ class HttpMockRegistryTest {
             new WebhookEndpoint(null, "/bank/**", WebhookMatcherType.BODY_KEY, "card.number");
     private final WebhookEndpoint shop =
             new WebhookEndpoint(null, "/shop/**", WebhookMatcherType.BODY_KEY, "card.number");
-    private final Object scenario = new Object();
+    private final ScenarioContext scenario = new ScenarioContext(new HashMap<>());
 
     @Test
     void newestOfEquallySpecificMocksAnswers() {
@@ -32,24 +35,24 @@ class HttpMockRegistryTest {
         registry.register(scenario, decline);
         registry.register(scenario, otherCard);
 
-        assertSame(decline, registry.findMatching(bank, card("4111")).orElseThrow());
-        assertSame(otherCard, registry.findMatching(bank, card("5555")).orElseThrow());
-        assertTrue(registry.findMatching(bank, card("9999")).isEmpty());
+        assertSame(decline, registry.findByRequest(bank, card("4111")).orElseThrow());
+        assertSame(otherCard, registry.findByRequest(bank, card("5555")).orElseThrow());
+        assertTrue(registry.findByRequest(bank, card("9999")).isEmpty());
     }
 
     @Test
     void mostSpecificMatchingMockAnswersWhicheverIsNewer() {
         registry.scenarioStarted(scenario);
-        HttpMock postCard = register(MockRequestMatcher.builder().method("POST").matchValue(bank, "4111"), 201);
-        HttpMock anyMethodCard = register(MockRequestMatcher.builder().matchValue(bank, "4111"), 200);
-        HttpMock post = register(MockRequestMatcher.builder().method("POST"), 202);
-        final HttpMock fallback = register(MockRequestMatcher.builder(), 404);
+        HttpMock postCard = register(HttpMockMatcher.builder().method("POST").matchValue(bank, "4111"), 201);
+        HttpMock anyMethodCard = register(HttpMockMatcher.builder().matchValue(bank, "4111"), 200);
+        HttpMock post = register(HttpMockMatcher.builder().method("POST"), 202);
+        final HttpMock fallback = register(HttpMockMatcher.builder(), 404);
 
-        assertSame(postCard, registry.findMatching(bank, card("4111")).orElseThrow());
+        assertSame(postCard, registry.findByRequest(bank, card("4111")).orElseThrow());
         assertSame(anyMethodCard,
-                registry.findMatching(bank, inbound("PUT", "/bank/pay", cardBody("4111"))).orElseThrow());
-        assertSame(post, registry.findMatching(bank, card("5555")).orElseThrow());
-        assertSame(fallback, registry.findMatching(bank, inbound("GET", "/bank/pay", "")).orElseThrow());
+                registry.findByRequest(bank, inbound("PUT", "/bank/pay", cardBody("4111"))).orElseThrow());
+        assertSame(post, registry.findByRequest(bank, card("5555")).orElseThrow());
+        assertSame(fallback, registry.findByRequest(bank, inbound("GET", "/bank/pay", "")).orElseThrow());
     }
 
     @Test
@@ -57,13 +60,13 @@ class HttpMockRegistryTest {
         registry.scenarioStarted(scenario);
         registry.register(scenario, mock(bank, "4111", 200));
 
-        assertTrue(registry.findMatching(shop, card("4111")).isEmpty());
+        assertTrue(registry.findByRequest(shop, card("4111")).isEmpty());
     }
 
     @Test
     void mocksAreRemovedWhenTheirScenarioFinishes() {
-        Object parallel = new Object();
-        final HttpMockRegistry.ScenarioMocks mine = registry.scenarioStarted(scenario);
+        ScenarioContext parallel = new ScenarioContext(new HashMap<>());
+        final HttpMockRegistry.ScenarioScope mine = registry.scenarioStarted(scenario);
         registry.scenarioStarted(parallel);
         registry.register(scenario, mock(bank, "4111", 200));
         HttpMock parallelMock = mock(bank, "5555", 200);
@@ -72,8 +75,8 @@ class HttpMockRegistryTest {
         mine.close();
 
         assertEquals(1, registry.size());
-        assertTrue(registry.findMatching(bank, card("4111")).isEmpty());
-        assertSame(parallelMock, registry.findMatching(bank, card("5555")).orElseThrow());
+        assertTrue(registry.findByRequest(bank, card("4111")).isEmpty());
+        assertSame(parallelMock, registry.findByRequest(bank, card("5555")).orElseThrow());
     }
 
     @Test
@@ -87,23 +90,23 @@ class HttpMockRegistryTest {
     }
 
     @Test
-    void answeringCountsHits() {
+    void respondingCountsHits() {
         HttpMock mock = mock(bank, "4111", 201);
 
-        assertEquals(201, mock.answer().getStatus());
-        mock.answer();
+        assertEquals(201, mock.respond().getStatus());
+        mock.respond();
 
         assertEquals(2, mock.getHits());
     }
 
-    private HttpMock register(final MockRequestMatcher.Builder matcher, final int status) {
+    private HttpMock register(final HttpMockMatcher.Builder matcher, final int status) {
         HttpMock mock = new HttpMock("BANK", bank, matcher.build(), InboundResponseFactory.status(status));
         registry.register(scenario, mock);
         return mock;
     }
 
     private static HttpMock mock(final WebhookEndpoint endpoint, final String cardNumber, final int status) {
-        MockRequestMatcher matcher = MockRequestMatcher.builder().matchValue(endpoint, cardNumber).build();
+        HttpMockMatcher matcher = HttpMockMatcher.builder().matchValue(endpoint, cardNumber).build();
         return new HttpMock("BANK", endpoint, matcher, InboundResponseFactory.status(status));
     }
 

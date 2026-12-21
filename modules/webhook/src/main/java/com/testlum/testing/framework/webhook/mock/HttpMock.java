@@ -8,38 +8,31 @@ import lombok.Getter;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * A stub registered by a <mock> step: a request routed to its endpoint that matches its request matcher
- * gets its response at once.
- */
 @Getter
 public final class HttpMock {
 
     private final String alias;
     private final WebhookEndpoint endpoint;
-    private final MockRequestMatcher requestMatcher;
+    private final HttpMockMatcher matcher;
     private final InboundResponse response;
     @Getter(AccessLevel.NONE)
     private final AtomicInteger hits = new AtomicInteger();
 
     public HttpMock(final String alias,
                     final WebhookEndpoint endpoint,
-                    final MockRequestMatcher requestMatcher,
+                    final HttpMockMatcher matcher,
                     final InboundResponse response) {
         this.alias = alias;
         this.endpoint = endpoint;
-        this.requestMatcher = requestMatcher;
+        this.matcher = matcher;
         this.response = response;
     }
 
-    /**
-     * Whether a request routed to the target endpoint gets this mock's response.
-     */
     public boolean matches(final WebhookEndpoint target, final InboundRequest request) {
-        return endpoint.getRoutingKey().equals(target.getRoutingKey()) && requestMatcher.matches(request);
+        return endpoint.getRoutingKey().equals(target.getRoutingKey()) && matcher.matches(request);
     }
 
-    public InboundResponse answer() {
+    public InboundResponse respond() {
         hits.incrementAndGet();
         return response;
     }
@@ -50,6 +43,6 @@ public final class HttpMock {
 
     @Override
     public String toString() {
-        return "'" + alias + "' [" + requestMatcher + "]";
+        return "'" + alias + "' [" + matcher + "]";
     }
 }

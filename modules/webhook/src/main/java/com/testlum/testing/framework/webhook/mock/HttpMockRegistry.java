@@ -1,7 +1,9 @@
 package com.testlum.testing.framework.webhook.mock;
 
+import com.testlum.testing.framework.constant.ExceptionMessage;
 import com.testlum.testing.framework.exception.DefaultFrameworkException;
 import com.testlum.testing.framework.inbound.server.dto.InboundRequest;
+import com.testlum.testing.framework.scenario.ScenarioContext;
 import com.testlum.testing.framework.webhook.WebhookEndpoint;
 import lombok.extern.slf4j.Slf4j;
 
@@ -14,43 +16,33 @@ import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * Mocks registered by <mock> steps. A mock is active until the scenario that registered it finishes.
- * <p>
- * A request routed to a webhook endpoint gets the response of the most specific active mock on that endpoint
- * that matches it, the newest of equally specific ones, whichever scenario registered it.
- */
 @Slf4j
 public class HttpMockRegistry {
 
     private static final Comparator<HttpMock> MOST_SPECIFIC_FIRST =
-            Comparator.comparingInt((HttpMock mock) -> mock.getRequestMatcher().specificity()).reversed();
+            Comparator.comparingInt((HttpMock mock) -> mock.getMatcher().specificity()).reversed();
 
     private final List<RegisteredMock> mocks = new CopyOnWriteArrayList<>();
-    private final Set<Object> runningScenarios = Collections.synchronizedSet(
+    private final Set<ScenarioContext> runningScenarios = Collections.synchronizedSet(
             Collections.newSetFromMap(new IdentityHashMap<>()));
 
-    public ScenarioMocks scenarioStarted(final Object scenario) {
+    public ScenarioScope scenarioStarted(final ScenarioContext scenario) {
         runningScenarios.add(scenario);
-        return new ScenarioMocks(scenario);
+        return new ScenarioScope(scenario);
     }
 
-    public void register(final Object scenario, final HttpMock mock) {
+    public void register(final ScenarioContext scenario, final HttpMock mock) {
         if (!runningScenarios.contains(scenario)) {
-            throw new DefaultFrameworkException("Mock %s can be registered only while its scenario runs", mock);
+            throw new DefaultFrameworkException(ExceptionMessage.MOCK_REGISTERED_OUTSIDE_SCENARIO, mock);
         }
         mocks.add(0, new RegisteredMock(scenario, mock));
     }
 
-    /**
-     * The active mock that answers the request routed to the endpoint.
-     */
-    public Optional<HttpMock> findMatching(final WebhookEndpoint endpoint, final InboundRequest request) {
+    public Optional<HttpMock> findByRequest(final WebhookEndpoint endpoint, final InboundRequest request) {
         return mocks.stream()
                 .map(RegisteredMock::mock)
                 .filter(mock -> matches(mock, endpoint, request))
-                .sorted(MOST_SPECIFIC_FIRST)
-                .findFirst();
+                .min(MOST_SPECIFIC_FIRST);
     }
 
     public int size() {
@@ -66,27 +58,27 @@ public class HttpMockRegistry {
         }
     }
 
-    private void scenarioFinished(final Object scenario) {
+    private void scenarioFinished(final ScenarioContext scenario) {
         runningScenarios.remove(scenario);
-        List<HttpMock> finished = mocks.stream()
+        List<RegisteredMock> finished = mocks.stream()
                 .filter(registered -> registered.scenario() == scenario)
-                .map(RegisteredMock::mock)
                 .toList();
-        mocks.removeIf(registered -> registered.scenario() == scenario);
+        mocks.removeAll(finished);
         finished.stream()
+                .map(RegisteredMock::mock)
                 .filter(mock -> mock.getHits() == 0)
                 .forEach(mock -> log.warn("Mock {} got no requests during the scenario", mock));
     }
 
-    private record RegisteredMock(Object scenario, HttpMock mock) {
+    private record RegisteredMock(ScenarioContext scenario, HttpMock mock) {
     }
 
-    public final class ScenarioMocks implements AutoCloseable {
+    public final class ScenarioScope implements AutoCloseable {
 
-        private final Object scenario;
+        private final ScenarioContext scenario;
         private final AtomicBoolean closed = new AtomicBoolean();
 
-        private ScenarioMocks(final Object scenario) {
+        private ScenarioScope(final ScenarioContext scenario) {
             this.scenario = scenario;
         }
 

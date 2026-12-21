@@ -39,17 +39,17 @@ public class WebhookRequestHandler implements InboundRequestHandler {
         }
         log.info("Request received on route {}: {}", endpoint.get(), request);
         BufferedWebhook webhook = new BufferedWebhook(request, endpoint.get());
-        answerByMock(webhook);
+        replyByMock(webhook);
         buffer.add(webhook);
         InboundResponse response = webhook.awaitReply();
         log.info("Request {} answered with status {}", request, response.getStatus());
         return response;
     }
 
-    private void answerByMock(final BufferedWebhook webhook) {
-        mocks.findMatching(webhook.getEndpoint(), webhook.getRequest()).ifPresent(mock -> {
+    private void replyByMock(final BufferedWebhook webhook) {
+        mocks.findByRequest(webhook.getEndpoint(), webhook.getRequest()).ifPresent(mock -> {
             log.info("Mock {} answers {}", mock, webhook.getRequest());
-            webhook.reply(mock.answer());
+            webhook.reply(mock.respond());
         });
     }
 

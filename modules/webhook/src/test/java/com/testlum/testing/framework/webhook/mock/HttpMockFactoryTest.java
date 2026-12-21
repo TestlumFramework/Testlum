@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.function.UnaryOperator;
 
 import static com.testlum.testing.framework.webhook.mock.MockModelsForTest.header;
 import static com.testlum.testing.framework.webhook.mock.MockModelsForTest.inbound;
@@ -20,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 class HttpMockFactoryTest {
 
@@ -93,7 +95,8 @@ class HttpMockFactoryTest {
     void responseHasTheStatusHeadersAndBodyWithContentTypeOfTheFile() {
         Mock mock = mock("BANK", response(201, "bank_approved.json", header("X-Bank-Id", "7")));
 
-        InboundResponse response = factory.create(mock, bank, "{\"status\": \"APPROVED\"}").getResponse();
+        InboundResponse response = factory.create(mock, bank, fileContent("{\"status\": \"APPROVED\"}"))
+                .getResponse();
 
         assertEquals(201, response.getStatus());
         assertEquals(List.of("7"), response.getHeaders().get("x-bank-id"));
@@ -105,7 +108,7 @@ class HttpMockFactoryTest {
     void givenContentTypeIsKept() {
         Mock mock = mock("BANK", response(null, "bank.json", header("content-type", "application/vnd+json")));
 
-        InboundResponse response = factory.create(mock, bank, "{}").getResponse();
+        InboundResponse response = factory.create(mock, bank, fileContent("{}")).getResponse();
 
         assertEquals(200, response.getStatus());
         assertEquals(List.of("application/vnd+json"), response.getHeaders().get("Content-Type"));
@@ -113,9 +116,9 @@ class HttpMockFactoryTest {
 
     @Test
     void contentTypeOfOtherFilesIsXmlOrText() {
-        InboundResponse xml = factory.create(mock("BANK", response(null, "a.xml")), bank, "<a/>")
+        InboundResponse xml = factory.create(mock("BANK", response(null, "a.xml")), bank, fileContent("<a/>"))
                 .getResponse();
-        InboundResponse text = factory.create(mock("BANK", response(null, "a.txt")), bank, "ok")
+        InboundResponse text = factory.create(mock("BANK", response(null, "a.txt")), bank, fileContent("ok"))
                 .getResponse();
 
         assertEquals(List.of("application/xml; charset=utf-8"), xml.getHeaders().get("Content-Type"));
@@ -155,7 +158,7 @@ class HttpMockFactoryTest {
         mock.getResponse().setBody("{}");
 
         DefaultFrameworkException e = assertThrows(DefaultFrameworkException.class,
-                () -> factory.create(mock, bank, "{}"));
+                () -> factory.create(mock, bank, file -> fail("the file is read before the check")));
 
         assertTrue(e.getMessage().contains("bank_approved.json"), e.getMessage());
     }
@@ -168,6 +171,10 @@ class HttpMockFactoryTest {
         assertEquals(204, response.getStatus());
         assertEquals(0, response.getBody().length);
         assertTrue(response.getHeaders().isEmpty());
+    }
+
+    private static UnaryOperator<String> fileContent(final String content) {
+        return file -> content;
     }
 
     private List<String> inlineContentType(final String body) {

@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.UnaryOperator;
 
 public class HttpMockFactory {
 
@@ -26,9 +27,9 @@ public class HttpMockFactory {
     private static final String HTML_CONTENT_TYPE = "text/html; charset=utf-8";
     private static final String TEXT_CONTENT_TYPE = "text/plain; charset=utf-8";
 
-    public HttpMock create(final Mock mock, final WebhookEndpoint endpoint, final String fileContent) {
+    public HttpMock create(final Mock mock, final WebhookEndpoint endpoint, final UnaryOperator<String> fileReader) {
         HttpMockMatcher matcher = createMatcher(mock, endpoint);
-        return new HttpMock(mock.getAlias(), endpoint, matcher, createResponse(mock.getResponse(), fileContent));
+        return new HttpMock(mock.getAlias(), endpoint, matcher, createResponse(mock.getResponse(), fileReader));
     }
 
     private static HttpMockMatcher createMatcher(final Mock mock, final WebhookEndpoint endpoint) {
@@ -57,12 +58,13 @@ public class HttpMockFactory {
         }
     }
 
-    private static InboundResponse createResponse(final MockResponse response, final String fileContent) {
+    private static InboundResponse createResponse(final MockResponse response,
+                                                  final UnaryOperator<String> fileReader) {
         Map<String, List<String>> headers = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (MockHeader header : response.getHeader()) {
             headers.computeIfAbsent(header.getName(), name -> new ArrayList<>()).add(header.getValue());
         }
-        String body = resolveBody(response, fileContent);
+        String body = resolveBody(response, fileReader);
         if (StringUtils.isNotEmpty(body) && !headers.containsKey(HttpHeaders.CONTENT_TYPE)) {
             headers.put(HttpHeaders.CONTENT_TYPE, List.of(resolveContentType(response.getFile(), body)));
         }
@@ -70,11 +72,12 @@ public class HttpMockFactory {
         return InboundResponseFactory.of(response.getStatus(), headers, bytes);
     }
 
-    private static String resolveBody(final MockResponse response, final String fileContent) {
+    private static String resolveBody(final MockResponse response, final UnaryOperator<String> fileReader) {
+        boolean hasFile = StringUtils.isNotBlank(response.getFile());
         if (response.getBody() == null) {
-            return fileContent;
+            return hasFile ? fileReader.apply(response.getFile()) : null;
         }
-        if (StringUtils.isNotBlank(response.getFile())) {
+        if (hasFile) {
             throw new DefaultFrameworkException(ExceptionMessage.MOCK_BODY_AND_FILE, response.getFile());
         }
         return response.getBody().strip();

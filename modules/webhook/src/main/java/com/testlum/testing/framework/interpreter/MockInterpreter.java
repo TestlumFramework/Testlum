@@ -49,7 +49,7 @@ public class MockInterpreter extends AbstractInterpreter<Mock> {
         checkInboundServerIsRunning();
         Mock mock = injectCommand(o);
         WebhookEndpoint endpoint = routes.require(mock.getAlias(), dependencies.getEnvironment());
-        HttpMock httpMock = mockFactory.create(mock, endpoint, readResponseFile(mock.getResponse().getFile()));
+        HttpMock httpMock = mockFactory.create(mock, endpoint, this::readResponseFile);
         mocks.register(dependencies.getScenarioContext(), httpMock);
         reportMock(httpMock, mock, result);
     }
@@ -62,9 +62,6 @@ public class MockInterpreter extends AbstractInterpreter<Mock> {
     }
 
     private String readResponseFile(final String file) {
-        if (StringUtils.isBlank(file)) {
-            return null;
-        }
         return inject(fileSearcher.searchFileToString(file, dependencies.getFile()));
     }
 

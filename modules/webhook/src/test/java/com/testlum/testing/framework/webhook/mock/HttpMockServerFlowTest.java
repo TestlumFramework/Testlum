@@ -118,7 +118,7 @@ class HttpMockServerFlowTest {
     }
 
     private void register(final Mock mock, final String body) {
-        mocks.register(scenario, new HttpMockFactory().create(mock, bank, body));
+        mocks.register(scenario, new HttpMockFactory().create(mock, bank, file -> body));
     }
 
     private BufferedWebhook claim(final String cardNumber) {

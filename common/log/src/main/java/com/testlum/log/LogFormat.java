@@ -5,7 +5,7 @@ import org.apache.commons.lang3.StringUtils;
 public class LogFormat {
 
     private static final String TABLE_PATTERN = "%-23s|%-70s";
-    private static final String REGEX_NEW_LINE = "[\\r\\n]";
+    private static final String REGEX_NEW_LINE = "\\r\\n|\\r|\\n";
     private static final String NEW_LOG_LINE =
             String.format("%n%19s| ", StringUtils.EMPTY);
     private static final String CONTENT_FORMAT =

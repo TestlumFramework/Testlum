@@ -21,9 +21,6 @@ public abstract class AbstractOAuthTokenClient<C extends AuthStrategy> {
     //CHECKSTYLE:OFF
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
     private static final Duration READ_TIMEOUT = Duration.ofSeconds(30);
-    private static final int ERROR_DESCRIPTION_LINE_LENGTH = 75;
-    private static final String ERROR_DESCRIPTION_INDENT = "  ";
-    private static final String ERROR_DESCRIPTION_LINE_SEPARATOR = "\n";
 
     private final JacksonService jacksonService;
     private final RestClient restClient;
@@ -70,8 +67,9 @@ public abstract class AbstractOAuthTokenClient<C extends AuthStrategy> {
                     .retrieve()
                     .body(String.class);
         } catch (RestClientResponseException exception) {
-            String details = extractErrorDetails(exception.getResponseBodyAsString(), exception.getStatusCode().value(),
-                    exception.getStatusText());
+            String details = new OAuthErrorDetailsBuilder(jacksonService, supportedErrorCodes())
+                    .build(exception.getResponseBodyAsString(), exception.getStatusCode().value(),
+                            exception.getStatusText());
             throw oauthFailure(configuration.getAlias(), exception.getStatusCode().value(), details);
         } catch (RestClientException exception) {
             throw new DefaultFrameworkException(
@@ -84,7 +82,8 @@ public abstract class AbstractOAuthTokenClient<C extends AuthStrategy> {
     private OAuthTokenResponse parseTokenResponse(final String response, final String alias) {
         Map<?, ?> values = parseResponseObject(response, alias);
         if (values.containsKey("error")) {
-            throw oauthFailure(alias, HttpStatus.OK.value(), knownErrorCode(values.get("error")));
+            throw oauthFailure(alias, HttpStatus.OK.value(),
+                    OAuthErrorDetailsBuilder.knownErrorCode(values.get("error"), supportedErrorCodes()));
         }
         String accessToken = requireString(values, "access_token", alias);
         String tokenType = requireString(values, "token_type", alias);
@@ -130,65 +129,6 @@ public abstract class AbstractOAuthTokenClient<C extends AuthStrategy> {
             throw new DefaultFrameworkException(ExceptionMessage.OAUTH_TOKEN_EXPIRES_IN_INVALID, providerName(), alias);
         }
         return ((Number) value).longValue();
-    }
-
-    private String extractErrorDetails(final String responseBody, final int statusCode, final String statusText) {
-        if (StringUtils.isNotBlank(responseBody)) {
-            try {
-                Object parsed = jacksonService.readValue(responseBody, Object.class);
-                if (parsed instanceof Map<?, ?> values) {
-                    String errorCode = knownErrorCode(values.get("error"));
-                    Object rawDescription = values.get("error_description");
-                    if (rawDescription instanceof String description && StringUtils.isNotBlank(description)) {
-                        return "(" + errorCode + ")" + ERROR_DESCRIPTION_LINE_SEPARATOR
-                                + formatErrorDescription(description);
-                    }
-                    if (!"unknown_error".equals(errorCode)) {
-                        return "(" + errorCode + ")";
-                    }
-                }
-            } catch (DefaultFrameworkException ignored) {
-                return fallbackErrorDetails(statusCode, statusText);
-            }
-        }
-        return fallbackErrorDetails(statusCode, statusText);
-    }
-
-    private String fallbackErrorDetails(final int statusCode, final String statusText) {
-        return "(" + StringUtils.defaultIfBlank(statusText, String.valueOf(statusCode)) + ")";
-    }
-
-    private String formatErrorDescription(final String description) {
-        String normalized = description.replaceAll("\\s+", " ").trim();
-        StringBuilder formatted = new StringBuilder();
-        for (String sentence : normalized.split("(?<=[.!?])\\s+")) {
-            if (!formatted.isEmpty()) {
-                formatted.append(ERROR_DESCRIPTION_LINE_SEPARATOR);
-            }
-            appendWrappedSentence(formatted, sentence);
-        }
-        return formatted.toString();
-    }
-
-    private void appendWrappedSentence(final StringBuilder formatted, final String sentence) {
-        String[] words = sentence.split(" ");
-        int lineLength = 0;
-        formatted.append(ERROR_DESCRIPTION_INDENT);
-        for (String word : words) {
-            if (lineLength > 0 && lineLength + 1 + word.length() > ERROR_DESCRIPTION_LINE_LENGTH) {
-                formatted.append(ERROR_DESCRIPTION_LINE_SEPARATOR).append(ERROR_DESCRIPTION_INDENT);
-                lineLength = 0;
-            } else if (lineLength > 0) {
-                formatted.append(' ');
-                lineLength++;
-            }
-            formatted.append(word);
-            lineLength += word.length();
-        }
-    }
-
-    private String knownErrorCode(final Object error) {
-        return error instanceof String code && supportedErrorCodes().contains(code) ? code : "unknown_error";
     }
 
     // CHECKSTYLE:ON

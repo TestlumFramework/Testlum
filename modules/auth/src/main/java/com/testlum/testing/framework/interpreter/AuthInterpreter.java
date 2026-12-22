@@ -1,5 +1,6 @@
 package com.testlum.testing.framework.interpreter;
 
+import com.testlum.log.LogFormat;
 import com.testlum.testing.framework.constant.ExceptionMessage;
 import com.testlum.testing.framework.auth.AuthFactory;
 import com.testlum.testing.framework.auth.AuthenticationStrategy;
@@ -10,10 +11,12 @@ import com.testlum.testing.framework.interpreter.lib.InterpreterDependencies;
 import com.testlum.testing.framework.interpreter.lib.InterpreterForClass;
 import com.testlum.testing.framework.report.CommandResult;
 import com.testlum.testing.model.scenario.Auth;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 import java.util.Map;
 
+@Slf4j
 @InterpreterForClass(Auth.class)
 public class AuthInterpreter extends AbstractInterpreter<Auth> {
 
@@ -77,9 +80,16 @@ public class AuthInterpreter extends AbstractInterpreter<Auth> {
     }
 
     private void cleanupAuth(final AuthenticationStrategy strategy, final Auth auth, final Throwable failure) {
-        if (auth.isAutoLogout()) {
-            logout(strategy, failure);
+        if (!auth.isAutoLogout()) {
+            return;
         }
+        logAutoLogoutStep();
+        logout(strategy, failure);
+    }
+
+    private void logAutoLogoutStep() {
+        int stepNumber = dependencies.getPosition().incrementAndGet();
+        log.info(LogFormat.withYellow("--------- Scenario step #{} - Auto logout ---------"), stepNumber);
     }
 
     private Auth prepareAuthCommand(final Auth command) {

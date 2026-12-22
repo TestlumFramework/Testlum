@@ -205,8 +205,19 @@ jobs:
             -t $image .
           if ($LASTEXITCODE -ne 0) { throw "docker build failed" }
 
-          docker push $image
-          if ($LASTEXITCODE -ne 0) { throw "docker push failed" }
+          $maxAttempts = 5
+          for ($attempt = 1; $attempt -le $maxAttempts; $attempt++) {
+            docker push $image
+            if ($LASTEXITCODE -eq 0) { 
+              break 
+            }
+            if ($attempt -eq $maxAttempts) { 
+              throw "docker push failed after $maxAttempts attempts" 
+            }
+            $delay = 15 * $attempt
+            Write-Host "::warning::docker push failed (attempt $attempt/$maxAttempts), retrying in ${delay}s"
+            Start-Sleep -Seconds $delay
+          }
 
   publish-manifest:
     runs-on: ubuntu-latest

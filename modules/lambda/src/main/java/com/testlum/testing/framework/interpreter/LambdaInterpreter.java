@@ -85,7 +85,7 @@ public class LambdaInterpreter extends AbstractInterpreter<Lambda> {
         validateBody(expected, response.payload().asUtf8String(), httpValidator, result);
         validateHeaders(expected, response.sdkHttpResponse().headers(), httpValidator);
         httpValidator.validateCode(expected.getCode(), response.sdkHttpResponse().statusCode());
-        httpValidator.rethrowOnErrors();
+        httpValidator.rethrowOnErrors(result);
     }
 
     private void validateBody(final Response expected,

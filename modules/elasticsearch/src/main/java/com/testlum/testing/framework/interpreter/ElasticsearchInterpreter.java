@@ -80,7 +80,7 @@ public class ElasticsearchInterpreter extends AbstractInterpreter<Elasticsearch>
         httpValidator.validateCode(expected.getCode(), actual.getStatusLine().getStatusCode());
         validateHeadersIfExists(expected, actual, httpValidator);
         validateBodyIfFile(expected, actual, httpValidator, result);
-        httpValidator.rethrowOnErrors();
+        httpValidator.rethrowOnErrors(result);
     }
 
     private void validateBodyIfFile(final ElasticSearchResponse expectedResponse,

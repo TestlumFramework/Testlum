@@ -3,6 +3,8 @@ package com.testlum.testing.framework.interpreter.lib.http;
 import com.testlum.testing.framework.exception.ComparisonException;
 import com.testlum.testing.framework.exception.DefaultFrameworkException;
 import com.testlum.testing.framework.interpreter.lib.AbstractInterpreter;
+import com.testlum.testing.framework.report.CommandResult;
+import com.testlum.testing.framework.report.CommandResultHelper;
 import com.testlum.testing.framework.util.StringPrettifier;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.Strings;
@@ -24,10 +26,12 @@ public final class HttpValidator {
     private final AbstractInterpreter<?> interpreter;
     private final StringPrettifier prettifier;
 
+    private Mismatch lastMismatch;
+
     public void validateCode(final int expectedCode, final int actualCode) {
         if (expectedCode != actualCode) {
             result.add(String.format(HTTP_CODE_EXPECTED_BUT_WAS, expectedCode, actualCode));
-            interpreter.save(String.valueOf(actualCode));
+            saveMismatch(String.valueOf(expectedCode), String.valueOf(actualCode));
         }
     }
 
@@ -55,7 +59,12 @@ public final class HttpValidator {
         String actual = interpreter.toString(actualHeaderMap);
         result.add(String.format(HTTP_HEADERS_EXPECTED_BUT_WAS,
                 prettifier.cut(expected), prettifier.cut(actual)));
+        saveMismatch(expected, actual);
+    }
+
+    private void saveMismatch(final String expected, final String actual) {
         interpreter.save(actual);
+        lastMismatch = new Mismatch(expected, actual);
     }
 
     public void validateBody(final String expectedBody, final String actualBody) {
@@ -70,15 +79,32 @@ public final class HttpValidator {
                     .withMode(isStrict)
                     .exec();
         } catch (ComparisonException e) {
+            lastMismatch = null;
             result.add(String.format(HTTP_BODY_EXPECTED_BUT_WAS,
                     prettifier.asJsonResult(prettifier.cut(expectedBody)),
                     prettifier.asJsonResult(prettifier.cut(actualBody))));
         }
     }
 
-    public void rethrowOnErrors() {
+    /**
+     * Fails the step when anything did not match. The step then reports the mismatch that was saved last, so its
+     * expected and actual agree with the generated actual file rather than always showing the body.
+     */
+    public void rethrowOnErrors(final CommandResult commandResult) {
         if (!result.isEmpty()) {
+            reportLastMismatch(commandResult);
             throw new DefaultFrameworkException(result);
         }
+    }
+
+    private void reportLastMismatch(final CommandResult commandResult) {
+        if (lastMismatch != null) {
+            commandResult.setExpected(prettifier.asJsonResult(lastMismatch.expected()));
+            commandResult.setActual(prettifier.asJsonResult(lastMismatch.actual()));
+            commandResult.getMetadata().remove(CommandResultHelper.EXPECTED_SOURCE);
+        }
+    }
+
+    private record Mismatch(String expected, String actual) {
     }
 }

@@ -76,32 +76,48 @@ public class RootTest {
         UiLogUtil uiLogUtil = ctx.getBean(UiLogUtil.class);
         uiLogUtil.logScenarioDetails(args, args.getException(), ignore ? Color.YELLOW : Color.GREEN);
         if (!ignore) {
-            if (args.getScenario().getSettings().isTruncateStorages()) {
-                SystemDataStoreCleaner systemDataStoreCleaner = ctx.getBean(SystemDataStoreCleaner.class);
-
-                AliasToStorageOperation aliasToStorageOperation = ctx.getBean(AliasToStorageOperation.class);
-                systemDataStoreCleaner.clearAll(aliasToStorageOperation);
-            }
-            runInstructions(args);
+            setTestScenarioResult(runReportingFailure(args));
         } else {
             String cause = args.getException().getMessage();
             ctx.getBean(ReportingService.class).onScenarioFinished(SkippedScenarioResults.of(args, cause));
         }
     }
 
-    private void runInstructions(final ScenarioArguments args) {
+    /**
+     * A failure that leaves the scenario without a result (e.g. its browser or device could not be started) is
+     * reported as a failed scenario and rethrown as is, so the run summary still describes the original failure.
+     */
+    private ScenarioResult runReportingFailure(final ScenarioArguments args) {
+        long startedAt = System.currentTimeMillis();
         StopWatch stopWatch = StopWatch.createStarted();
-        ScenarioRunner scenarioRunner = new ScenarioRunner(args, ctx);
-        ScenarioResult result = scenarioRunner.run();
-        stopWatch.stop();
-        result.setExecutionTime(stopWatch.getDuration().toMillis());
-        setTestScenarioResult(result);
+        try {
+            truncateStorages(args);
+            ScenarioResult result = new ScenarioRunner(args, ctx).run();
+            result.setExecutionTime(stopWatch.getDuration().toMillis());
+            return result;
+        } catch (Throwable e) {
+            ScenarioResult result = SkippedScenarioResults.failed(args, e);
+            result.setStartedAt(startedAt);
+            result.setExecutionTime(stopWatch.getDuration().toMillis());
+            reportResult(result);
+            throw e;
+        }
+    }
+
+    private void truncateStorages(final ScenarioArguments args) {
+        if (args.getScenario().getSettings().isTruncateStorages()) {
+            SystemDataStoreCleaner systemDataStoreCleaner = ctx.getBean(SystemDataStoreCleaner.class);
+            systemDataStoreCleaner.clearAll(ctx.getBean(AliasToStorageOperation.class));
+        }
+    }
+
+    private void reportResult(final ScenarioResult result) {
+        ctx.getBean(GlobalScenarioStatCollector.class).addResult(result);
+        ctx.getBean(ReportingService.class).onScenarioFinished(result);
     }
 
     private void setTestScenarioResult(final ScenarioResult result) {
-        GlobalScenarioStatCollector globalScenarioStatCollector = ctx.getBean(GlobalScenarioStatCollector.class);
-        globalScenarioStatCollector.addResult(result);
-        ctx.getBean(ReportingService.class).onScenarioFinished(result);
+        reportResult(result);
         if (StringUtils.isNotBlank(result.getCause())) {
             String[] lines = result.getCause().split(System.lineSeparator());
             String message = result.getPath() + " - " + lines[0];

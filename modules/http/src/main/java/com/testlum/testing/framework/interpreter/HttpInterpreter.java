@@ -82,7 +82,7 @@ public class HttpInterpreter extends AbstractInterpreter<Http> {
         httpValidator.validateCode(expected.getCode(), actual.getCode());
         validateHeaders(expected, actual, httpValidator);
         validateBody(expected, actualBody, httpValidator, result);
-        httpValidator.rethrowOnErrors();
+        httpValidator.rethrowOnErrors(result);
     }
 
     private void validateBody(final Response expected,

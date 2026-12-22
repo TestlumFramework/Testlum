@@ -1,7 +1,9 @@
 package com.testlum.testing.framework.scenario;
 
+import com.testlum.testing.framework.exception.FormattedFailure;
 import com.testlum.testing.model.scenario.Scenario;
 import com.testlum.testing.report.ScenarioResult;
+import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
 
@@ -20,7 +22,25 @@ public final class SkippedScenarioResults {
      * @return a skipped result carrying the scenario's identity and run axes
      */
     public static ScenarioResult of(final ScenarioArguments args, final String cause) {
-        ScenarioResult result = skipped(args.getFile().getPath(), cause);
+        return withRunDetails(args, skipped(args.getFile().getPath(), cause));
+    }
+
+    /**
+     * @param args    arguments of a scenario that broke before producing a result (e.g. its device did not start)
+     * @param failure what broke it
+     * @return a failed result carrying the scenario's identity and run axes
+     */
+    public static ScenarioResult failed(final ScenarioArguments args, final Throwable failure) {
+        return withRunDetails(args, notRun(args.getFile().getPath(), causeOf(failure), false));
+    }
+
+    private static String causeOf(final Throwable failure) {
+        FormattedFailure formatted = FormattedFailure.findIn(failure);
+        String cause = formatted == null ? failure.getMessage() : formatted.describe();
+        return StringUtils.isBlank(cause) ? failure.getClass().getSimpleName() : cause;
+    }
+
+    private static ScenarioResult withRunDetails(final ScenarioArguments args, final ScenarioResult result) {
         setScenarioDetails(args.getScenario(), result);
         result.setBrowser(args.getBrowser());
         result.setMobilebrowserDevice(args.getMobileBrowserDevice());

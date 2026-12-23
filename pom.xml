@@ -390,6 +390,16 @@
             </dependency>
             <dependency>
                 <groupId>com.testlum</groupId>
+                <artifactId>testlum-totp</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.testlum</groupId>
+                <artifactId>testlum-totp-util</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.testlum</groupId>
                 <artifactId>testlum-web</artifactId>
                 <version>${project.version}</version>
             </dependency>

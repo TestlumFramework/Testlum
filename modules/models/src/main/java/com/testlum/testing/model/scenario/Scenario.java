@@ -111,6 +111,7 @@ public class Scenario {
         @XmlElement(name = "twilio", type = Twilio.class),
         @XmlElement(name = "ai", type = Ai.class),
         @XmlElement(name = "webhook", type = Webhook.class),
+        @XmlElement(name = "mock", type = Mock.class),
     })
     protected List<AbstractCommand> commands;
 
@@ -215,6 +216,7 @@ public class Scenario {
      * {@link Twilio }
      * {@link Ai }
      * {@link Webhook }
+     * {@link Mock }
      *
      * 
      */

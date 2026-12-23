@@ -91,7 +91,8 @@ public class Repeat
         @XmlElement(name = "shell", type = Shell.class),
         @XmlElement(name = "smtp", type = Smtp.class),
         @XmlElement(name = "twilio", type = Twilio.class),
-        @XmlElement(name = "webhook", type = Webhook.class)
+        @XmlElement(name = "webhook", type = Webhook.class),
+        @XmlElement(name = "mock", type = Mock.class)
     })
     protected List<AbstractCommand> commands;
     @XmlAttribute(name = "times")

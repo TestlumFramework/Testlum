@@ -20,8 +20,11 @@ import com.testlum.testing.model.global_config.AppiumCapabilities;
 import com.testlum.testing.model.global_config.ClickhouseIntegration;
 import com.testlum.testing.model.global_config.DynamoIntegration;
 import com.testlum.testing.model.global_config.ElasticsearchIntegration;
+import com.testlum.testing.model.global_config.GlobalTestConfiguration;
 import com.testlum.testing.model.global_config.GraphqlIntegration;
+import com.testlum.testing.model.global_config.HttpRoute;
 import com.testlum.testing.model.global_config.HttpRoutes;
+import com.testlum.testing.model.global_config.HttpServer;
 import com.testlum.testing.model.global_config.Integration;
 import com.testlum.testing.model.global_config.Integrations;
 import com.testlum.testing.model.global_config.KafkaIntegration;
@@ -84,6 +87,7 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
     private final GlobalVariationsProvider globalVariationsProvider;
     private final UiConfig uiConfig;
     private final UIConfiguration uiConfigs;
+    private final GlobalTestConfiguration globalTestConfiguration;
     private final Routes routes;
 
     private Map<AbstractCommandPredicate, AbstractCommandValidator> abstractCommandValidatorsMap;
@@ -122,6 +126,7 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
 
     private void registerRouteValidators(final Map<AbstractCommandPredicate, AbstractCommandValidator> map) {
         map.put(o -> o instanceof Webhook, (f, c) -> validateWebhook(f, (Webhook) c));
+        map.put(o -> o instanceof Mock, (f, c) -> validateMock(f, (Mock) c));
     }
 
     private void validateAuth(final Auth auth, final Integrations i) {
@@ -136,20 +141,44 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
     }
 
     private void validateWebhook(final File f, final Webhook webhook) {
-        validateHttpRouteAlias(webhook.getAlias());
+        validateHttpRoute("webhook", webhook.getAlias());
         validateFileIfExist(f, webhook.getExpected());
     }
 
-    private void validateHttpRouteAlias(final String alias) {
-        boolean enabled = Optional.ofNullable(routes)
+    private void validateMock(final File f, final Mock mock) {
+        validateMockRequest(mock, validateHttpRoute("mock", mock.getAlias()));
+        MockResponse response = mock.getResponse();
+        if (StringUtils.isNotBlank(response.getFile()) && Objects.nonNull(response.getBody())) {
+            throw new DefaultFrameworkException(ExceptionMessage.MOCK_BODY_AND_FILE, response.getFile());
+        }
+        validateFileIfExist(f, response.getFile());
+    }
+
+    private void validateMockRequest(final Mock mock, final HttpRoute route) {
+        if (Objects.nonNull(mock.getMethod()) && Objects.nonNull(route.getMethod())
+                && !route.getMethod().value().equals(mock.getMethod())) {
+            throw new DefaultFrameworkException(ExceptionMessage.MOCK_METHOD_NOT_ROUTED,
+                    mock.getMethod(), mock.getAlias(), route.getMethod().value());
+        }
+        if (Objects.nonNull(mock.getMatchValue()) && Objects.isNull(route.getMatcher())) {
+            throw new DefaultFrameworkException(ExceptionMessage.MOCK_MATCH_VALUE_WITHOUT_MATCHER,
+                    mock.getAlias(), mock.getMatchValue());
+        }
+    }
+
+    private HttpRoute validateHttpRoute(final String command, final String alias) {
+        HttpServer server = globalTestConfiguration.getHttpServer();
+        if (Objects.isNull(server) || !server.isEnabled()) {
+            throw new DefaultFrameworkException(ExceptionMessage.HTTP_SERVER_DISABLED, command);
+        }
+        return Optional.ofNullable(routes)
                 .map(Routes::getHttp)
                 .map(HttpRoutes::getRoute)
                 .orElseGet(List::of)
                 .stream()
-                .anyMatch(route -> route.isEnabled() && route.getAlias().equals(alias));
-        if (!enabled) {
-            throw new DefaultFrameworkException(ExceptionMessage.HTTP_ROUTE_NOT_FOUND, alias);
-        }
+                .filter(route -> route.isEnabled() && route.getAlias().equals(alias))
+                .findFirst()
+                .orElseThrow(() -> new DefaultFrameworkException(ExceptionMessage.HTTP_ROUTE_NOT_FOUND, alias));
     }
 
     private void validateGraphql(final File f, final Graphql gql, final Integrations i) {

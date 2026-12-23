@@ -1,5 +1,6 @@
 package com.testlum.testing.framework.webhook;
 
+import com.testlum.testing.framework.constant.ExceptionMessage;
 import com.testlum.testing.framework.exception.DefaultFrameworkException;
 import org.springframework.web.util.pattern.PathPattern;
 
@@ -29,22 +30,18 @@ public class HttpRouteRegistry {
             endpoints.add(endpoint);
             route = endpoint;
         } else if (!route.sameSettingsAs(endpoint)) {
-            throw duplicateRouteException(env, alias, endpoint);
+            throw new DefaultFrameworkException(ExceptionMessage.HTTP_ROUTE_SETTINGS_CONFLICT, alias, env, endpoint);
         }
         byAliasAndEnv.put(key(alias, env), route);
     }
 
-    private DefaultFrameworkException duplicateRouteException(final String env, final String alias,
-                                                              final WebhookEndpoint endpoint) {
-        return new DefaultFrameworkException(
-                String.format("Http route '%s' (env '%s') receives %s, which another http route already receives "
-                        + "with other settings. Http routes with the same method and path must have the same "
-                        + "matcher and the same names of path variables",
-                        alias, env, endpoint));
-    }
-
     public Optional<WebhookEndpoint> find(final String alias, final String env) {
         return Optional.ofNullable(byAliasAndEnv.get(key(alias, env)));
+    }
+
+    public WebhookEndpoint require(final String alias, final String env) {
+        return find(alias, env).orElseThrow(() ->
+                new DefaultFrameworkException(ExceptionMessage.HTTP_ROUTE_NOT_FOUND_IN_ENV, alias, env));
     }
 
     public Optional<WebhookEndpoint> findByRequest(final String requestMethod, final String requestPath) {

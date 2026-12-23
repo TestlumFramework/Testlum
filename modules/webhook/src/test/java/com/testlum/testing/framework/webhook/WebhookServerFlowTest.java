@@ -1,6 +1,7 @@
 package com.testlum.testing.framework.webhook;
 
 import com.testlum.testing.framework.inbound.server.server.impl.JdkInboundServer;
+import com.testlum.testing.framework.webhook.mock.HttpMockRegistry;
 import com.testlum.testing.framework.webhook.matcher.WebhookMatchStrategy;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,7 +34,8 @@ class WebhookServerFlowTest {
     void startServerAndScenario() {
         HttpRouteRegistry registry = new HttpRouteRegistry();
         registry.register("dev", "PAYMENT", endpoint);
-        server = new JdkInboundServer(true, "127.0.0.1", 0, 10, new WebhookRequestHandler(registry, buffer));
+        server = new JdkInboundServer(true, "127.0.0.1", 0, 10,
+                new WebhookRequestHandler(registry, buffer, new HttpMockRegistry()));
         server.start();
         scenario = buffer.scenarioStarted();
     }

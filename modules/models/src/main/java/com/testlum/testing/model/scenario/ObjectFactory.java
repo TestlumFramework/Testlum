@@ -1469,4 +1469,28 @@ public class ObjectFactory {
         return new WebhookHeaders();
     }
 
+    /**
+     * Create an instance of {@link Mock }
+     *
+     */
+    public Mock createMock() {
+        return new Mock();
+    }
+
+    /**
+     * Create an instance of {@link MockResponse }
+     *
+     */
+    public MockResponse createMockResponse() {
+        return new MockResponse();
+    }
+
+    /**
+     * Create an instance of {@link MockHeader }
+     *
+     */
+    public MockHeader createMockHeader() {
+        return new MockHeader();
+    }
+
 }

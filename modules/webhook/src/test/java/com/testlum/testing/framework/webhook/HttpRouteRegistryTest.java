@@ -24,6 +24,18 @@ class HttpRouteRegistryTest {
     }
 
     @Test
+    void requireFailsForAliasNotConfiguredInTheEnvironment() {
+        HttpRouteRegistry registry = new HttpRouteRegistry();
+        WebhookEndpoint pay = endpoint("/hooks/pay", WebhookMatcherType.NONE, null);
+        registry.register("dev", "PAYMENT", pay);
+
+        assertSame(pay, registry.require("PAYMENT", "dev"));
+        DefaultFrameworkException e = assertThrows(DefaultFrameworkException.class,
+                () -> registry.require("PAYMENT", "prod"));
+        assertTrue(e.getMessage().contains("'PAYMENT'") && e.getMessage().contains("'prod'"), e.getMessage());
+    }
+
+    @Test
     void samePathWithDifferentSettingsIsRejected() {
         HttpRouteRegistry registry = new HttpRouteRegistry();
         registry.register("dev", "A", endpoint("/hooks/pay", WebhookMatcherType.NONE, null));

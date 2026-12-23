@@ -9,6 +9,7 @@ import com.testlum.testing.framework.inbound.server.server.impl.JdkInboundServer
 import com.testlum.testing.framework.webhook.HttpRouteRegistry;
 import com.testlum.testing.framework.webhook.WebhookBuffer;
 import com.testlum.testing.framework.webhook.WebhookRequestHandler;
+import com.testlum.testing.framework.webhook.mock.HttpMockRegistry;
 import com.testlum.testing.logger.ConfigurationLogger;
 import com.testlum.testing.model.global_config.GlobalTestConfiguration;
 import com.testlum.testing.model.global_config.HttpServer;
@@ -25,8 +26,9 @@ public class InboundServerConfiguration {
 
     @Bean
     public InboundRequestHandler inboundRequestHandler(final HttpRouteRegistry httpRouteRegistry,
-                                                       final WebhookBuffer webhookBuffer) {
-        return new WebhookRequestHandler(httpRouteRegistry, webhookBuffer);
+                                                       final WebhookBuffer webhookBuffer,
+                                                       final HttpMockRegistry httpMockRegistry) {
+        return new WebhookRequestHandler(httpRouteRegistry, webhookBuffer, httpMockRegistry);
     }
 
     @Bean

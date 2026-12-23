@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<x:schema xmlns:x="http://www.w3.org/2001/XMLSchema"
+          xmlns:tns="http://www.testlum.com/testing/model/scenario"
+          xmlns:jaxb="https://jakarta.ee/xml/ns/jaxb"
+          targetNamespace="http://www.testlum.com/testing/model/scenario"
+          elementFormDefault="qualified" jaxb:version="3.0">
+
+    <x:include schemaLocation="shared.xsd"/>
+
+    <x:complexType name="mock">
+        <x:complexContent>
+            <x:extension base="tns:abstractCommand">
+                <x:sequence>
+                    <x:element name="response" type="tns:mockResponse"/>
+                </x:sequence>
+                <x:attribute name="alias" type="tns:aliasPattern" use="required"/>
+                <x:attribute name="method">
+                    <x:simpleType>
+                        <x:restriction base="x:string">
+                            <x:enumeration value="GET"/>
+                            <x:enumeration value="POST"/>
+                            <x:enumeration value="PUT"/>
+                            <x:enumeration value="PATCH"/>
+                            <x:enumeration value="DELETE"/>
+                            <x:enumeration value="HEAD"/>
+                            <x:enumeration value="OPTIONS"/>
+                            <x:enumeration value="TRACE"/>
+                        </x:restriction>
+                    </x:simpleType>
+                </x:attribute>
+                <x:attribute name="matchValue" type="tns:nonEmptyString"/>
+            </x:extension>
+        </x:complexContent>
+    </x:complexType>
+
+    <x:complexType name="mockResponse">
+        <x:sequence>
+            <x:element name="header" type="tns:mockHeader" minOccurs="0" maxOccurs="unbounded"/>
+            <x:element name="body" type="x:string" minOccurs="0" />
+        </x:sequence>
+        <x:attribute name="status" type="tns:codePattern" default="200"/>
+        <x:attribute name="file" type="tns:nonEmptyString" />
+    </x:complexType>
+
+    <x:complexType name="mockHeader">
+        <x:attribute name="name" type="tns:nonEmptyString" use="required"/>
+        <x:attribute name="value" type="x:string" use="required"/>
+    </x:complexType>
+
+</x:schema>

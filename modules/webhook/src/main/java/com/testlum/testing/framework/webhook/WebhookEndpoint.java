@@ -1,12 +1,11 @@
 package com.testlum.testing.framework.webhook;
 
+import com.testlum.testing.framework.constant.ExceptionMessage;
 import com.testlum.testing.framework.exception.DefaultFrameworkException;
 import com.testlum.testing.framework.util.WebhookUrlUtil;
 import lombok.Getter;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.http.server.PathContainer;
 import org.springframework.web.util.pattern.PathPattern;
-import org.springframework.web.util.pattern.PathPatternParser;
 import org.springframework.web.util.pattern.PatternParseException;
 
 import java.util.LinkedHashSet;
@@ -26,8 +25,6 @@ import java.util.stream.Collectors;
 @Getter
 public final class WebhookEndpoint {
 
-    private static final PathContainer.Options PATH_OPTIONS = PathContainer.Options.create('/', false);
-    private static final PathPatternParser PATTERN_PARSER = createPatternParser();
     private static final Pattern PATH_VARIABLE = Pattern.compile("\\{(\\*?)([^/{}:]+)(:(?:[^{}]|\\{[^{}]*})*)?}");
     private static final String ANY_METHOD = "*";
     private static final int CATCH_ALL = 1;
@@ -61,14 +58,8 @@ public final class WebhookEndpoint {
         this.pathVariables = findPathVariables(this.path);
         this.routingKey = Objects.toString(this.method, ANY_METHOD) + " " + eraseVariableNames(this.path);
         if (this.matcherType == WebhookMatcherType.PATH_VAR && !pathVariables.contains(matcherKey)) {
-            throw cannotMatchPathException(matcherKey);
+            throw new DefaultFrameworkException(ExceptionMessage.ROUTE_PATH_VAR_NOT_IN_PATH, matcherKey, path);
         }
-    }
-
-    private DefaultFrameworkException cannotMatchPathException(final String matcherKey) {
-        return new DefaultFrameworkException(
-                String.format("Route matcher byPathVar '%s' is not a {variable} of the route path '%s'",
-                        matcherKey, path));
     }
 
     public boolean matches(final String requestMethod, final String requestPath) {
@@ -84,14 +75,14 @@ public final class WebhookEndpoint {
     }
 
     public boolean matchesPath(final String requestPath) {
-        return pathPattern.matches(toPathContainer(requestPath));
+        return pathPattern.matches(WebhookUrlUtil.toPathContainer(requestPath));
     }
 
     /**
      * Values of the path variables in #requestPath, or an empty map if this endpoint doesn't match it.
      */
     public Map<String, String> extractPathVariables(final String requestPath) {
-        PathPattern.PathMatchInfo matchInfo = pathPattern.matchAndExtract(toPathContainer(requestPath));
+        PathPattern.PathMatchInfo matchInfo = pathPattern.matchAndExtract(WebhookUrlUtil.toPathContainer(requestPath));
         return matchInfo == null ? Map.of() : matchInfo.getUriVariables();
     }
 
@@ -105,22 +96,12 @@ public final class WebhookEndpoint {
                 && Objects.equals(matcherKey, other.matcherKey);
     }
 
-    private static PathContainer toPathContainer(final String requestPath) {
-        return PathContainer.parsePath(WebhookUrlUtil.normalizePath(requestPath), PATH_OPTIONS);
-    }
-
-    private static PathPatternParser createPatternParser() {
-        PathPatternParser parser = new PathPatternParser();
-        parser.setPathOptions(PATH_OPTIONS);
-        return parser;
-    }
-
     private static PathPattern parsePattern(final String path) {
         try {
-            return PATTERN_PARSER.parse(path);
+            return WebhookUrlUtil.parsePathPattern(path);
         } catch (PatternParseException e) {
-            throw new DefaultFrameworkException(String.format(
-                    "Route path '%s' is not a valid path pattern: %s", path, e.getMessage()), e);
+            throw new DefaultFrameworkException(
+                    String.format(ExceptionMessage.ROUTE_PATH_INVALID, path, e.getMessage()), e);
         }
     }
 

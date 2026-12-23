@@ -20,6 +20,8 @@ class WebhookEndpointTest {
         assertEquals("/hooks/payment", WebhookUrlUtil.normalizePath("hooks/payment"));
         assertEquals("/", WebhookUrlUtil.normalizePath(""));
         assertEquals("/hooks/payment", endpoint(" /hooks/payment/ ", WebhookMatcherType.NONE, null).getPath());
+        assertEquals("/hooks/payment", endpoint("hooks/payment", WebhookMatcherType.NONE, null).getPath());
+        assertEquals("/", endpoint("/", WebhookMatcherType.NONE, null).getPath());
     }
 
     @Test

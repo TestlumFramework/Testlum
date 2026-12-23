@@ -15,14 +15,18 @@ import com.testlum.testing.framework.xml.XMLValidator;
 import com.testlum.testing.model.global_config.Api;
 import com.testlum.testing.model.global_config.Apis;
 import com.testlum.testing.model.global_config.ClickhouseIntegration;
+import com.testlum.testing.model.global_config.GlobalTestConfiguration;
+import com.testlum.testing.model.global_config.HttpServer;
 import com.testlum.testing.model.global_config.DynamoIntegration;
 import com.testlum.testing.model.global_config.ElasticsearchIntegration;
 import com.testlum.testing.model.global_config.GraphqlIntegration;
+import com.testlum.testing.model.global_config.HttpMethod;
 import com.testlum.testing.model.global_config.HttpRoute;
 import com.testlum.testing.model.global_config.HttpRoutes;
 import com.testlum.testing.model.global_config.Integrations;
 import com.testlum.testing.model.global_config.KafkaIntegration;
 import com.testlum.testing.model.global_config.LambdaIntegration;
+import com.testlum.testing.model.global_config.Matcher;
 import com.testlum.testing.model.global_config.MongoIntegration;
 import com.testlum.testing.model.global_config.MysqlIntegration;
 import com.testlum.testing.model.global_config.OracleIntegration;
@@ -91,6 +95,8 @@ class ScenarioValidatorTest {
     private UiConfig uiConfig;
     @Mock
     private UIConfiguration uiConfigs;
+    @Mock
+    private GlobalTestConfiguration globalTestConfiguration;
 
     private Routes routes;
 
@@ -102,7 +108,7 @@ class ScenarioValidatorTest {
         validator = new ScenarioValidator(
                 integrations, mobileUtil, integrationsUtil, testResourceSettings,
                 httpUtil, fileSearcher, sendGridUtil, browserUtil,
-                datasetValidator, globalVariationsProvider, uiConfig, uiConfigs, routes
+                datasetValidator, globalVariationsProvider, uiConfig, uiConfigs, globalTestConfiguration, routes
         );
         validator.init();
     }
@@ -199,17 +205,20 @@ class ScenarioValidatorTest {
     }
 
     @Nested
-    class WebhookRouteValidation {
+    class HttpRouteCommandValidation {
 
         @Test
-        void webhookOfEnabledHttpRouteIsValid() {
+        void webhookAndMockOfEnabledHttpRouteAreValid() {
+            httpServer(true);
             routes.setHttp(httpRoutes(httpRoute("PAYMENTS", true)));
 
-            assertDoesNotThrow(() -> validator.validate(createScenario(true, webhook("PAYMENTS")), xmlFile()));
+            Scenario scenario = createScenario(true, webhook("PAYMENTS"), mockStep("PAYMENTS"));
+            assertDoesNotThrow(() -> validator.validate(scenario, xmlFile()));
         }
 
         @Test
         void webhookOfUnknownRouteIsRejected() {
+            httpServer(true);
             routes.setHttp(httpRoutes(httpRoute("PAYMENTS", true)));
 
             DefaultFrameworkException e = assertThrows(DefaultFrameworkException.class,
@@ -220,6 +229,7 @@ class ScenarioValidatorTest {
 
         @Test
         void webhookOfDisabledRouteIsRejected() {
+            httpServer(true);
             routes.setHttp(httpRoutes(httpRoute("PAYMENTS", false)));
 
             assertThrows(DefaultFrameworkException.class,
@@ -227,9 +237,74 @@ class ScenarioValidatorTest {
         }
 
         @Test
+        void mockOfDisabledRouteIsRejected() {
+            httpServer(true);
+            routes.setHttp(httpRoutes(httpRoute("BANK", false), httpRoute("SHOP", true)));
+
+            DefaultFrameworkException e = assertThrows(DefaultFrameworkException.class,
+                    () -> validator.validate(createScenario(true, mockStep("BANK")), xmlFile()));
+            assertTrue(e.getMessage().contains("BANK"), e.getMessage());
+            assertTrue(e.getMessage().contains("routes.xml"), e.getMessage());
+        }
+
+        @Test
+        void mockMethodMustBeTheRouteMethodIfTheRouteHasOne() {
+            httpServer(true);
+            HttpRoute payments = httpRoute("PAYMENTS", true);
+            payments.setMethod(HttpMethod.POST);
+            routes.setHttp(httpRoutes(payments, httpRoute("BANK", true)));
+
+            assertDoesNotThrow(() -> validator.validate(
+                    createScenario(true, mockStep("PAYMENTS", "POST", null), mockStep("BANK", "GET", null)),
+                    xmlFile()));
+            DefaultFrameworkException e = assertThrows(DefaultFrameworkException.class, () -> validator.validate(
+                    createScenario(true, mockStep("PAYMENTS", "GET", null)), xmlFile()));
+            assertTrue(e.getMessage().contains("Mock method GET would never get a request"), e.getMessage());
+            assertTrue(e.getMessage().contains("<PAYMENTS> takes only POST requests"), e.getMessage());
+        }
+
+        @Test
+        void mockMatchValueNeedsTheRouteMatcher() {
+            httpServer(true);
+            HttpRoute events = httpRoute("EVENTS", true);
+            events.setMatcher(new Matcher());
+            events.getMatcher().setByBodyKey("event.id");
+            routes.setHttp(httpRoutes(events, httpRoute("BANK", true)));
+
+            assertDoesNotThrow(() -> validator.validate(
+                    createScenario(true, mockStep("EVENTS", null, "{{eventId}}")), xmlFile()));
+            DefaultFrameworkException e = assertThrows(DefaultFrameworkException.class, () -> validator.validate(
+                    createScenario(true, mockStep("BANK", null, "42")), xmlFile()));
+            assertTrue(e.getMessage().contains("<BANK> has no <matcher>"), e.getMessage());
+            assertTrue(e.getMessage().contains("matchValue '42'"), e.getMessage());
+        }
+
+        @Test
         void webhookWithoutRoutesIsRejected() {
+            httpServer(true);
+
             assertThrows(DefaultFrameworkException.class,
                     () -> validator.validate(createScenario(true, webhook("PAYMENTS")), xmlFile()));
+        }
+
+        @Test
+        void routeCommandsNeedTheHttpServer() {
+            routes.setHttp(httpRoutes(httpRoute("PAYMENTS", true)));
+            when(globalTestConfiguration.getHttpServer()).thenReturn(null);
+            Scenario scenario = createScenario(true, webhook("PAYMENTS"));
+            DefaultFrameworkException e = assertThrows(DefaultFrameworkException.class,
+                    () -> validator.validate(scenario, xmlFile()));
+            assertTrue(e.getMessage().contains("<httpServer enabled=\"true\"/> to global-config.xml"),
+                    e.getMessage());
+
+            httpServer(false);
+            assertThrows(DefaultFrameworkException.class, () -> validator.validate(scenario, xmlFile()));
+        }
+
+        private void httpServer(final boolean enabled) {
+            HttpServer server = new HttpServer();
+            server.setEnabled(enabled);
+            when(globalTestConfiguration.getHttpServer()).thenReturn(server);
         }
 
         private Webhook webhook(final String alias) {
@@ -237,6 +312,21 @@ class ScenarioValidatorTest {
             webhook.setAlias(alias);
             webhook.setTimeout(5);
             return webhook;
+        }
+
+        private com.testlum.testing.model.scenario.Mock mockStep(final String alias) {
+            return mockStep(alias, null, null);
+        }
+
+        private com.testlum.testing.model.scenario.Mock mockStep(final String alias,
+                                                                final String method,
+                                                                final String matchValue) {
+            com.testlum.testing.model.scenario.Mock mock = new com.testlum.testing.model.scenario.Mock();
+            mock.setAlias(alias);
+            mock.setMethod(method);
+            mock.setMatchValue(matchValue);
+            mock.setResponse(new MockResponse());
+            return mock;
         }
 
         private HttpRoutes httpRoutes(final HttpRoute... routeList) {

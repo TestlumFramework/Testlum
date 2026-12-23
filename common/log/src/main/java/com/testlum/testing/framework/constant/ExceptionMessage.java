@@ -127,6 +127,34 @@ public class ExceptionMessage {
             + "the same enabled routes");
     public static final String HTTP_ROUTE_NOT_FOUND = "Cannot find enabled <http> route with alias <%s> in "
             + ROUTES_CONFIG_FILENAME;
+    public static final String HTTP_ROUTE_NOT_FOUND_IN_ENV = "Http route with alias '%s' is not configured or not "
+            + "enabled in " + ROUTES_CONFIG_FILENAME + " of environment '%s'";
+    public static final String HTTP_ROUTE_SETTINGS_CONFLICT = "Http route '%s' (env '%s') receives %s, which another "
+            + "http route already receives with other settings. Http routes with the same method and path must have "
+            + "the same matcher and the same names of path variables";
+    public static final String ROUTE_PATH_VAR_NOT_IN_PATH = "Route matcher byPathVar '%s' is not a {variable} of the "
+            + "route path '%s'";
+    public static final String ROUTE_PATH_INVALID = "Route path '%s' is not a valid path pattern: %s";
+    public static final String ROUTE_MATCHER_UNSUPPORTED = "Unsupported route matcher: %s";
+    public static final String HTTP_SERVER_DISABLED = "<%s> needs the HTTP server that serves the http routes of "
+            + ROUTES_CONFIG_FILENAME + ": add <httpServer enabled=\"true\"/> to global-config.xml";
+    public static final String WEBHOOK_MATCH_VALUE_REQUIRED = "Http route '%s' matches requests by %s '%s', so the "
+            + "<webhook> step needs matchValue";
+    public static final String WEBHOOK_WAIT_INTERRUPTED = "Interrupted while waiting for a webhook on %s";
+    public static final String WEBHOOK_NOT_RECEIVED = "No webhook received on alias '%s' (%s) within %d seconds";
+    public static final String WEBHOOK_NOT_RECEIVED_BY_MATCH_VALUE = WEBHOOK_NOT_RECEIVED + " with %s '%s' = '%s'";
+    public static final String WEBHOOK_NOT_RECEIVED_OTHERS_UNMATCHED = WEBHOOK_NOT_RECEIVED_BY_MATCH_VALUE
+            + ". %d other request(s) of this route didn't match";
+    public static final String WEBHOOK_REPLY_COMPLETED_EXCEPTIONALLY = "Reply to a webhook is never completed "
+            + "exceptionally";
+    public static final String MOCK_METHOD_NOT_ROUTED = "Mock method %s would never get a request: http route <%s> "
+            + "takes only %s requests";
+    public static final String MOCK_MATCH_VALUE_WITHOUT_MATCHER = "Http route <%s> has no <matcher> in "
+            + ROUTES_CONFIG_FILENAME + ", so the <mock> step can't use matchValue '%s'";
+    public static final String MOCK_BODY_AND_FILE = "Mock response has both file '%s' and an inline <body>, "
+            + "use one of them";
+    public static final String MOCK_REGISTERED_OUTSIDE_SCENARIO = "Mock %s can be registered only while its "
+            + "scenario runs";
     public static final String AUTH_NOT_PRESENT_IN_ALL_ENVS = LogFormat.withRed("<Api> integration with alias <%s> have "
             + "configuration for <auth> command, but not in all enabled environments (" + INTEGRATION_CONFIG_FILENAME
             + " files)");

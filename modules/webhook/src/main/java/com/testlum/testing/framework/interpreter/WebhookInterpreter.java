@@ -1,6 +1,7 @@
 package com.testlum.testing.framework.interpreter;
 
 import com.testlum.log.LogFormat;
+import com.testlum.testing.framework.constant.ExceptionMessage;
 import com.testlum.testing.framework.exception.DefaultFrameworkException;
 import com.testlum.testing.framework.inbound.server.dto.InboundRequest;
 import com.testlum.testing.framework.inbound.server.server.InboundServer;
@@ -63,8 +64,7 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
         reportStep(step, result);
 
         BufferedWebhook received = awaitWebhook(step);
-        int replied = received.reply(step.replyStatus());
-        log.info(LogFormat.table(REPLY_STATUS), replied);
+        reportReply(received, step, result);
 
         InboundRequest request = received.getRequest();
         Map<String, String> actualHeaders = firstValues(request.getHeaders());
@@ -76,23 +76,16 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
 
     private void checkInboundServerIsRunning() {
         if (!inboundServer.isRunning()) {
-            throw new DefaultFrameworkException("<webhook> needs the inbound HTTP server. "
-                    + "Enable it in the global config: <httpServer enabled=\"true\">");
+            throw new DefaultFrameworkException(ExceptionMessage.HTTP_SERVER_DISABLED, "webhook");
         }
     }
 
     private WebhookStep resolveStep(final Webhook webhook) {
         String alias = webhook.getAlias();
-        return new WebhookStep(alias, findEndpoint(alias), webhook.getMatchValue(),
+        WebhookEndpoint endpoint = routes.require(alias, dependencies.getEnvironment());
+        return new WebhookStep(alias, endpoint, webhook.getMatchValue(),
                 Duration.ofSeconds(webhook.getTimeout()),
                 Objects.requireNonNullElse(webhook.getStatus(), DEFAULT_REPLY_STATUS));
-    }
-
-    private WebhookEndpoint findEndpoint(final String alias) {
-        return routes.find(alias, dependencies.getEnvironment())
-                .orElseThrow(() -> new DefaultFrameworkException(String.format(
-                        "Http route with alias '%s' is not configured or not enabled in routes.xml of environment '%s'",
-                        alias, dependencies.getEnvironment())));
     }
 
     private BufferedWebhook awaitWebhook(final WebhookStep step) {
@@ -111,6 +104,19 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
         }
         report(TIMEOUT, step.timeoutText(), result);
         result.put(REPLY_STATUS, step.replyStatus());
+    }
+
+    /**
+     * A webhook that a <mock> answered on arrival keeps the mock's response; the step's status is not sent.
+     */
+    private void reportReply(final BufferedWebhook received, final WebhookStep step, final CommandResult result) {
+        boolean answeredByMock = received.isReplied();
+        int replied = received.reply(step.replyStatus());
+        if (answeredByMock) {
+            report(REPLY_STATUS, replied + " (answered by <mock>)", result);
+        } else {
+            report(REPLY_STATUS, replied, result);
+        }
     }
 
     private void reportReceivedRequest(final InboundRequest request,
@@ -165,22 +171,24 @@ public class WebhookInterpreter extends AbstractInterpreter<Webhook> {
     }
 
     private DefaultFrameworkException noWebhookReceived(final WebhookStep step) {
-        String message = String.format("No webhook received on alias '%s' (%s) within %d seconds",
-                step.alias(), step.endpoint(), step.timeout().getSeconds());
-        return new DefaultFrameworkException(message + describeUnmatched(step));
+        if (step.endpoint().getMatcherType() == WebhookMatcherType.NONE) {
+            return new DefaultFrameworkException(ExceptionMessage.WEBHOOK_NOT_RECEIVED,
+                    step.alias(), step.endpoint(), step.timeout().getSeconds());
+        }
+        return noWebhookReceivedByMatchValue(step);
     }
 
-    private String describeUnmatched(final WebhookStep step) {
+    private DefaultFrameworkException noWebhookReceivedByMatchValue(final WebhookStep step) {
         WebhookEndpoint endpoint = step.endpoint();
-        if (endpoint.getMatcherType() == WebhookMatcherType.NONE) {
-            return "";
-        }
-        String description = String.format(" with %s '%s' = '%s'",
-                WebhookMatchers.describe(endpoint.getMatcherType()), endpoint.getMatcherKey(), step.matchValue());
+        long timeout = step.timeout().getSeconds();
+        String matcher = WebhookMatchers.describe(endpoint.getMatcherType());
         int unmatched = buffer.size(endpoint);
-        return unmatched > 0
-                ? description + String.format(". %d other request(s) of this route didn't match", unmatched)
-                : description;
+        if (unmatched == 0) {
+            return new DefaultFrameworkException(ExceptionMessage.WEBHOOK_NOT_RECEIVED_BY_MATCH_VALUE,
+                    step.alias(), endpoint, timeout, matcher, endpoint.getMatcherKey(), step.matchValue());
+        }
+        return new DefaultFrameworkException(ExceptionMessage.WEBHOOK_NOT_RECEIVED_OTHERS_UNMATCHED,
+                step.alias(), endpoint, timeout, matcher, endpoint.getMatcherKey(), step.matchValue(), unmatched);
     }
 
     private Map<String, String> firstValues(final Map<String, List<String>> headers) {

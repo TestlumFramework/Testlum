@@ -39,6 +39,7 @@ import jakarta.xml.bind.annotation.XmlType;
  *         &lt;element name="sesIntegration" type="{http://www.testlum.com/testing/model/global-config}sesIntegration" minOccurs="0"/&gt;
  *         &lt;element name="smtpIntegration" type="{http://www.testlum.com/testing/model/global-config}smtpIntegration" minOccurs="0"/&gt;
  *         &lt;element name="twilioIntegration" type="{http://www.testlum.com/testing/model/global-config}twilioIntegration" minOccurs="0"/&gt;
+ *         &lt;element name="totpIntegration" type="{http://www.testlum.com/testing/model/global-config}totpIntegration" minOccurs="0"/&gt;
  *         &lt;element name="sqlDatabaseIntegration" type="{http://www.testlum.com/testing/model/global-config}sqlDatabaseIntegration" minOccurs="0"/&gt;
  *       &lt;/all&gt;
  *     &lt;/restriction&gt;
@@ -77,6 +78,7 @@ public class Integrations {
     protected SesIntegration sesIntegration;
     protected SmtpIntegration smtpIntegration;
     protected TwilioIntegration twilioIntegration;
+    protected TotpIntegration totpIntegration;
     protected SqlDatabaseIntegration sqlDatabaseIntegration;
 
     /**
@@ -605,6 +607,30 @@ public class Integrations {
      */
     public void setTwilioIntegration(TwilioIntegration value) {
         this.twilioIntegration = value;
+    }
+
+    /**
+     * Gets the value of the totpIntegration property.
+     * 
+     * @return
+     *     possible object is
+     *     {@link TotpIntegration }
+     *     
+     */
+    public TotpIntegration getTotpIntegration() {
+        return totpIntegration;
+    }
+
+    /**
+     * Sets the value of the totpIntegration property.
+     * 
+     * @param value
+     *     allowed object is
+     *     {@link TotpIntegration }
+     *     
+     */
+    public void setTotpIntegration(TotpIntegration value) {
+        this.totpIntegration = value;
     }
 
     /**

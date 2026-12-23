@@ -38,7 +38,8 @@ import jakarta.xml.bind.annotation.XmlType;
     Ses.class,
     Smtp.class,
     Twilio.class,
-    StorageIntegration.class
+    StorageIntegration.class,
+    Totp.class
 })
 public abstract class Integration {
 

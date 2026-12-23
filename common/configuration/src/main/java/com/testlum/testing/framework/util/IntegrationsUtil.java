@@ -28,6 +28,7 @@ import com.testlum.testing.model.global_config.Ses;
 import com.testlum.testing.model.global_config.Smtp;
 import com.testlum.testing.model.global_config.SqlDatabase;
 import com.testlum.testing.model.global_config.Sqs;
+import com.testlum.testing.model.global_config.Totp;
 import com.testlum.testing.model.global_config.Twilio;
 import com.testlum.testing.model.global_config.WebsocketApi;
 import lombok.extern.slf4j.Slf4j;
@@ -103,6 +104,7 @@ public class IntegrationsUtil {
         map.put(c -> c.equals(Smtp.class), i -> i.getSmtpIntegration().getSmtp());
         map.put(c -> c.equals(Sendgrid.class), i -> i.getSendgridIntegration().getSendgrid());
         map.put(c -> c.equals(Twilio.class), i -> i.getTwilioIntegration().getTwilio());
+        map.put(c -> c.equals(Totp.class), i -> i.getTotpIntegration().getTotp());
     }
 
     public <T extends Integration> T findForAliasEnv(final Class<T> clazz, final AliasEnv aliasEnv) {

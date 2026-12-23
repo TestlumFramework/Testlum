@@ -51,6 +51,7 @@ import jakarta.xml.bind.annotation.*;
     Websocket.class,
     Assert.class,
     Var.class,
+    Totp.class,
     Condition.class,
     Wait.class,
     Shell.class,

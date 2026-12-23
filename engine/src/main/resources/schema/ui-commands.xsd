@@ -6,6 +6,7 @@
           xmlns:jaxb="https://jakarta.ee/xml/ns/jaxb" jaxb:version="3.0">
 
     <x:include schemaLocation="shared-restrictions.xsd"/>
+    <x:include schemaLocation="totp.xsd"/>
     <x:include schemaLocation="shared.xsd"/>
     <x:include schemaLocation="wait.xsd"/>
     <x:include schemaLocation="var.xsd"/>
@@ -220,6 +221,7 @@
                     <x:element name="dragAndDrop" type="tns:dragAndDrop"/>
                     <x:element name="hotKey" type="tns:hotKey"/>
                     <x:element name="var" type="tns:webVar"/>
+                    <x:element name="totp" type="tns:uiTotp"/>
                     <x:element name="condition" type="tns:uiCondition"/>
                     <x:element name="doubleClick" type="tns:doubleClick"/>
                     <x:element name="alert" type="tns:alert"/>

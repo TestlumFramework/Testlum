@@ -29,6 +29,7 @@ import java.util.List;
  *         &lt;element name="swipeNative" type="{http://www.testlum.com/testing/model/scenario}swipeNative"/&gt;
  *         &lt;element name="webView" type="{http://www.testlum.com/testing/model/scenario}webView"/&gt;
  *         &lt;element name="var" type="{http://www.testlum.com/testing/model/scenario}nativeVar"/&gt;
+ *         &lt;element name="totp" type="{http://www.testlum.com/testing/model/scenario}uiTotp"/&gt;
  *         &lt;element name="condition" type="{http://www.testlum.com/testing/model/scenario}uiCondition"/&gt;
  *         &lt;element name="repeat" type="{http://www.testlum.com/testing/model/scenario}nativeRepeat"/&gt;
  *         &lt;element name="ai" type="{http://www.testlum.com/testing/model/scenario}uiAskAi"/&gt;
@@ -61,6 +62,7 @@ public class Native
         @XmlElement(name = "swipeNative", type = SwipeNative.class),
         @XmlElement(name = "webView", type = WebView.class),
         @XmlElement(name = "var", type = NativeVar.class),
+        @XmlElement(name = "totp", type = UiTotp.class),
         @XmlElement(name = "condition", type = UiCondition.class),
         @XmlElement(name = "repeat", type = NativeRepeat.class),
         @XmlElement(name = "ai", type = UiAi.class)
@@ -96,6 +98,7 @@ public class Native
      * {@link DragAndDropNative }
      * {@link SwipeNative }
      * {@link WebView }
+     * {@link UiTotp }
      * {@link NativeVar }
      * {@link UiCondition }
      * {@link NativeRepeat }

@@ -34,6 +34,7 @@ import java.util.List;
  *         &lt;element name="hotKey" type="{http://www.testlum.com/testing/model/scenario}hotKey"/&gt;
  *         &lt;element name="tab" type="{http://www.testlum.com/testing/model/scenario}browserTab"/&gt;
  *         &lt;element name="var" type="{http://www.testlum.com/testing/model/scenario}webVar"/&gt;
+ *         &lt;element name="totp" type="{http://www.testlum.com/testing/model/scenario}uiTotp"/&gt;
  *         &lt;element name="condition" type="{http://www.testlum.com/testing/model/scenario}uiCondition"/&gt;
  *         &lt;element name="repeat" type="{http://www.testlum.com/testing/model/scenario}webRepeat"/&gt;
  *         &lt;element name="doubleClick" type="{http://www.testlum.com/testing/model/scenario}doubleClick"/&gt;
@@ -75,6 +76,7 @@ public class Web
         @XmlElement(name = "hotKey", type = HotKey.class),
         @XmlElement(name = "tab", type = BrowserTab.class),
         @XmlElement(name = "var", type = WebVar.class),
+        @XmlElement(name = "totp", type = UiTotp.class),
         @XmlElement(name = "condition", type = UiCondition.class),
         @XmlElement(name = "repeat", type = WebRepeat.class),
         @XmlElement(name = "doubleClick", type = DoubleClick.class),
@@ -121,6 +123,7 @@ public class Web
      * {@link DragAndDrop }
      * {@link HotKey }
      * {@link BrowserTab }
+     * {@link UiTotp }
      * {@link WebVar }
      * {@link UiCondition }
      * {@link WebRepeat }

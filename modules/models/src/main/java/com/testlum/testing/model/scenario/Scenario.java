@@ -48,6 +48,7 @@ import java.util.List;
  *           &lt;element name="websocket" type="{http://www.testlum.com/testing/model/scenario}websocket"/&gt;
  *           &lt;element name="assert" type="{http://www.testlum.com/testing/model/scenario}assert"/&gt;
  *           &lt;element name="var" type="{http://www.testlum.com/testing/model/scenario}var"/&gt;
+ *           &lt;element name="totp" type="{http://www.testlum.com/testing/model/scenario}totp"/&gt;
  *           &lt;element name="condition" type="{http://www.testlum.com/testing/model/scenario}condition"/&gt;
  *           &lt;element name="wait" type="{http://www.testlum.com/testing/model/scenario}wait"/&gt;
  *           &lt;element name="shell" type="{http://www.testlum.com/testing/model/scenario}shell"/&gt;
@@ -104,6 +105,7 @@ public class Scenario {
         @XmlElement(name = "websocket", type = Websocket.class),
         @XmlElement(name = "assert", type = Assert.class),
         @XmlElement(name = "var", type = Var.class),
+        @XmlElement(name = "totp", type = Totp.class),
         @XmlElement(name = "condition", type = Condition.class),
         @XmlElement(name = "wait", type = Wait.class),
         @XmlElement(name = "shell", type = Shell.class),
@@ -206,6 +208,7 @@ public class Scenario {
      * {@link Graphql }
      * {@link Websocket }
      * {@link Assert }
+     * {@link Totp }
      * {@link Var }
      * {@link Condition }
      * {@link Wait }

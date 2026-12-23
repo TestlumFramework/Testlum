@@ -34,6 +34,7 @@ import java.util.List;
  *         &lt;element name="dragAndDrop" type="{http://www.testlum.com/testing/model/scenario}dragAndDrop"/&gt;
  *         &lt;element name="hotKey" type="{http://www.testlum.com/testing/model/scenario}hotKey"/&gt;
  *         &lt;element name="var" type="{http://www.testlum.com/testing/model/scenario}webVar"/&gt;
+ *         &lt;element name="totp" type="{http://www.testlum.com/testing/model/scenario}uiTotp"/&gt;
  *         &lt;element name="condition" type="{http://www.testlum.com/testing/model/scenario}uiCondition"/&gt;
  *         &lt;element name="doubleClick" type="{http://www.testlum.com/testing/model/scenario}doubleClick"/&gt;
  *       &lt;/choice&gt;
@@ -69,6 +70,7 @@ public class SwitchToFrame
             @XmlElement(name = "dragAndDrop", type = DragAndDrop.class),
             @XmlElement(name = "hotKey", type = HotKey.class),
             @XmlElement(name = "var", type = WebVar.class),
+            @XmlElement(name = "totp", type = UiTotp.class),
             @XmlElement(name = "condition", type = UiCondition.class),
             @XmlElement(name = "doubleClick", type = DoubleClick.class),
             @XmlElement(name = "ai", type = UiAi.class)
@@ -111,6 +113,7 @@ public class SwitchToFrame
      * {@link SwitchToFrame }
      * {@link DragAndDrop }
      * {@link HotKey }
+     * {@link UiTotp }
      * {@link WebVar }
      * {@link UiCondition }
      * {@link DoubleClick }

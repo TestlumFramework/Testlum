@@ -1,5 +1,6 @@
 package com.testlum.testing.framework.webhook;
 
+import com.testlum.testing.framework.constant.ExceptionMessage;
 import com.testlum.testing.framework.exception.DefaultFrameworkException;
 import com.testlum.testing.framework.webhook.matcher.AlwaysMatchStrategy;
 import com.testlum.testing.framework.webhook.matcher.HeaderMatchStrategy;
@@ -25,7 +26,8 @@ public final class WebhookMatchers {
             return new AlwaysMatchStrategy();
         }
         if (StringUtils.isBlank(matchValue)) {
-            throw noMatchValueException(alias, endpoint, type);
+            throw new DefaultFrameworkException(ExceptionMessage.WEBHOOK_MATCH_VALUE_REQUIRED,
+                    alias, describe(type), endpoint.getMatcherKey());
         }
         return forValue(endpoint, matchValue);
     }
@@ -38,16 +40,8 @@ public final class WebhookMatchers {
             case QUERY_PARAM -> new QueryParamMatchStrategy(key, matchValue, false);
             case BODY_KEY -> new JsonPathMatchStrategy(key, matchValue);
             case PATH_VAR -> new PathVariableMatchStrategy(endpoint, key, matchValue);
-            default -> throw new DefaultFrameworkException("Unsupported route matcher: " + type);
+            default -> throw new DefaultFrameworkException(ExceptionMessage.ROUTE_MATCHER_UNSUPPORTED, type);
         };
-    }
-
-    private static DefaultFrameworkException noMatchValueException(final String alias,
-                                                                   final WebhookEndpoint endpoint,
-                                                                   final WebhookMatcherType type) {
-        return new DefaultFrameworkException(String.format(
-                "Http route '%s' matches requests by %s '%s', so the <webhook> step needs matchValue",
-                        alias, describe(type), endpoint.getMatcherKey()));
     }
 
     public static String describe(final WebhookMatcherType type) {

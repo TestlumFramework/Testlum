@@ -1,6 +1,7 @@
 package com.testlum.testing.framework.interpreter;
 
 import com.testlum.log.LogFormat;
+import com.testlum.testing.framework.constant.ExceptionMessage;
 import com.testlum.testing.framework.exception.DefaultFrameworkException;
 import com.testlum.testing.framework.inbound.server.dto.InboundResponse;
 import com.testlum.testing.framework.inbound.server.server.InboundServer;
@@ -56,8 +57,7 @@ public class MockInterpreter extends AbstractInterpreter<Mock> {
 
     private void checkInboundServerIsRunning() {
         if (!inboundServer.isRunning()) {
-            throw new DefaultFrameworkException("<mock> needs the HTTP server that serves the http routes "
-                    + "of routes.xml: add <httpServer enabled=\"true\"/> to global-config.xml");
+            throw new DefaultFrameworkException(ExceptionMessage.HTTP_SERVER_DISABLED, "mock");
         }
     }
 

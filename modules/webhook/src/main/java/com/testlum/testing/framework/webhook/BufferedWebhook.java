@@ -1,5 +1,6 @@
 package com.testlum.testing.framework.webhook;
 
+import com.testlum.testing.framework.constant.ExceptionMessage;
 import com.testlum.testing.framework.inbound.server.dto.InboundRequest;
 import com.testlum.testing.framework.inbound.server.dto.InboundResponse;
 import com.testlum.testing.framework.inbound.server.util.InboundResponseFactory;
@@ -46,7 +47,7 @@ public final class BufferedWebhook {
             releaseUnclaimed();
             return answer.join();
         } catch (ExecutionException e) {
-            throw new IllegalStateException("Reply to a webhook is never completed exceptionally", e);
+            throw new IllegalStateException(ExceptionMessage.WEBHOOK_REPLY_COMPLETED_EXCEPTIONALLY, e);
         }
     }
 

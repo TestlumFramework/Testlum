@@ -1,5 +1,6 @@
 package com.testlum.testing.framework.webhook;
 
+import com.testlum.testing.framework.constant.ExceptionMessage;
 import com.testlum.testing.framework.exception.DefaultFrameworkException;
 import com.testlum.testing.framework.util.WebhookUrlUtil;
 import lombok.Getter;
@@ -57,14 +58,8 @@ public final class WebhookEndpoint {
         this.pathVariables = findPathVariables(this.path);
         this.routingKey = Objects.toString(this.method, ANY_METHOD) + " " + eraseVariableNames(this.path);
         if (this.matcherType == WebhookMatcherType.PATH_VAR && !pathVariables.contains(matcherKey)) {
-            throw cannotMatchPathException(matcherKey);
+            throw new DefaultFrameworkException(ExceptionMessage.ROUTE_PATH_VAR_NOT_IN_PATH, matcherKey, path);
         }
-    }
-
-    private DefaultFrameworkException cannotMatchPathException(final String matcherKey) {
-        return new DefaultFrameworkException(
-                String.format("Route matcher byPathVar '%s' is not a {variable} of the route path '%s'",
-                        matcherKey, path));
     }
 
     public boolean matches(final String requestMethod, final String requestPath) {
@@ -105,8 +100,8 @@ public final class WebhookEndpoint {
         try {
             return WebhookUrlUtil.parsePathPattern(path);
         } catch (PatternParseException e) {
-            throw new DefaultFrameworkException(String.format(
-                    "Route path '%s' is not a valid path pattern: %s", path, e.getMessage()), e);
+            throw new DefaultFrameworkException(
+                    String.format(ExceptionMessage.ROUTE_PATH_INVALID, path, e.getMessage()), e);
         }
     }
 

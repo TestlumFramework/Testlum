@@ -1,5 +1,6 @@
 package com.testlum.testing.framework.webhook;
 
+import com.testlum.testing.framework.constant.ExceptionMessage;
 import com.testlum.testing.framework.exception.DefaultFrameworkException;
 import com.testlum.testing.framework.inbound.server.dto.InboundRequest;
 import com.testlum.testing.framework.webhook.matcher.WebhookMatchStrategy;
@@ -76,7 +77,7 @@ public class WebhookBuffer {
             return bucket(endpoint).claim(matcher, deadline);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new DefaultFrameworkException("Interrupted while waiting for a webhook on " + endpoint, e);
+            throw new DefaultFrameworkException(String.format(ExceptionMessage.WEBHOOK_WAIT_INTERRUPTED, endpoint), e);
         }
     }
 

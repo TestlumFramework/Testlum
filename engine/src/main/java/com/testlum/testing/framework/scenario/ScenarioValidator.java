@@ -74,8 +74,6 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
 
     private static final String NO_VALUE_FOUND_FOR_KEY = "Unable to find value for key <%s>.";
     private static final Pattern VARIATION_VARIABLE_PATTERN = Pattern.compile("\\{\\{(.*?)}}");
-    private static final String HTTP_SERVER_DISABLED = "<%s> needs the HTTP server that serves the http routes "
-            + "of routes.xml: add <httpServer enabled=\"true\"/> to global-config.xml";
 
     private final Integrations integrations;
     private final MobileUtil mobileUtil;
@@ -151,8 +149,7 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
         validateMockRequest(mock, validateHttpRoute("mock", mock.getAlias()));
         MockResponse response = mock.getResponse();
         if (StringUtils.isNotBlank(response.getFile()) && Objects.nonNull(response.getBody())) {
-            throw new DefaultFrameworkException(
-                    "Mock response has both file '%s' and an inline <body>, use one of them", response.getFile());
+            throw new DefaultFrameworkException(ExceptionMessage.MOCK_BODY_AND_FILE, response.getFile());
         }
         validateFileIfExist(f, response.getFile());
     }
@@ -172,7 +169,7 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
     private HttpRoute validateHttpRoute(final String command, final String alias) {
         HttpServer server = globalTestConfiguration.getHttpServer();
         if (Objects.isNull(server) || !server.isEnabled()) {
-            throw new DefaultFrameworkException(HTTP_SERVER_DISABLED, command);
+            throw new DefaultFrameworkException(ExceptionMessage.HTTP_SERVER_DISABLED, command);
         }
         return Optional.ofNullable(routes)
                 .map(Routes::getHttp)

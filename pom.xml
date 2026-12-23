@@ -82,7 +82,7 @@
         <amqp-client.version>5.29.0</amqp-client.version>
         <http-client.version>5.5.0</http-client.version>
         <spring-rabbit.version>4.0.2</spring-rabbit.version>
-        <kafka-clients.version>4.1.2</kafka-clients.version>
+        <kafka-clients.version>4.2.2</kafka-clients.version>
         <spring-vault-core.version>4.0.1</spring-vault-core.version>
         <spring-data-redis.version>4.0.4</spring-data-redis.version>
         <com.twilio.sdk.version>11.3.6</com.twilio.sdk.version>

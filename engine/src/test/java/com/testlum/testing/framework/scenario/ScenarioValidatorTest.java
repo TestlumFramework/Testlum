@@ -32,6 +32,7 @@ import com.testlum.testing.model.global_config.SendgridIntegration;
 import com.testlum.testing.model.global_config.SesIntegration;
 import com.testlum.testing.model.global_config.SmtpIntegration;
 import com.testlum.testing.model.global_config.SqsIntegration;
+import com.testlum.testing.model.global_config.TotpIntegration;
 import com.testlum.testing.model.global_config.TwilioIntegration;
 import com.testlum.testing.model.global_config.UiConfig;
 import com.testlum.testing.model.global_config.Websockets;
@@ -972,6 +973,39 @@ class ScenarioValidatorTest {
             Scenario scenario = createScenario(true, twilio);
             assertThrows(DefaultFrameworkException.class,
                     () -> validator.validate(scenario, xmlFile()));
+        }
+    }
+
+    @Nested
+    class ValidateTotpCommand {
+
+        @Test
+        void validatesTotpAlias() {
+            TotpIntegration totpIntegration = new TotpIntegration();
+            when(integrations.getTotpIntegration()).thenReturn(totpIntegration);
+            Totp totp = new Totp();
+            totp.setAlias("ADMIN");
+
+            validator.validate(createScenario(true, totp), xmlFile());
+
+            verify(integrationsUtil).findForAlias(totpIntegration.getTotp(), "ADMIN");
+        }
+
+        @Test
+        void throwsWhenTotpIntegrationIsNull() {
+            when(integrations.getTotpIntegration()).thenReturn(null);
+            Scenario scenario = createScenario(true, new Totp());
+
+            assertThrows(DefaultFrameworkException.class, () -> validator.validate(scenario, xmlFile()));
+        }
+
+        @Test
+        void doesNotRequireIntegrationForInlineSecret() {
+            Totp totp = new Totp();
+            totp.setSecret("{{secret}}");
+            Scenario scenario = createScenario(true, totp);
+
+            assertDoesNotThrow(() -> validator.validate(scenario, xmlFile()));
         }
     }
 

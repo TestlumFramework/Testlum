@@ -39,6 +39,7 @@ import com.testlum.testing.model.global_config.SendgridIntegration;
 import com.testlum.testing.model.global_config.SesIntegration;
 import com.testlum.testing.model.global_config.SmtpIntegration;
 import com.testlum.testing.model.global_config.SqsIntegration;
+import com.testlum.testing.model.global_config.TotpIntegration;
 import com.testlum.testing.model.global_config.TwilioIntegration;
 import com.testlum.testing.model.global_config.UiConfig;
 import com.testlum.testing.model.global_config.Websockets;
@@ -104,6 +105,7 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
         registerMessagingValidators(map, integrations);
         registerCloudValidators(map, integrations);
         registerNotificationValidators(map, integrations);
+        registerTotpValidator(map, integrations);
         registerMiscValidators(map);
         registerUiValidators(map);
         return Collections.unmodifiableMap(map);
@@ -276,6 +278,18 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
         validateAlias(i.getTwilioIntegration().getTwilio(), twilio.getAlias());
     }
 
+    private void registerTotpValidator(final Map<AbstractCommandPredicate, AbstractCommandValidator> map,
+                                       final Integrations i) {
+        map.put(o -> o instanceof Totp, (f, c) -> validateTotp(((Totp) c).getAlias(), ((Totp) c).getSecret(), i));
+    }
+
+    private void validateTotp(final String alias, final String secret, final Integrations i) {
+        if (StringUtils.isBlank(secret)) {
+            checkIntegrationExistence(i.getTotpIntegration(), TotpIntegration.class);
+            validateAlias(i.getTotpIntegration().getTotp(), alias);
+        }
+    }
+
     private void registerMiscValidators(final Map<AbstractCommandPredicate, AbstractCommandValidator> map) {
         map.put(o -> o instanceof Migrate, (xmlFile, command) -> validateExistsDatasets((Migrate) command));
         map.put(o -> o instanceof Shell, (xmlFile, command) -> validateShellCommand(xmlFile, (Shell) command));
@@ -302,6 +316,7 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
     private @NotNull Map<AbstractCommandPredicate, AbstractCommandValidator> createUICommandsValidatorMap() {
         Map<AbstractCommandPredicate, AbstractCommandValidator> map = new LinkedHashMap<>();
         registerUiVarValidators(map);
+        registerUiTotpValidator(map);
         registerUiRepeatValidators(map);
         registerUiFileValidators(map);
         return Collections.unmodifiableMap(map);
@@ -316,6 +331,11 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
             NativeVar var = (NativeVar) command;
             validateVarCommand(xmlFile, var.getFile(), var.getSql());
         });
+    }
+
+    private void registerUiTotpValidator(final Map<AbstractCommandPredicate, AbstractCommandValidator> map) {
+        map.put(o -> o instanceof UiTotp, (f, c) ->
+                validateTotp(((UiTotp) c).getAlias(), ((UiTotp) c).getSecret(), integrations));
     }
 
     private void registerUiRepeatValidators(final Map<AbstractCommandPredicate, AbstractCommandValidator> map) {

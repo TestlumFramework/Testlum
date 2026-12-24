@@ -2,6 +2,7 @@ package com.testlum.testing.framework.interpreter.lib.ui.executor;
 
 import com.testlum.testing.framework.interpreter.lib.ui.ExecutorDependencies;
 import com.testlum.testing.framework.report.CommandResult;
+import com.testlum.testing.framework.scenario.ScenarioContext;
 import com.testlum.testing.framework.util.ResultUtil;
 import com.testlum.testing.framework.util.ScreenshotUtil;
 import com.testlum.testing.framework.util.UiUtil;
@@ -19,6 +20,8 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.io.File;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.*;
@@ -36,6 +39,7 @@ class InputExecutorTest {
     @Mock
     private ApplicationContext context;
 
+    private final ScenarioContext scenarioContext = new ScenarioContext(Map.of());
     private InputExecutor executor;
     private File scenarioFile;
 
@@ -47,6 +51,7 @@ class InputExecutorTest {
                 .context(context)
                 .driver(driver)
                 .file(scenarioFile)
+                .scenarioContext(scenarioContext)
                 .build();
         executor = new InputExecutor(dependencies);
         ReflectionTestUtils.setField(executor, "uiUtil", uiUtil);
@@ -75,6 +80,44 @@ class InputExecutorTest {
             verify(screenshotUtil).takeScreenshotAndSaveIfRequired(eq(result), any());
             assertEquals("username", result.getMetadata().get(ResultUtil.INPUT_LOCATOR));
             assertEquals("testUser", result.getMetadata().get(ResultUtil.INPUT_VALUE));
+        }
+
+        @Test
+        void injectsOrdinaryVariableWithoutEscaping() {
+            scenarioContext.set("password", "a\"b\\c/d");
+            Input input = new Input();
+            input.setLocator("password");
+            input.setValue("{{password}}");
+            WebElement element = mock(WebElement.class);
+            when(uiUtil.findWebElement(any(), eq("password"), any(), eq(ElementChecks.FOR_WRITING), any()))
+                    .thenReturn(element);
+            when(uiUtil.resolveSendKeysType(any(), eq(element), eq(scenarioFile)))
+                    .thenAnswer(invocation -> invocation.getArgument(0));
+
+            executor.execute(input, new CommandResult());
+
+            verify(element).sendKeys("a\"b\\c/d");
+        }
+
+        @Test
+        void resolvesLazyValueOnlyAfterElementIsFound() {
+            AtomicBoolean elementFound = new AtomicBoolean();
+            scenarioContext.setLazy("code", () -> elementFound.get() ? "123456" : "stale");
+            Input input = new Input();
+            input.setLocator("otp");
+            input.setValue("{{code}}");
+            WebElement element = mock(WebElement.class);
+            when(uiUtil.findWebElement(any(), eq("otp"), any(), eq(ElementChecks.FOR_WRITING), any()))
+                    .thenAnswer(invocation -> {
+                        elementFound.set(true);
+                        return element;
+                    });
+            when(uiUtil.resolveSendKeysType(any(), eq(element), eq(scenarioFile)))
+                    .thenAnswer(invocation -> invocation.getArgument(0));
+
+            executor.execute(input, new CommandResult());
+
+            verify(element).sendKeys("123456");
         }
     }
 }

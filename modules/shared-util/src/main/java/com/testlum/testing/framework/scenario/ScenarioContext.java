@@ -5,11 +5,14 @@ import com.testlum.testing.framework.util.TokenMasker;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.StringEscapeUtils;
 
+import java.util.AbstractMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -24,33 +27,30 @@ public class ScenarioContext {
             Pattern.compile(ROUTE_REGEXP, Pattern.DOTALL);
     private static final Pattern CONDITION_NAME_PATTERN = Pattern.compile("\\b([A-Za-z_][A-Za-z0-9_]*)\\b");
 
-    private final Map<String, String> contextMap;
+    private final Map<String, Supplier<String>> contextMap = new LinkedHashMap<>();
     private final Map<String, Boolean> conditionMap = new HashMap<>();
     private final Map<String, String> authVariables = new HashMap<>();
     private final Set<String> secretValues = new LinkedHashSet<>();
 
     public ScenarioContext(final Map<String, String> contextMap) {
-        this.contextMap = new LinkedHashMap<>(contextMap);
+        contextMap.forEach(this::set);
     }
 
     public Map.Entry<String, String> getBody() {
-        Map.Entry<String, String> lastEntryFromLinkedHashMap = getLastEntryFromLinkedHashMap(contextMap);
-        if (lastEntryFromLinkedHashMap == null) {
-            throw new IllegalArgumentException(String.format(NO_VALUES_FOUND_IN_CONTEXT, contextMap.keySet()));
-        }
-        return lastEntryFromLinkedHashMap;
-    }
-
-    private static <K, V> Map.Entry<K, V> getLastEntryFromLinkedHashMap(final Map<K, V> map) {
-        Map.Entry<K, V> last = null;
-        for (Map.Entry<K, V> entry : map.entrySet()) {
-            last = entry;
-        }
-        return last;
+        String bodyKey = contextMap.keySet().stream()
+                .reduce((previous, last) -> last)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        String.format(NO_VALUES_FOUND_IN_CONTEXT, contextMap.keySet())));
+        return new AbstractMap.SimpleEntry<>(bodyKey, contextMap.get(bodyKey).get());
     }
 
     public void set(final String key, final String value) {
-        contextMap.put(key, value);
+        contextMap.put(key, () -> value);
+    }
+
+    public void setLazy(final String key, final Supplier<String> supplier) {
+        authVariables.remove(key);
+        contextMap.put(key, supplier);
     }
 
     public void setVariable(final String key, final String value) {
@@ -113,13 +113,14 @@ public class ScenarioContext {
         if (authVariables.containsKey(key)) {
             return authVariables.get(key);
         }
-        String result = contextMap.get(key);
-        if (result == null) {
-            result = String.valueOf(conditionMap.get(key));
-            if (result == null || "null".equals(result)) {
-                throw new IllegalArgumentException(redact(String.format(NO_VALUE_FOUND_FOR_KEY,
-                        key, contextMap.keySet())));
-            }
+        String result = contextMap.containsKey(key) ? contextMap.get(key).get() : null;
+        return result == null ? getConditionValue(key) : result;
+    }
+
+    private String getConditionValue(final String key) {
+        String result = String.valueOf(conditionMap.get(key));
+        if (result == null || "null".equals(result)) {
+            throw new IllegalArgumentException(redact(String.format(NO_VALUE_FOUND_FOR_KEY, key, contextMap.keySet())));
         }
         return result;
     }
@@ -137,29 +138,32 @@ public class ScenarioContext {
     }
 
     public String inject(final String original) {
-        return inject(original, false);
+        return inject(original, StringEscapeUtils::escapeJson);
     }
 
-    private String inject(final String original, final boolean escapeSpelQuotes) {
+    private String inject(final String original, final UnaryOperator<String> escaper) {
         if (StringUtils.isBlank(original)) {
             return original;
         }
         Matcher m = ROUTE_PATTERN.matcher(original);
-        return getFormattedInject(original, m, escapeSpelQuotes);
+        return getFormattedInject(original, m, escaper);
     }
 
     public String injectSpel(final String original) {
-        return inject(original, true);
+        return inject(original, this::escapeSpelQuotes);
     }
 
-    private String getFormattedInject(final String original, final Matcher m, final boolean escapeSpelQuotes) {
+    public String injectUnescaped(final String original) {
+        return inject(original, UnaryOperator.identity());
+    }
+
+    private String getFormattedInject(final String original, final Matcher m, final UnaryOperator<String> escaper) {
         String formatted = original;
         while (m.find()) {
             String firstSubsequence = m.group(1);
             String zeroSubsequence = m.group(0);
             String value = get(firstSubsequence);
-            value = escapeSpelQuotes ? escapeSpelQuotes(value) : StringEscapeUtils.escapeJson(value);
-            formatted = formatted.replace(zeroSubsequence, value);
+            formatted = formatted.replace(zeroSubsequence, escaper.apply(value));
         }
         return formatted;
     }

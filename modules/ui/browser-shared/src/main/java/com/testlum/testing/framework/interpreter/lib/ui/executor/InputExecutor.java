@@ -25,7 +25,8 @@ public class InputExecutor extends AbstractUiExecutor<Input> {
         WebElement webElement = uiUtil.findWebElement(dependencies, input.getLocator(), input.getLocatorStrategy(),
                 ElementChecks.FOR_WRITING, result);
         uiUtil.highlightElementIfRequired(input.isHighlight(), webElement, dependencies.getDriver());
-        String value = uiUtil.resolveSendKeysType(input.getValue(), webElement, dependencies.getFile());
+        String injectedValue = dependencies.getScenarioContext().injectUnescaped(input.getValue());
+        String value = uiUtil.resolveSendKeysType(injectedValue, webElement, dependencies.getFile());
         result.put(ResultUtil.INPUT_VALUE, value);
         log.info(LogMessage.VALUE_LOG, value);
         webElement.sendKeys(value);

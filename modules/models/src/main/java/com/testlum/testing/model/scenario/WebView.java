@@ -32,6 +32,7 @@ import java.util.List;
  *         &lt;element name="tab" type="{http://www.testlum.com/testing/model/scenario}browserTab"/&gt;
  *         &lt;element name="switchToFrame" type="{http://www.testlum.com/testing/model/scenario}switchToFrame"/&gt;
  *         &lt;element name="var" type="{http://www.testlum.com/testing/model/scenario}nativeVar"/&gt;
+ *         &lt;element name="totp" type="{http://www.testlum.com/testing/model/scenario}uiTotp"/&gt;
  *         &lt;element name="ai" type="{http://www.testlum.com/testing/model/scenario}uiAskAi"/&gt;
  *       &lt;/choice&gt;
  *     &lt;/extension&gt;
@@ -65,6 +66,7 @@ public class WebView
         @XmlElement(name = "tab", type = BrowserTab.class),
         @XmlElement(name = "switchToFrame", type = SwitchToFrame.class),
         @XmlElement(name = "var", type = NativeVar.class),
+        @XmlElement(name = "totp", type = UiTotp.class),
         @XmlElement(name = "ai", type = UiAi.class)
     })
     protected List<AbstractUiCommand> clickOrInputOrAssert;
@@ -101,6 +103,7 @@ public class WebView
      * {@link Hover }
      * {@link BrowserTab }
      * {@link SwitchToFrame }
+     * {@link UiTotp }
      * {@link NativeVar }
      * {@link UiAi }
      * 

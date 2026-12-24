@@ -56,6 +56,11 @@
 
         <dependency>
             <groupId>com.testlum</groupId>
+            <artifactId>testlum-totp-util</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.testlum</groupId>
             <artifactId>testlum-repeat-util</artifactId>
         </dependency>
 

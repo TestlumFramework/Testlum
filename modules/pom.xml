@@ -25,11 +25,13 @@
         <module>auth-util</module>
         <module>wait-util</module>
         <module>variable-util</module>
+        <module>totp-util</module>
         <module>ai-util</module>
 
         <module>conditional</module>
         <module>include</module>
         <module>variable</module>
+        <module>totp</module>
         <module>websocket</module>
         <module>twilio</module>
         <module>sqs</module>

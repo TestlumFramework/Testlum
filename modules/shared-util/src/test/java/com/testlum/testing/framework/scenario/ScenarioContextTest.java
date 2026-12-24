@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -47,6 +48,59 @@ class ScenarioContextTest {
         void getReturnsConditionValueIfNotInContextMap() {
             context.setCondition("flag", true);
             assertEquals("true", context.get("flag"));
+        }
+    }
+
+    @Nested
+    class LazyValues {
+        @Test
+        void calculatesValueOnEachUse() {
+            final AtomicInteger counter = new AtomicInteger();
+            context.setLazy("code", () -> String.valueOf(counter.incrementAndGet()));
+
+            assertEquals(0, counter.get());
+            assertEquals("otp=1", context.inject("otp={{code}}"));
+            assertEquals("otp=2", context.inject("otp={{code}}"));
+        }
+
+        @Test
+        void isVisibleAsKeyWithoutCalculation() {
+            context.setLazy("code", () -> fail("must not be calculated"));
+
+            assertTrue(context.containsKey("code"));
+            assertTrue(context.containsNonAuthKey("code"));
+        }
+
+        @Test
+        void lastDefinitionWins() {
+            context.set("code", "plain");
+            context.setLazy("code", () -> "lazy");
+            assertEquals("lazy", context.get("code"));
+
+            context.set("code", "plain");
+            assertEquals("plain", context.get("code"));
+            assertEquals("plain", context.getBody().getValue());
+        }
+
+        @Test
+        void overridesAuthTokenVariable() {
+            context.setAuthToken("code", "token-value");
+            context.setLazy("code", () -> "lazy");
+            assertEquals("lazy", context.get("code"));
+        }
+
+        @Test
+        void isLastContextValueLikeAnyVariable() {
+            context.set("body", "payload");
+            context.setLazy("code", () -> "123456");
+            assertEquals("123456", context.getBody().getValue());
+        }
+
+        @Test
+        void injectUnescapedKeepsQuotes() {
+            context.set("text", "a\"b");
+            context.setLazy("code", () -> "123456");
+            assertEquals("a\"b-123456", context.injectUnescaped("{{text}}-{{code}}"));
         }
     }
 

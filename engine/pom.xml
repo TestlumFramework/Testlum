@@ -427,6 +427,11 @@
             <artifactId>testlum-variable</artifactId>
         </dependency>
 
+        <dependency>
+            <groupId>com.testlum</groupId>
+            <artifactId>testlum-totp</artifactId>
+        </dependency>
+
         <!--    DATABASES    -->
 
         <dependency>

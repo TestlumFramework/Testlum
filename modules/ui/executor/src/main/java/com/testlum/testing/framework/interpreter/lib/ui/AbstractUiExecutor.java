@@ -7,6 +7,11 @@ import com.testlum.testing.model.scenario.*;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 
+import com.testlum.testing.model.scenario.Input;
+import com.testlum.testing.model.scenario.SwitchToFrame;
+import com.testlum.testing.model.scenario.WebView;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 @RequiredArgsConstructor
@@ -68,7 +73,50 @@ public abstract class AbstractUiExecutor<T extends AbstractUiCommand> {
         if (copiedObject instanceof NativeVar nativeVar) {
             processExpression(nativeVar.getExpression());
         }
-        return scenarioInjectionUtil.injectObject(copiedObject, dependencies.getScenarioContext());
+        return injectCopiedCommand(copiedObject);
+    }
+
+    private T injectCopiedCommand(final T copiedObject) {
+        if (copiedObject instanceof SwitchToFrame || copiedObject instanceof WebView) {
+            return injectWithoutNestedCommands(copiedObject);
+        }
+        if (copiedObject instanceof Input input) {
+            return injectWithoutInputValue(copiedObject, input);
+        }
+        return injectCopy(copiedObject);
+    }
+
+    private T injectCopy(final T copy) {
+        return scenarioInjectionUtil.injectObject(copy, dependencies.getScenarioContext());
+    }
+
+    /**
+     * Nested commands are injected when they run: a variable defined inside the frame or web view
+     * does not exist yet at this point, and one defined earlier may change before it is used.
+     */
+    private T injectWithoutNestedCommands(final T container) {
+        List<AbstractUiCommand> nestedCommands = new ArrayList<>(getNestedCommands(container));
+        getNestedCommands(container).clear();
+        T injected = injectCopy(container);
+        getNestedCommands(injected).addAll(nestedCommands);
+        return injected;
+    }
+
+    private List<AbstractUiCommand> getNestedCommands(final T container) {
+        return container instanceof SwitchToFrame frame
+                ? frame.getClickOrInputOrAssert() : ((WebView) container).getClickOrInputOrAssert();
+    }
+
+    /**
+     * Waiting for the element may outlive time-dependent vars (e.g., TOTP code),
+     * so the value is left as is here and InputExecutor injects it right before typing.
+     */
+    private T injectWithoutInputValue(final T command, final Input input) {
+        String value = input.getValue();
+        input.setValue(null);
+        T injected = injectCopy(command);
+        ((Input) injected).setValue(value);
+        return injected;
     }
 
     private void processExpression(final FromExpression fromExpression) {

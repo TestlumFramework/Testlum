@@ -43,6 +43,7 @@ public class IntegrationsValidator implements ConfigurationValidator<Map<String,
         map.put(i -> Objects.nonNull(i.getMysqlIntegration()), i -> i.getMysqlIntegration().getMysql());
         map.put(i -> Objects.nonNull(i.getKafkaIntegration()), i -> i.getKafkaIntegration().getKafka());
         map.put(i -> Objects.nonNull(i.getGraphqlIntegration()), i -> i.getGraphqlIntegration().getApi());
+        map.put(i -> Objects.nonNull(i.getTotpIntegration()), i -> i.getTotpIntegration().getTotp());
         map.put(i -> Objects.nonNull(i.getTwilioIntegration()), i -> i.getTwilioIntegration().getTwilio());
         map.put(i -> Objects.nonNull(i.getOracleIntegration()), i -> i.getOracleIntegration().getOracle());
         map.put(i -> Objects.nonNull(i.getDynamoIntegration()), i -> i.getDynamoIntegration().getDynamo());

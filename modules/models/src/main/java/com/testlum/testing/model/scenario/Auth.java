@@ -45,6 +45,7 @@ import jakarta.xml.bind.annotation.XmlType;
  *         &lt;element name="smtp" type="{http://www.testlum.com/testing/model/scenario}smtp"/&gt;
  *         &lt;element name="twilio" type="{http://www.testlum.com/testing/model/scenario}twilio"/&gt;
  *         &lt;element name="var" type="{http://www.testlum.com/testing/model/scenario}var"/&gt;
+ *         &lt;element name="totp" type="{http://www.testlum.com/testing/model/scenario}totp"/&gt;
  *         &lt;element name="wait" type="{http://www.testlum.com/testing/model/scenario}wait"/&gt;
  *         &lt;element name="ai" type="{http://www.testlum.com/testing/model/scenario}ai"/&gt;
  *         &lt;element name="websocket" type="{http://www.testlum.com/testing/model/scenario}websocket"/&gt;
@@ -93,6 +94,7 @@ public class Auth
         @XmlElement(name = "smtp", type = Smtp.class),
         @XmlElement(name = "twilio", type = Twilio.class),
         @XmlElement(name = "var", type = Var.class),
+        @XmlElement(name = "totp", type = Totp.class),
         @XmlElement(name = "wait", type = Wait.class),
         @XmlElement(name = "ai", type = Ai.class),
         @XmlElement(name = "websocket", type = Websocket.class)
@@ -148,6 +150,7 @@ public class Auth
      * {@link SqlDatabase }
      * {@link Sqs }
      * {@link Twilio }
+     * {@link Totp }
      * {@link Var }
      * {@link Wait }
      * {@link Web }

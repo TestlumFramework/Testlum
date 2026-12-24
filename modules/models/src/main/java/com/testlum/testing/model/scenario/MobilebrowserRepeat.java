@@ -33,6 +33,7 @@ import java.util.List;
  *         &lt;element name="switchToFrame" type="{http://www.testlum.com/testing/model/scenario}switchToFrame"/&gt;
  *         &lt;element name="dragAndDrop" type="{http://www.testlum.com/testing/model/scenario}dragAndDrop"/&gt;
  *         &lt;element name="var" type="{http://www.testlum.com/testing/model/scenario}webVar"/&gt;
+ *         &lt;element name="totp" type="{http://www.testlum.com/testing/model/scenario}uiTotp"/&gt;
  *         &lt;element name="condition" type="{http://www.testlum.com/testing/model/scenario}uiCondition"/&gt;
  *         &lt;element name="repeat" type="{http://www.testlum.com/testing/model/scenario}mobilebrowserRepeat"/&gt;
  *         &lt;element name="ai" type="{http://www.testlum.com/testing/model/scenario}uiAskAi"/&gt;
@@ -71,6 +72,7 @@ public class MobilebrowserRepeat
         @XmlElement(name = "switchToFrame", type = SwitchToFrame.class),
         @XmlElement(name = "dragAndDrop", type = DragAndDrop.class),
         @XmlElement(name = "var", type = WebVar.class),
+        @XmlElement(name = "totp", type = UiTotp.class),
         @XmlElement(name = "condition", type = UiCondition.class),
         @XmlElement(name = "repeat", type = MobilebrowserRepeat.class),
         @XmlElement(name = "ai", type = UiAi.class)
@@ -114,6 +116,7 @@ public class MobilebrowserRepeat
      * {@link BrowserTab }
      * {@link SwitchToFrame }
      * {@link DragAndDrop }
+     * {@link UiTotp }
      * {@link WebVar }
      * {@link UiCondition }
      * {@link MobilebrowserRepeat }

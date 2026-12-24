@@ -278,6 +278,22 @@ public class ObjectFactory {
     }
 
     /**
+     * Create an instance of {@link Totp }
+     * 
+     */
+    public Totp createTotp() {
+        return new Totp();
+    }
+
+    /**
+     * Create an instance of {@link UiTotp }
+     * 
+     */
+    public UiTotp createUiTotp() {
+        return new UiTotp();
+    }
+
+    /**
      * Create an instance of {@link Condition }
      * 
      */

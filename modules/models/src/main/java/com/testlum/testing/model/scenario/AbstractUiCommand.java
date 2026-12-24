@@ -26,6 +26,7 @@ import jakarta.xml.bind.annotation.XmlType;
 @XmlAccessorType(XmlAccessType.FIELD)
 @XmlType(name = "abstractUiCommand")
 @XmlSeeAlso({
+    UiTotp.class,
     UiWait.class,
     WaitNative.class,
     WebVar.class,

@@ -6,6 +6,7 @@
           xmlns:jaxb="https://jakarta.ee/xml/ns/jaxb" jaxb:version="3.0">
 
     <x:include schemaLocation="ui-commands.xsd"/>
+    <x:include schemaLocation="totp.xsd"/>
     <x:include schemaLocation="settings.xsd"/>
 
     <x:complexType name="native">
@@ -24,6 +25,7 @@
                     <x:element name="swipe" type="tns:swipeNative"/>
                     <x:element name="webView" type="tns:webView"/>
                     <x:element name="var" type="tns:nativeVar"/>
+                    <x:element name="totp" type="tns:uiTotp"/>
                     <x:element name="condition" type="tns:uiCondition"/>
                     <x:element name="repeat" type="tns:nativeRepeat"/>
                     <x:element name="ai" type="tns:uiAi"/>
@@ -51,6 +53,7 @@
                     <x:element name="tab" type="tns:browserTab"/>
                     <x:element name="switchToFrame" type="tns:switchToFrame"/>
                     <x:element name="var" type="tns:nativeVar"/>
+                    <x:element name="totp" type="tns:uiTotp"/>
                     <x:element name="ai" type="tns:uiAi"/>
                 </x:choice>
             </x:extension>
@@ -73,6 +76,7 @@
                     <x:element name="swipeNative" type="tns:swipeNative"/>
                     <x:element name="webView" type="tns:webView"/>
                     <x:element name="var" type="tns:nativeVar"/>
+                    <x:element name="totp" type="tns:uiTotp"/>
                     <x:element name="condition" type="tns:uiCondition"/>
                     <x:element name="repeat" type="tns:nativeRepeat"/>
                     <x:element name="ai" type="tns:uiAi"/>

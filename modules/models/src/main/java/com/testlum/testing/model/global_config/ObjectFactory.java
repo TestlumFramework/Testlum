@@ -246,6 +246,16 @@ public class ObjectFactory {
     }
 
     /**
+     * Create an instance of {@link TotpIntegration }
+     * 
+     * @return
+     *     the new instance of {@link TotpIntegration }
+     */
+    public TotpIntegration createTotpIntegration() {
+        return new TotpIntegration();
+    }
+
+    /**
      * Create an instance of {@link SqlDatabaseIntegration }
      *
      */
@@ -815,6 +825,16 @@ public class ObjectFactory {
      */
     public AuthStrategies createAuthStrategies() {
         return new AuthStrategies();
+    }
+
+    /**
+     * Create an instance of {@link Totp }
+     * 
+     * @return
+     *     the new instance of {@link Totp }
+     */
+    public Totp createTotp() {
+        return new Totp();
     }
 
     /**

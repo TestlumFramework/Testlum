@@ -128,6 +128,17 @@ public class ExceptionMessage {
     public static final String WEB_ROUTE_PATH_INVALID = LogFormat.withRed("<web> route with alias <%s> in "
             + ROUTES_CONFIG_FILENAME + " of environment <%s> has invalid path '%s'. The path must start with / and "
             + "can have one {variable}, but no wildcards or query string");
+    public static final String WEB_ROUTE_NOT_FOUND = "Cannot find enabled <web> route with alias <%s> in "
+            + ROUTES_CONFIG_FILENAME;
+    public static final String WEB_MOCK_MATCH_VALUE_REQUIRED = "Path '%s' of <web> route <%s> has a {variable}, so the "
+            + "<webMock> step needs matchValue";
+    public static final String WEB_MOCK_MATCH_VALUE_WITHOUT_VARIABLE = "Path '%s' of <web> route <%s> has no "
+            + "{variable}, so the <webMock> step can't use matchValue '%s'";
+    public static final String WEB_MOCK_BROWSER_NOT_SUPPORTED = "<webMock> works only in Chrome, but the scenario runs "
+            + "in '%s'";
+    public static final String WEB_MOCK_BIDI_DISABLED = "<webMock> needs a WebDriver BiDi connection, but the browser "
+            + "session has none. Check that the 'webSocketUrl' capability is not overridden and that the remote "
+            + "server supports BiDi";
     public static final String HTTP_ROUTE_NOT_FOUND = "Cannot find enabled <http> route with alias <%s> in "
             + ROUTES_CONFIG_FILENAME;
     public static final String HTTP_ROUTE_NOT_FOUND_IN_ENV = "Http route with alias '%s' is not configured or not "

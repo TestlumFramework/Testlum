@@ -39,6 +39,7 @@ import java.util.List;
  *         &lt;element name="doubleClick" type="{http://www.testlum.com/testing/model/scenario}doubleClick"/&gt;
  *         &lt;element name="ai" type="{http://www.testlum.com/testing/model/scenario}uiAskAi"/&gt;
  *         &lt;element name="alert" type="{http://www.testlum.com/testing/model/scenario}alert"/&gt;
+ *         &lt;element name="webMock" type="{http://www.testlum.com/testing/model/scenario}webMock"/&gt;
  *       &lt;/choice&gt;
  *       &lt;attribute name="clearCookiesAfterExecution" type="{http://www.w3.org/2001/XMLSchema}boolean" default="false" /&gt;
  *       &lt;attribute name="clearLocalStorageByKey" type="{http://www.testlum.com/testing/model/scenario}nonEmptyString" /&gt;
@@ -79,7 +80,8 @@ public class Web
         @XmlElement(name = "repeat", type = WebRepeat.class),
         @XmlElement(name = "doubleClick", type = DoubleClick.class),
         @XmlElement(name = "ai", type = UiAi.class),
-        @XmlElement(name = "alert", type = Alert.class)
+        @XmlElement(name = "alert", type = Alert.class),
+        @XmlElement(name = "webMock", type = WebMock.class)
     })
     protected List<AbstractUiCommand> clickOrInputOrAssert;
     @XmlAttribute(name = "clearCookiesAfterExecution")
@@ -127,6 +129,7 @@ public class Web
      * {@link DoubleClick }
      * {@link UiAi }
      * {@link Alert }
+     * {@link WebMock }
      *
      * 
      */

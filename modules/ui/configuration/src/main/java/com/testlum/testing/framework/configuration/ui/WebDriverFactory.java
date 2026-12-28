@@ -3,6 +3,7 @@ package com.testlum.testing.framework.configuration.ui;
 import com.testlum.testing.connection.ConnectionTemplate;
 import com.testlum.testing.connection.ConnectionTemplateImpl;
 import com.testlum.testing.connection.IntegrationHealthCheck;
+import com.testlum.testing.framework.EnvToRoutesMap;
 import com.testlum.testing.framework.EnvironmentLoader;
 import com.testlum.testing.framework.UIConfiguration;
 import com.testlum.testing.framework.constant.ExceptionMessage;
@@ -36,6 +37,7 @@ import java.net.URL;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -55,6 +57,7 @@ public class WebDriverFactory {
     private final EnvironmentLoader environmentLoader;
     private final BrowserUtil browserUtil;
     private final UIConfiguration uiConfigs;
+    private final EnvToRoutesMap envToRoutes;
     private final DriverFailureDiagnostic driverFailureDiagnostic;
     private final DriverFailureContextProvider failureContextProvider;
 
@@ -159,6 +162,15 @@ public class WebDriverFactory {
                 .oneOf(browserOptions).config(config).build();
     }
 
+    private boolean hasEnabledWebRoutes() {
+        return Optional.ofNullable(envToRoutes.get(EnvManager.currentEnv()))
+                .map(Routes::getWeb)
+                .map(WebRoutes::getRoute)
+                .orElseGet(List::of)
+                .stream()
+                .anyMatch(Route::isEnabled);
+    }
+
     private URL toURL(final String url) {
         return seleniumDriverUtil.toURL(url);
     }
@@ -217,7 +229,11 @@ public class WebDriverFactory {
         }
 
         private WebDriver init(final Chrome browser) {
-            return getWebDriver(browser, getChromeOptions(browser), new ChromeDriverManager());
+            ChromeOptions chromeOptions = getChromeOptions(browser);
+            if (hasEnabledWebRoutes()) {
+                chromeOptions.enableBiDi();
+            }
+            return getWebDriver(browser, chromeOptions, new ChromeDriverManager());
         }
 
         private ChromeOptions getChromeOptions(final Chrome browser) {

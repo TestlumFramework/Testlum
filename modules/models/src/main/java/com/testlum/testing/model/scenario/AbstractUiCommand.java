@@ -54,6 +54,7 @@ import jakarta.xml.bind.annotation.XmlType;
     Refresh.class,
     MobilebrowserRepeat.class,
     WebRepeat.class,
+    WebMock.class,
     WebView.class,
     NativeRepeat.class,
     NavigateNative.class,

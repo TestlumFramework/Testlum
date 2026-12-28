@@ -15,6 +15,7 @@ import com.testlum.testing.framework.report.ScenarioResult;
 import com.testlum.testing.framework.util.*;
 import com.testlum.testing.framework.webhook.WebhookBuffer;
 import com.testlum.testing.framework.webhook.mock.HttpMockRegistry;
+import com.testlum.testing.framework.webmock.WebMockRegistry;
 import com.testlum.testing.model.global_config.AbstractBrowser;
 import com.testlum.testing.model.global_config.GlobalTestConfiguration;
 import com.testlum.testing.model.global_config.Safari;
@@ -62,6 +63,7 @@ public class ScenarioRunner {
     private final WebDownloadUtil webDownloadUtil;
     private final WebhookBuffer webhookBuffer;
     private final HttpMockRegistry httpMockRegistry;
+    private final WebMockRegistry webMockRegistry;
 
     private Path scenarioDir;
     private Set<String> preExistingFiles;
@@ -83,6 +85,7 @@ public class ScenarioRunner {
         this.webDownloadUtil = ctx.getBean(WebDownloadUtil.class);
         this.webhookBuffer = ctx.getBean(WebhookBuffer.class);
         this.httpMockRegistry = ctx.getBean(HttpMockRegistry.class);
+        this.webMockRegistry = ctx.getBean(WebMockRegistry.class);
         this.stopScenarioOnFailure = ctx.getBean(GlobalTestConfiguration.class).isStopScenarioOnFailure();
         this.scenarioDir = webDownloadUtil.resolveScenarioDir(scenarioArguments.getFile());
         this.dependencies = createDependencies();
@@ -163,6 +166,7 @@ public class ScenarioRunner {
     }
 
     private void quitUiDrivers() {
+        webMockRegistry.scenarioFinished(dependencies.getWebDriver());
         dependencies.getNativeDriver().quit();
         dependencies.getWebDriver().quit();
         dependencies.getMobilebrowserDriver().quit();

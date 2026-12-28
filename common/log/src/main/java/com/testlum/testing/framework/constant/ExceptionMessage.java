@@ -122,9 +122,12 @@ public class ExceptionMessage {
             + "in all enabled environments (" + INTEGRATION_CONFIG_FILENAME + " files)");
     public static final String SAME_ROUTE_ALIAS = LogFormat.withRed("More than one enabled route has alias <%s> in "
             + ROUTES_CONFIG_FILENAME + " of environment <%s>. Aliases must be unique within the file");
-    public static final String ROUTE_ALIAS_NOT_MATCH = LogFormat.withRed("Route with alias <%s> is not configured or "
+    public static final String ROUTE_ALIAS_NOT_MATCH = LogFormat.withRed("<%s> route with alias <%s> is not configured or "
             + "not enabled in " + ROUTES_CONFIG_FILENAME + " of environment <%s>. Every enabled environment must have "
             + "the same enabled routes");
+    public static final String WEB_ROUTE_PATH_INVALID = LogFormat.withRed("<web> route with alias <%s> in "
+            + ROUTES_CONFIG_FILENAME + " of environment <%s> has invalid path '%s'. The path must start with / and "
+            + "can have one {variable}, but no wildcards or query string");
     public static final String HTTP_ROUTE_NOT_FOUND = "Cannot find enabled <http> route with alias <%s> in "
             + ROUTES_CONFIG_FILENAME;
     public static final String HTTP_ROUTE_NOT_FOUND_IN_ENV = "Http route with alias '%s' is not configured or not "

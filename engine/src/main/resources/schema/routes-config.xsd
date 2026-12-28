@@ -6,17 +6,19 @@
           xmlns:jaxb="https://jakarta.ee/xml/ns/jaxb" jaxb:version="3.0">
 
     <x:include schemaLocation="http-routes.xsd"/>
+    <x:include schemaLocation="web-routes.xsd"/>
 
     <x:element name="routes">
         <x:annotation>
             <x:documentation>
-                Requests that Testlum receives, grouped by where Testlum receives them.
+                Requests that Testlum receives or intercepts, grouped by where it gets them.
                 Scenario steps use a route by its alias.
             </x:documentation>
         </x:annotation>
         <x:complexType>
             <x:all>
                 <x:element name="http" type="tns:httpRoutes" minOccurs="0"/>
+                <x:element name="web" type="tns:webRoutes" minOccurs="0"/>
             </x:all>
         </x:complexType>
     </x:element>

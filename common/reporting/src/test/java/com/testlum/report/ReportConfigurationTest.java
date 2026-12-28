@@ -9,16 +9,27 @@ import com.testlum.testing.model.global_config.TestlumReportServer;
 import com.testlum.testing.report.GlobalScenarioStatCollector;
 import com.testlum.testing.report.ReportConfiguration;
 import com.testlum.testing.report.ReportingService;
+import com.testlum.testing.report.ScenarioResult;
 import com.testlum.testing.report.extentreports.ExtentHtmlReportListener;
+import com.testlum.testing.report.results.RunDescriptor;
+import com.testlum.testing.report.results.RunResults;
+import com.testlum.testing.report.server.ScenarioReportMapper;
 import com.testlum.testing.report.server.TestlumServerReportListener;
 import com.testlum.testing.report.testrail.TestRailReportListener;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.ObjectProvider;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
 /**
@@ -62,7 +73,19 @@ class ReportConfigurationTest {
 
     private ReportingService reportingService() {
         return reportConfiguration.reportingService(globalTestConfiguration, htmlProvider, serverProvider,
-                testRailProvider);
+                testRailProvider, new ScenarioReportMapper());
+    }
+
+    private static ScenarioResult scenarioResult() {
+        final ScenarioResult result = new ScenarioResult();
+        result.setId(1);
+        result.setSuccess(true);
+        return result;
+    }
+
+    @AfterEach
+    void closeResults() {
+        RunResults.close();
     }
 
     private static TestRailReport testRail(final boolean enabled) {
@@ -149,5 +172,24 @@ class ReportConfigurationTest {
 
         assertThrows(DefaultFrameworkException.class,
                 () -> reportingService());
+    }
+
+    @Test
+    void writesJsonResultsWithoutReportSectionWhenResultsFolderIsOpen(@TempDir final Path folder) {
+        when(globalTestConfiguration.getReport()).thenReturn(null);
+        RunResults.open(folder.toString(), new RunDescriptor("/project", "global-config.xml", null, 1L));
+
+        reportingService().onScenarioFinished(scenarioResult());
+
+        assertTrue(Files.exists(folder.resolve("scenario-1.json")));
+    }
+
+    @Test
+    void writesNoJsonResultsWithoutResultsFolder(@TempDir final Path folder) {
+        when(globalTestConfiguration.getReport()).thenReturn(null);
+
+        reportingService().onScenarioFinished(scenarioResult());
+
+        assertFalse(Files.exists(folder.resolve("scenario-1.json")));
     }
 }

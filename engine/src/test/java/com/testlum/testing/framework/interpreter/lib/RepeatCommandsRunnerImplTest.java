@@ -1,5 +1,7 @@
 package com.testlum.testing.framework.interpreter.lib;
 
+import com.testlum.testing.framework.exception.DefaultFrameworkException;
+import com.testlum.testing.framework.repeat.RepeatIteration;
 import com.testlum.testing.framework.report.CommandResult;
 import com.testlum.testing.framework.util.ConfigUtil;
 import com.testlum.testing.framework.util.LogUtil;
@@ -15,10 +17,13 @@ import org.springframework.beans.factory.config.AutowireCapableBeanFactory;
 import org.springframework.context.ApplicationContext;
 
 import java.util.ArrayList;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -179,6 +184,57 @@ class RepeatCommandsRunnerImplTest {
 
             verify(resultUtil).newCommandResultInstance(same(position), eq(cmd1));
             verify(resultUtil).newCommandResultInstance(same(position), eq(cmd2));
+        }
+    }
+
+    @Nested
+    class IterationLabels {
+
+        private final AbstractCommand command = mock(AbstractCommand.class);
+        private final InterpreterDependencies dependencies = mock(InterpreterDependencies.class);
+        private final List<CommandResult> stepResults = new LinkedList<>();
+        private final CommandResult result = new CommandResult();
+        @SuppressWarnings("unchecked")
+        private final AbstractInterpreter<AbstractCommand> interpreter = mock(AbstractInterpreter.class);
+
+        @BeforeEach
+        void setUpRunnerCollaborators() {
+            ApplicationContext ctx = mock(ApplicationContext.class);
+            when(ctx.getAutowireCapableBeanFactory()).thenReturn(mock(AutowireCapableBeanFactory.class));
+            when(dependencies.getContext()).thenReturn(ctx);
+            when(dependencies.getPosition()).thenReturn(new AtomicInteger(0));
+            when(resultUtil.newCommandResultInstance(any(AtomicInteger.class), any(AbstractCommand.class)))
+                    .thenAnswer(invocation -> new CommandResult());
+            when(interpreterProvider.getAppropriateInterpreter(any(), eq(dependencies))).thenReturn(interpreter);
+        }
+
+        @Test
+        void everyStepOfEveryIterationIsLabelled() {
+            for (int i = 1; i <= 3; i++) {
+                RepeatIteration.ofTimes(i, 3).run(stepResults,
+                        () -> runner.runCommands(List.of(command, command), dependencies, result, stepResults));
+            }
+
+            assertEquals(List.of(1, 1, 2, 2, 3, 3), iterations());
+        }
+
+        @Test
+        void stepThatStopsTheScenarioIsStillLabelled() {
+            RuntimeException failure = new RuntimeException("step failed");
+            doThrow(failure).when(interpreter).apply(any(), any());
+            doThrow(new DefaultFrameworkException(failure)).when(configUtil).checkIfStopScenarioOnFailure(failure);
+
+            assertThrows(DefaultFrameworkException.class, () -> RepeatIteration.ofTimes(2, 3).run(stepResults,
+                    () -> runner.runCommands(List.of(command, command), dependencies, result, stepResults)));
+
+            assertEquals(List.of(2), iterations());
+            assertEquals(3, stepResults.get(0).getMetadata().get(RepeatIteration.TOTAL_ITERATIONS));
+        }
+
+        private List<Object> iterations() {
+            return stepResults.stream()
+                    .map(step -> step.getMetadata().get(RepeatIteration.CURRENT_ITERATION))
+                    .collect(Collectors.toList());
         }
     }
 }

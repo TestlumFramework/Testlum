@@ -123,8 +123,33 @@ class ArgsTest {
         }
 
         @Test
-        void hasThreeValues() {
-            assertEquals(3, Args.Param.values().length);
+        void hasFourValues() {
+            assertEquals(4, Args.Param.values().length);
+        }
+    }
+
+    @Nested
+    class ResultsFolder {
+
+        @Test
+        void parsesShortFlag() {
+            String[] args = {"-r=/tmp/run 1"};
+            Optional<String> result = Args.read(args, Args.Param.RESULTS_FOLDER);
+            assertEquals(Optional.of("/tmp/run 1"), result);
+        }
+
+        @Test
+        void parsesLongFlag() {
+            String[] args = {"--results=/tmp/run"};
+            Optional<String> result = Args.read(args, Args.Param.RESULTS_FOLDER);
+            assertEquals(Optional.of("/tmp/run"), result);
+        }
+
+        @Test
+        void returnsEmptyWhenNotPresent() {
+            String[] args = {"-c=config.xml", "-p=/some/path"};
+            Optional<String> result = Args.read(args, Args.Param.RESULTS_FOLDER);
+            assertFalse(result.isPresent());
         }
     }
 }

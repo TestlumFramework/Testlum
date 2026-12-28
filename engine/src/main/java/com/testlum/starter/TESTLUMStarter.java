@@ -4,6 +4,8 @@ import com.testlum.log.Color;
 import com.testlum.starter.failure.StartupFailureReporter;
 import com.testlum.starter.summary.ExecutionCounts;
 import com.testlum.testing.framework.TestResourceSettings;
+import com.testlum.testing.report.results.RunDescriptor;
+import com.testlum.testing.report.results.RunResults;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -47,6 +49,7 @@ import java.util.function.Supplier;
  *   <li>{@code -c=<file>} or {@code --config=<file>} - Configuration file name (required)</li>
  *   <li>{@code -p=<path>} or {@code --path=<path>} - Path to test resources directory (required)</li>
  *   <li>{@code -s=<path>} or {@code --scenario=<path>} - Path to specific scenarios (optional)</li>
+ *   <li>{@code -r=<folder>} or {@code --results=<folder>} - Folder for structured JSON results (optional)</li>
  * </ul>
  *
  * <h2>Exit Codes</h2>
@@ -88,6 +91,7 @@ public class TESTLUMStarter {
      *               <li>{@code -c=<file>} or {@code --config=<file>} - configuration file (required)</li>
      *               <li>{@code -p=<path>} or {@code --path=<path>} - test resources path (required)</li>
      *               <li>{@code -s=<path>} or {@code --scenario=<path>} - specific scenarios path (optional)</li>
+     *               <li>{@code -r=<folder>} or {@code --results=<folder>} - JSON results folder (optional)</li>
      *             </ul>
      * @throws IllegalArgumentException if required arguments (config file or path) are not provided
      */
@@ -102,8 +106,24 @@ public class TESTLUMStarter {
         validateParams(configFileName, pathToTestResources);
 
         TestResourceSettings.init(configFileName.get(), pathToTestResources.get(), scenarioScope);
+        openResults(args, configFileName.get(), pathToTestResources.get(), scenarioScope);
 
         runTests(args);
+    }
+
+    /**
+     * Opens the results folder when one is requested, before the application context starts, so a run that
+     * fails to start still leaves a record of having started.
+     *
+     * @param args      command line arguments
+     * @param config    configuration file name
+     * @param path      path to test resources directory
+     * @param scenarios optional scenario scope
+     */
+    private static void openResults(final String[] args, final String config, final String path,
+                                    final Optional<String> scenarios) {
+        RunDescriptor run = new RunDescriptor(path, config, scenarios.orElse(null), System.currentTimeMillis());
+        Args.read(args, Args.Param.RESULTS_FOLDER).ifPresent(folder -> RunResults.open(folder, run));
     }
 
     /**
@@ -245,6 +265,7 @@ public class TESTLUMStarter {
 
                 Optional arguments:
                   -s=<path>, --scenario=<path>  Path to specific scenarios to execute
+                  -r=<folder>, --results=<folder>  Folder for run.json and one JSON file per scenario execution
 
                 Example:
                   java -jar testlum.jar -c=config.xml -p=/home/user/test-resources

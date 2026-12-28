@@ -6,6 +6,9 @@ import com.testlum.testing.model.global_config.Report;
 import com.testlum.testing.model.global_config.TestRailReport;
 import com.testlum.testing.model.global_config.TestlumReportServer;
 import com.testlum.testing.report.extentreports.ExtentHtmlReportListener;
+import com.testlum.testing.report.results.JsonResultsReportListener;
+import com.testlum.testing.report.results.RunResults;
+import com.testlum.testing.report.server.ScenarioReportMapper;
 import com.testlum.testing.report.server.TestlumServerReportListener;
 import com.testlum.testing.report.testrail.TestRailReportListener;
 import org.springframework.beans.factory.ObjectProvider;
@@ -22,9 +25,10 @@ public class ReportConfiguration {
     public ReportingService reportingService(final GlobalTestConfiguration globalTestConfiguration,
                                              final ObjectProvider<ExtentHtmlReportListener> htmlListener,
                                              final ObjectProvider<TestlumServerReportListener> serverListener,
-                                             final ObjectProvider<TestRailReportListener> testRailListener) {
+                                             final ObjectProvider<TestRailReportListener> testRailListener,
+                                             final ScenarioReportMapper scenarioReportMapper) {
         Report report = globalTestConfiguration.getReport();
-        List<ReportListener> listeners = new ArrayList<>();
+        List<ReportListener> listeners = resultsListeners(scenarioReportMapper);
         if (report != null && isEnabled(report.getHtmlReport())) {
             listeners.add(htmlListener.getObject());
         }
@@ -35,6 +39,13 @@ public class ReportConfiguration {
             listeners.add(testRailListener.getObject());
         }
         return new ReportingService(listeners);
+    }
+
+    private List<ReportListener> resultsListeners(final ScenarioReportMapper scenarioReportMapper) {
+        List<ReportListener> listeners = new ArrayList<>();
+        RunResults.active().ifPresent(store ->
+                listeners.add(new JsonResultsReportListener(store, scenarioReportMapper)));
+        return listeners;
     }
 
     private boolean isEnabled(final HtmlReport htmlReport) {

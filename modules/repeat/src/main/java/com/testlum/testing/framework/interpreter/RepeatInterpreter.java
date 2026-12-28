@@ -7,6 +7,7 @@ import com.testlum.testing.framework.interpreter.lib.AbstractInterpreter;
 import com.testlum.testing.framework.interpreter.lib.InterpreterDependencies;
 import com.testlum.testing.framework.interpreter.lib.InterpreterForClass;
 import com.testlum.testing.framework.interpreter.lib.RepeatCommandRunner;
+import com.testlum.testing.framework.repeat.RepeatIteration;
 import com.testlum.testing.framework.report.CommandResult;
 import com.testlum.testing.framework.variations.GlobalVariations;
 import com.testlum.testing.model.scenario.AbstractCommand;
@@ -68,7 +69,8 @@ public class RepeatInterpreter extends AbstractInterpreter<Repeat> {
                     .map(command -> injectObjectVariation(command, variationMap))
                     .collect(Collectors.toList());
 
-            this.repeatCommandsRunner.runCommands(injectedForThisRound, dependencies, result, subCommandsResult);
+            RepeatIteration.ofVariation(i + 1, variations.size(), variationMap).run(subCommandsResult,
+                    () -> runCommands(injectedForThisRound, result, subCommandsResult));
         }
     }
 
@@ -79,8 +81,15 @@ public class RepeatInterpreter extends AbstractInterpreter<Repeat> {
         result.put("Times", repeat.getTimes());
         for (int i = 0; i < repeat.getTimes(); i++) {
             log.info(format(COMMAND_REPEAT_WITH_INDEX_RUN_LOG, i + 1, repeat.getTimes()));
-            this.repeatCommandsRunner.runCommands(repeat.getCommands(), dependencies, result, subCommandsResult);
+            RepeatIteration.ofTimes(i + 1, repeat.getTimes()).run(subCommandsResult,
+                    () -> runCommands(repeat.getCommands(), result, subCommandsResult));
         }
+    }
+
+    private void runCommands(final List<AbstractCommand> commands,
+                             final CommandResult result,
+                             final List<CommandResult> subCommandsResult) {
+        this.repeatCommandsRunner.runCommands(commands, dependencies, result, subCommandsResult);
     }
 
     @SuppressWarnings("unchecked")

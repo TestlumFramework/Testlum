@@ -7,6 +7,7 @@ import com.testlum.testing.framework.exception.DefaultFrameworkException;
 import com.testlum.testing.framework.interpreter.lib.SubCommandRunner;
 import com.testlum.testing.framework.interpreter.lib.ui.AbstractUiExecutor;
 import com.testlum.testing.framework.interpreter.lib.ui.ExecutorDependencies;
+import com.testlum.testing.framework.repeat.RepeatIteration;
 import com.testlum.testing.framework.report.CommandResult;
 import com.testlum.testing.framework.variations.GlobalVariations;
 import com.testlum.testing.model.scenario.AbstractUiCommand;
@@ -68,13 +69,18 @@ public abstract class AbstractRepeatExecutor<T extends AbstractUiCommand>
         for (int i = 0; i < variations.size(); i++) {
             Map<String, String> variationMap = variations.get(i);
             log.info(format(COMMAND_REPEAT_WITH_VARIATION_RUN_LOG, i + 1, variations.size(), variationMap.toString()));
-            List<AbstractUiCommand> injectedCommand = commands.stream()
-                    .map(command -> scenarioInjectionUtil.injectObjectVariation(
-                            command, variationMap, dependencies.getScenarioContext()))
-                    .toList();
-            this.repeatCommandsRunner.runCommands(injectedCommand, dependencies, result, subCommandsResult);
+            List<AbstractUiCommand> injectedCommand = injectVariation(commands, variationMap);
+            RepeatIteration.ofVariation(i + 1, variations.size(), variationMap).run(subCommandsResult,
+                    () -> runCommands(injectedCommand, result, subCommandsResult));
         }
+    }
 
+    private List<AbstractUiCommand> injectVariation(final List<AbstractUiCommand> commands,
+                                                    final Map<String, String> variationMap) {
+        return commands.stream()
+                .map(command -> scenarioInjectionUtil.injectObjectVariation(
+                        command, variationMap, dependencies.getScenarioContext()))
+                .toList();
     }
 
     private void runSimpleRepeat(final T repeat,
@@ -84,9 +90,15 @@ public abstract class AbstractRepeatExecutor<T extends AbstractUiCommand>
         result.put("Times", getTimes(repeat));
         for (int i = 0; i < getTimes(repeat); i++) {
             log.info(format(COMMAND_REPEAT_WITH_INDEX_RUN_LOG, i + 1, getTimes(repeat)));
-            this.repeatCommandsRunner.runCommands(
-                    getCommands(repeat), dependencies, result, subCommandsResult);
+            RepeatIteration.ofTimes(i + 1, getTimes(repeat)).run(subCommandsResult,
+                    () -> runCommands(getCommands(repeat), result, subCommandsResult));
         }
+    }
+
+    private void runCommands(final List<AbstractUiCommand> commands,
+                             final CommandResult result,
+                             final List<CommandResult> subCommandsResult) {
+        this.repeatCommandsRunner.runCommands(commands, dependencies, result, subCommandsResult);
     }
 
     private void validateRepeatType(final T repeat) {

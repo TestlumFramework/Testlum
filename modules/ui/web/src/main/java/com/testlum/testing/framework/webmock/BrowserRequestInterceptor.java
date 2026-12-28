@@ -16,7 +16,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -115,14 +117,15 @@ class BrowserRequestInterceptor {
         provideResponse(request, HttpStatus.NO_CONTENT.value(), headers, null);
     }
 
-    private void provideResponse(final RequestData request, final int status, final List<Header> headers, final String body) {
+    private void provideResponse(final RequestData request, final int status, final List<Header> headers,
+                                 final String body) {
         HttpStatus knownStatus = HttpStatus.resolve(status);
         ProvideResponseParameters parameters = new ProvideResponseParameters(request.getRequestId())
                 .statusCode(status)
                 .reasonPhrase(knownStatus == null ? DEFAULT_REASON_PHRASE : knownStatus.getReasonPhrase())
                 .headers(headers);
         if (body != null) {
-            parameters.body(new BytesValue(BytesValue.Type.STRING, body));
+            parameters.body(toBase64(body));
         }
         network.provideResponse(parameters);
     }
@@ -151,6 +154,14 @@ class BrowserRequestInterceptor {
 
     private static Header toHeader(final String name, final String value) {
         return new Header(name, new BytesValue(BytesValue.Type.STRING, value));
+    }
+
+    /**
+     * Some browser versions (e.g. Firefox 145) garble non-Latin text of a plain string body
+     */
+    private static BytesValue toBase64(final String body) {
+        return new BytesValue(BytesValue.Type.BASE64,
+                Base64.getEncoder().encodeToString(body.getBytes(StandardCharsets.UTF_8)));
     }
 
     private static String pathOf(final String url) {

@@ -4,6 +4,8 @@ import com.testlum.testing.framework.exception.DefaultFrameworkException;
 import com.testlum.testing.framework.interpreter.lib.ui.MockDriver;
 import com.testlum.testing.framework.mock.MockedResponse;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.openqa.selenium.ImmutableCapabilities;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.remote.RemoteWebDriver;
@@ -25,27 +27,37 @@ class WebMockRegistryTest {
 
     @Test
     void otherBrowsersAreRejected() {
-        WebDriver firefox = driver(new ImmutableCapabilities("browserName", "firefox", "webSocketUrl", "ws://x"));
+        String message = registrationError(new ImmutableCapabilities(
+                "browserName", "safari", "browserVersion", "26.6", "webSocketUrl", "ws://x"));
 
-        DefaultFrameworkException e = assertThrows(DefaultFrameworkException.class,
-                () -> registry.register(firefox, mock));
-
-        assertTrue(e.getMessage().contains("only in Chrome") && e.getMessage().contains("firefox"), e.getMessage());
+        assertTrue(message.contains("Chrome, Edge and Firefox") && message.contains("safari"), message);
     }
 
-    @Test
-    void chromeWithoutBiDiIsRejected() {
-        WebDriver chrome = driver(new ImmutableCapabilities("browserName", "chrome"));
+    @ParameterizedTest
+    @CsvSource({"142.0", "143.0.4", "99.0"})
+    void firefoxThatCrashesOnMocksIsRejected(final String version) {
+        String message = registrationError(new ImmutableCapabilities(
+                "browserName", "firefox", "browserVersion", version, "webSocketUrl", "ws://x"));
 
-        DefaultFrameworkException e = assertThrows(DefaultFrameworkException.class,
-                () -> registry.register(chrome, mock));
+        assertTrue(message.contains("144") && message.contains(version), message);
+    }
 
-        assertTrue(e.getMessage().contains("webSocketUrl"), e.getMessage());
+    @ParameterizedTest
+    @CsvSource({"chrome, 159.0", "MicrosoftEdge, 159.0", "firefox, 144.0", "firefox, 162.0.2", "firefox, ''"})
+    void supportedBrowserWithoutBiDiIsRejected(final String name, final String version) {
+        String message = registrationError(new ImmutableCapabilities("browserName", name, "browserVersion", version));
+
+        assertTrue(message.contains("webSocketUrl"), message);
     }
 
     @Test
     void scenarioWithoutWebMocksFinishes() {
         assertDoesNotThrow(() -> registry.scenarioFinished(new MockDriver("no browser")));
+    }
+
+    private String registrationError(final ImmutableCapabilities capabilities) {
+        WebDriver driver = driver(capabilities);
+        return assertThrows(DefaultFrameworkException.class, () -> registry.register(driver, mock)).getMessage();
     }
 
     private static WebDriver driver(final ImmutableCapabilities capabilities) {

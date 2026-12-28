@@ -3,6 +3,7 @@ package com.testlum.testing.framework.webmock;
 import com.testlum.testing.framework.constant.ExceptionMessage;
 import com.testlum.testing.framework.exception.DefaultFrameworkException;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.openqa.selenium.Capabilities;
 import org.openqa.selenium.HasCapabilities;
 import org.openqa.selenium.ImmutableCapabilities;
@@ -13,6 +14,7 @@ import org.openqa.selenium.remote.Augmenter;
 import org.openqa.selenium.remote.Browser;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -24,6 +26,11 @@ import java.util.concurrent.ConcurrentHashMap;
 public class WebMockRegistry {
 
     private static final String BIDI_CAPABILITY = "webSocketUrl";
+    private static final List<Browser> SUPPORTED_BROWSERS = List.of(Browser.CHROME, Browser.EDGE, Browser.FIREFOX);
+    /**
+     * Older Firefox versions crash on a mocked cross-origin request
+     */
+    private static final int MIN_FIREFOX_VERSION = 144;
 
     private final Map<WebDriver, BrowserRequestInterceptor> interceptors = new ConcurrentHashMap<>();
 
@@ -44,13 +51,27 @@ public class WebMockRegistry {
         Capabilities capabilities = driver instanceof HasCapabilities browser
                 ? browser.getCapabilities()
                 : new ImmutableCapabilities();
-        if (!Browser.CHROME.is(capabilities)) {
-            throw new DefaultFrameworkException(ExceptionMessage.WEB_MOCK_BROWSER_NOT_SUPPORTED,
-                    capabilities.getBrowserName());
-        }
+        checkBrowser(capabilities);
         if (!(capabilities.getCapability(BIDI_CAPABILITY) instanceof String)) {
             throw new DefaultFrameworkException(ExceptionMessage.WEB_MOCK_BIDI_DISABLED);
         }
         return new Network(driver instanceof HasBiDi ? driver : new Augmenter().augment(driver));
+    }
+
+    private static void checkBrowser(final Capabilities capabilities) {
+        if (SUPPORTED_BROWSERS.stream().noneMatch(browser -> browser.is(capabilities))) {
+            throw new DefaultFrameworkException(ExceptionMessage.WEB_MOCK_BROWSER_NOT_SUPPORTED,
+                    capabilities.getBrowserName());
+        }
+        String version = capabilities.getBrowserVersion();
+        if (Browser.FIREFOX.is(capabilities) && majorOf(version) < MIN_FIREFOX_VERSION) {
+            throw new DefaultFrameworkException(ExceptionMessage.WEB_MOCK_FIREFOX_OUTDATED,
+                    MIN_FIREFOX_VERSION, version);
+        }
+    }
+
+    private static int majorOf(final String version) {
+        String major = StringUtils.substringBefore(version, ".");
+        return StringUtils.isNumeric(major) ? Integer.parseInt(major) : Integer.MAX_VALUE;
     }
 }

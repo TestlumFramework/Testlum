@@ -16,7 +16,9 @@ import org.openqa.selenium.bidi.network.Header;
 import org.openqa.selenium.bidi.network.ProvideResponseParameters;
 import org.openqa.selenium.bidi.network.RequestData;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -55,14 +57,15 @@ class BrowserRequestInterceptorTest {
 
     @Test
     void matchingRequestGetsTheMockedResponse() {
-        final BrowserMock mock = register(POST_PAYMENTS, 503, "{\"error\": 1}");
+        final BrowserMock mock = register(POST_PAYMENTS, 503, "{\"error\": \"Помилка\"}");
 
         send("POST", URL + "?a=/b#c");
 
         Map<String, Object> response = provided();
         assertEquals(503, response.get("statusCode"));
         assertEquals("Service Unavailable", response.get("reasonPhrase"));
-        assertTrue(response.get("body").toString().contains("{\"error\": 1}"));
+        assertEquals(Map.of("type", "base64", "value", Base64.getEncoder().encodeToString(
+                "{\"error\": \"Помилка\"}".getBytes(StandardCharsets.UTF_8))), response.get("body"));
         assertEquals(1, mock.getHits());
         verify(network, never()).continueRequest(any());
     }

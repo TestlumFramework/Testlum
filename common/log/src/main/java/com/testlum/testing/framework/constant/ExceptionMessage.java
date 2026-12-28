@@ -134,8 +134,10 @@ public class ExceptionMessage {
             + "<webMock> step needs matchValue";
     public static final String WEB_MOCK_MATCH_VALUE_WITHOUT_VARIABLE = "Path '%s' of <web> route <%s> has no "
             + "{variable}, so the <webMock> step can't use matchValue '%s'";
-    public static final String WEB_MOCK_BROWSER_NOT_SUPPORTED = "<webMock> works only in Chrome, but the scenario runs "
-            + "in '%s'";
+    public static final String WEB_MOCK_BROWSER_NOT_SUPPORTED = "<webMock> works only in Chrome, Edge and Firefox, but "
+            + "the scenario runs in '%s'";
+    public static final String WEB_MOCK_FIREFOX_OUTDATED = "<webMock> needs Firefox %s or newer, but the scenario runs "
+            + "in Firefox %s, which can crash on mocked requests. Update Firefox or use another browser";
     public static final String WEB_MOCK_BIDI_DISABLED = "<webMock> needs a WebDriver BiDi connection, but the browser "
             + "session has none. Check that the 'webSocketUrl' capability is not overridden and that the remote "
             + "server supports BiDi";

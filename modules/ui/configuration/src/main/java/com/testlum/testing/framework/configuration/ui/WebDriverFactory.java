@@ -51,6 +51,7 @@ import java.util.function.Predicate;
 public class WebDriverFactory {
 
     private static final String DEFAULT_DOCKER_SCREEN_COLORS_DEPTH = "x24";
+    private static final String BIDI_CAPABILITY = "webSocketUrl";
     private static final int MAX_TIMEOUT_SECONDS = 60;
 
     private final SeleniumDriverUtil seleniumDriverUtil;
@@ -162,6 +163,13 @@ public class WebDriverFactory {
                 .oneOf(browserOptions).config(config).build();
     }
 
+    private MutableCapabilities prepareForWebMocks(final MutableCapabilities browserOptions) {
+        if (hasEnabledWebRoutes()) {
+            browserOptions.setCapability(BIDI_CAPABILITY, true);
+        }
+        return browserOptions;
+    }
+
     private boolean hasEnabledWebRoutes() {
         return Optional.ofNullable(envToRoutes.get(EnvManager.currentEnv()))
                 .map(Routes::getWeb)
@@ -229,11 +237,7 @@ public class WebDriverFactory {
         }
 
         private WebDriver init(final Chrome browser) {
-            ChromeOptions chromeOptions = getChromeOptions(browser);
-            if (hasEnabledWebRoutes()) {
-                chromeOptions.enableBiDi();
-            }
-            return getWebDriver(browser, chromeOptions, new ChromeDriverManager());
+            return getWebDriver(browser, prepareForWebMocks(getChromeOptions(browser)), new ChromeDriverManager());
         }
 
         private ChromeOptions getChromeOptions(final Chrome browser) {
@@ -276,7 +280,7 @@ public class WebDriverFactory {
         }
 
         private WebDriver init(final Firefox browser) {
-            return getWebDriver(browser, getFirefoxOptions(browser), new FirefoxDriverManager());
+            return getWebDriver(browser, prepareForWebMocks(getFirefoxOptions(browser)), new FirefoxDriverManager());
         }
 
         private FirefoxOptions getFirefoxOptions(final Firefox browser) {
@@ -313,7 +317,7 @@ public class WebDriverFactory {
         }
 
         private WebDriver init(final Edge browser) {
-            return getWebDriver(browser, getEdgeOptions(browser), new EdgeDriverManager());
+            return getWebDriver(browser, prepareForWebMocks(getEdgeOptions(browser)), new EdgeDriverManager());
         }
 
         private EdgeOptions getEdgeOptions(final Edge browser) {

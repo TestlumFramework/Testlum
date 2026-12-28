@@ -16,6 +16,7 @@
         <x:attribute name="threshold" type="tns:positiveIntegerMin1">
             <x:annotation>
                 <x:documentation>Maximum duration in milliseconds. It is checked after the command finishes: a slower command fails, but is not interrupted.</x:documentation>
+                <x:appinfo source="testlum:check"/>
             </x:annotation>
         </x:attribute>
         <x:attribute name="condition" type="tns:nonEmptyString">
@@ -90,13 +91,19 @@
     <x:complexType name="response">
         <x:annotation>
             <x:documentation>Expected response. The status code is always checked, headers and the body only when they are set here.</x:documentation>
+            <x:appinfo source="testlum:check"/>
         </x:annotation>
         <x:sequence>
-            <x:element name="header" type="tns:header" minOccurs="0" maxOccurs="unbounded"/>
+            <x:element name="header" type="tns:header" minOccurs="0" maxOccurs="unbounded">
+                <x:annotation>
+                    <x:appinfo source="testlum:check"/>
+                </x:annotation>
+            </x:element>
         </x:sequence>
         <x:attribute name="code" type="tns:codePattern" default="200">
             <x:annotation>
                 <x:documentation>Expected status code.</x:documentation>
+                <x:appinfo source="testlum:check"/>
             </x:annotation>
         </x:attribute>
         <x:attribute name="file" type="tns:expectedPattern">
@@ -106,6 +113,7 @@
                     Values in it may be patterns: "p(any)", "p(digit)", "p([A-Z]{3})", "c(>5)". No pattern matches null.
                     The actual body is saved under this name, see fromFile of path in var.
                 </x:documentation>
+                <x:appinfo source="testlum:check"/>
             </x:annotation>
         </x:attribute>
         <x:attribute name="mode" type="tns:mode" default="strict">
@@ -114,6 +122,7 @@
                     strict: objects have exactly the expected fields. lenient: they may have more. In both modes arrays must have the
                     same length and order.
                 </x:documentation>
+                <x:appinfo source="testlum:check"/>
             </x:annotation>
         </x:attribute>
     </x:complexType>

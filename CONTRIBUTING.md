@@ -141,17 +141,35 @@ The AI agent in Testlum IDE learns the commands from the schemas in `engine/src/
 - Keep real hosts, emails, phone numbers and passwords out of the examples
 - **When you change an executor, review the description of its command in the same PR.** The tests notice a missing description, but not an outdated one
 
+### Marking Checks
+
+Testlum IDE warns the user when the agent removes a check or changes what it expects. It finds the checks by the mark `<x:appinfo source="testlum:check"/>`, which means:
+
+- **On a type**: this tag checks something, such as `response` or `shell`
+- **On an attribute or an element**: this is an expected value, or a setting that makes the check stricter or weaker, such as `file`, `code` or `percentage`
+
+```xml
+<x:attribute name="file" type="tns:expectedPattern" use="required">
+    <x:annotation>
+        <x:documentation>File with the expected result: "expected_1.json".</x:documentation>
+        <x:appinfo source="testlum:check"/>
+    </x:annotation>
+</x:attribute>
+```
+
+Mark both the type and its expected values. If a tag only holds settings of the check around it, such as `fullScreen` in `image`, mark just the values in it. Do not mark `locator`, `alias` and timeouts of waiting. `threshold` is already marked for all commands.
+
 ### How to Check
 
-`CommandDocumentationTest` fails if a description or an example is missing, or if an example does not match the schema. It runs with the other tests, or separately:
+`CommandDocumentationTest` fails if a description or an example is missing, or if an example does not match the schema. `CheckMarksTest` fails if an attribute or an element of the type `expectedPattern` is not marked, or if an expected value is marked outside a check. It does not notice other missing marks. Both run with the other tests, or separately:
 
 ```bash
-mvn -pl engine -am test -Dtest=CommandDocumentationTest -Dsurefire.failIfNoSpecifiedTests=false
+mvn -pl engine -am test -Dtest='CommandDocumentationTest,CheckMarksTest' -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
 ### If You Maintain a Fork
 
-After you merge this version of the engine, the test also checks your own commands. Run it, then add the missing descriptions and examples that it lists. Nothing has to be changed in the IDE: the agent reads the schema of the engine that the project uses.
+After you merge this version of the engine, the tests also check your own commands. Run them, then add the missing descriptions, examples and marks that they list. Nothing has to be changed in the IDE: the agent reads the schema of the engine that the project uses.
 
 ## How to Contribute
 

@@ -652,6 +652,7 @@
                     </fullScreen>
                 </image>
             ]]></x:appinfo>
+            <x:appinfo source="testlum:check"/>
         </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
@@ -663,6 +664,7 @@
                 <x:attribute name="file" type="tns:imageExtension" use="required">
                     <x:annotation>
                         <x:documentation>Expected image, jpg or png: the name without folders, the file is looked for in the scenario folder, then in its parent folders.</x:documentation>
+                        <x:appinfo source="testlum:check"/>
                     </x:annotation>
                 </x:attribute>
                 <x:attribute name="highlightDifference" type="x:boolean" default="false">
@@ -687,6 +689,7 @@
                     <fullScreen percentage="95"/>
                 </image>
             ]]></x:appinfo>
+            <x:appinfo source="testlum:check"/>
         </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
@@ -698,6 +701,7 @@
                 <x:attribute name="file" type="tns:imageExtension" use="required">
                     <x:annotation>
                         <x:documentation>Expected image, jpg or png: the name without folders, the file is looked for in the scenario folder, then in its parent folders.</x:documentation>
+                        <x:appinfo source="testlum:check"/>
                     </x:annotation>
                 </x:attribute>
                 <x:attribute name="highlightDifference" type="x:boolean" default="false">
@@ -722,6 +726,7 @@
                     <fullScreen percentage="95"/>
                 </image>
             ]]></x:appinfo>
+            <x:appinfo source="testlum:check"/>
         </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
@@ -732,6 +737,7 @@
                 <x:attribute name="file" type="tns:imageExtension" use="required">
                     <x:annotation>
                         <x:documentation>Expected image, jpg or png: the name without folders, the file is looked for in the scenario folder, then in its parent folders.</x:documentation>
+                        <x:appinfo source="testlum:check"/>
                     </x:annotation>
                 </x:attribute>
                 <x:attribute name="highlightDifference" type="x:boolean" default="false">
@@ -750,6 +756,7 @@
         <x:attribute name="percentage" type="tns:positiveDoubleMin0Max100">
             <x:annotation>
                 <x:documentation>How many percent of the pixels must match, from 0 to 100. When omitted, any visible difference fails the command.</x:documentation>
+                <x:appinfo source="testlum:check"/>
             </x:annotation>
         </x:attribute>
     </x:complexType>
@@ -761,7 +768,11 @@
         <x:complexContent>
             <x:extension base="tns:fullScreen">
                 <x:choice minOccurs="0" maxOccurs="unbounded">
-                    <x:element name="exclude" type="tns:exclude"/>
+                    <x:element name="exclude" type="tns:exclude">
+                        <x:annotation>
+                            <x:appinfo source="testlum:check"/>
+                        </x:annotation>
+                    </x:element>
                 </x:choice>
             </x:extension>
         </x:complexContent>
@@ -809,6 +820,7 @@
         <x:attribute name="percentage" type="tns:positiveDoubleMin0Max100">
             <x:annotation>
                 <x:documentation>How many percent of the pixels must match, from 0 to 100. When omitted, any visible difference fails the command.</x:documentation>
+                <x:appinfo source="testlum:check"/>
             </x:annotation>
         </x:attribute>
     </x:complexType>

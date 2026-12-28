@@ -15,6 +15,7 @@ import java.util.stream.Stream;
 final class SchemaAnnotation {
 
     private static final String EXAMPLE_SOURCE = "testlum:example";
+    private static final String CHECK_SOURCE = "testlum:check";
 
     private final Document content;
 
@@ -28,10 +29,15 @@ final class SchemaAnnotation {
     }
 
     List<String> examples() {
-        return elements("appinfo")
-                .filter(element -> EXAMPLE_SOURCE.equals(element.getAttribute("source")))
-                .map(Element::getTextContent)
-                .toList();
+        return notes(EXAMPLE_SOURCE).map(Element::getTextContent).toList();
+    }
+
+    boolean isCheck() {
+        return notes(CHECK_SOURCE).findAny().isPresent();
+    }
+
+    private Stream<Element> notes(final String source) {
+        return elements("appinfo").filter(element -> source.equals(element.getAttribute("source")));
     }
 
     private Stream<Element> elements(final String name) {

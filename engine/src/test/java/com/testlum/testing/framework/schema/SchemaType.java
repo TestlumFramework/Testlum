@@ -34,6 +34,16 @@ record SchemaType(XSComplexTypeDefinition definition) {
         return annotations().flatMap(annotation -> annotation.examples().stream()).toList();
     }
 
+    boolean isCheck() {
+        return annotations().anyMatch(SchemaAnnotation::isCheck);
+    }
+
+    Stream<SchemaMember> members() {
+        Stream<SchemaMember> attributes = stream(definition.getAttributeUses(), XSAttributeUse.class)
+                .map(use -> SchemaMember.of(use.getAttrDeclaration()));
+        return Stream.concat(attributes, elements().map(SchemaMember::of));
+    }
+
     List<String> undescribedAttributes() {
         return stream(definition.getAttributeUses(), XSAttributeUse.class)
                 .map(XSAttributeUse::getAttrDeclaration)

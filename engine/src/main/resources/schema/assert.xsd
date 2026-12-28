@@ -22,6 +22,7 @@
                     </equal>
                 </assert>
             ]]></x:appinfo>
+            <x:appinfo source="testlum:check"/>
         </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
@@ -39,6 +40,7 @@
                 Passes when all content values are the same text. Spaces and letter case matter, "5" and "5.0" are different.
                 Patterns such as p(any) do not work here.
             </x:documentation>
+            <x:appinfo source="testlum:check"/>
         </x:annotation>
         <x:complexContent>
             <x:extension base="tns:assertEquality" />
@@ -48,6 +50,7 @@
     <x:complexType name="assertNotEqual">
         <x:annotation>
             <x:documentation>Fails only when all content values are the same text, so give exactly two of them.</x:documentation>
+            <x:appinfo source="testlum:check"/>
         </x:annotation>
         <x:complexContent>
             <x:extension base="tns:assertEquality" />
@@ -61,6 +64,7 @@
                     <x:element name="content" type="tns:nonEmptyString">
                         <x:annotation>
                             <x:documentation>Value to compare, usually a variable: {{name}}. At least two values are needed.</x:documentation>
+                            <x:appinfo source="testlum:check"/>
                         </x:annotation>
                     </x:element>
                 </x:choice>
@@ -83,6 +87,7 @@
                     </attribute>
                 </assert>
             ]]></x:appinfo>
+            <x:appinfo source="testlum:check"/>
         </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
@@ -115,6 +120,7 @@
                     </equal>
                 </assert>
             ]]></x:appinfo>
+            <x:appinfo source="testlum:check"/>
         </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
@@ -135,6 +141,7 @@
                 In a browser the check fails when the value is empty, even with negative.
                 In native a different value does not fail the scenario, see assert in native.
             </x:documentation>
+            <x:appinfo source="testlum:check"/>
         </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
@@ -146,6 +153,7 @@
                                 alias: "Order p(digit)", "p(notEmpty)".
                                 A value that is only a number must be written as it is: p(...) does not match it.
                             </x:documentation>
+                            <x:appinfo source="testlum:check"/>
                         </x:annotation>
                     </x:element>
                 </x:sequence>
@@ -155,11 +163,13 @@
                             Name of the attribute, such as class or href. For the text of an element use innerText in a browser and
                             text in a native Android app.
                         </x:documentation>
+                        <x:appinfo source="testlum:check"/>
                     </x:annotation>
                 </x:attribute>
                 <x:attribute name="negative" type="x:boolean" default="false">
                     <x:annotation>
                         <x:documentation>Passes when the value is different. Works only in a browser: in a native app it is ignored.</x:documentation>
+                        <x:appinfo source="testlum:check"/>
                     </x:annotation>
                 </x:attribute>
                 <x:attribute name="locator" type="tns:nonEmptyString" use="required">
@@ -185,6 +195,7 @@
     <x:complexType name="assertTitle">
         <x:annotation>
             <x:documentation>Checks the title of the current browser tab. It does not wait: after a navigation first check an element of the new page.</x:documentation>
+            <x:appinfo source="testlum:check"/>
         </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
@@ -196,12 +207,14 @@
                                 alias: "Order p(digit)", "p(notEmpty)".
                                 A value that is only a number must be written as it is: p(...) does not match it.
                             </x:documentation>
+                            <x:appinfo source="testlum:check"/>
                         </x:annotation>
                     </x:element>
                 </x:sequence>
                 <x:attribute name="negative" type="x:boolean" default="false">
                     <x:annotation>
                         <x:documentation>Passes when the title is different.</x:documentation>
+                        <x:appinfo source="testlum:check"/>
                     </x:annotation>
                 </x:attribute>
             </x:extension>
@@ -214,6 +227,7 @@
                 Checks the text of the open browser alert. It does not wait for the alert, and without one it fails, even with negative.
                 The alert stays open: close it with the alert command.
             </x:documentation>
+            <x:appinfo source="testlum:check"/>
         </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
@@ -225,12 +239,14 @@
                                 alias: "Order p(digit)", "p(notEmpty)".
                                 A value that is only a number must be written as it is: p(...) does not match it.
                             </x:documentation>
+                            <x:appinfo source="testlum:check"/>
                         </x:annotation>
                     </x:element>
                 </x:sequence>
                 <x:attribute name="negative" type="x:boolean" default="false">
                     <x:annotation>
                         <x:documentation>Passes when the text is different.</x:documentation>
+                        <x:appinfo source="testlum:check"/>
                     </x:annotation>
                 </x:attribute>
             </x:extension>
@@ -240,12 +256,14 @@
     <x:complexType name="assertChecked">
         <x:annotation>
             <x:documentation>Checks that a checkbox, a radio button or an option is selected. It waits until the element is visible.</x:documentation>
+            <x:appinfo source="testlum:check"/>
         </x:annotation>
         <x:complexContent>
             <x:extension base="tns:commandWithLocator">
                 <x:attribute name="negative" type="x:boolean" default="false">
                     <x:annotation>
                         <x:documentation>Passes when the element is not selected.</x:documentation>
+                        <x:appinfo source="testlum:check"/>
                     </x:annotation>
                 </x:attribute>
             </x:extension>
@@ -255,6 +273,7 @@
     <x:complexType name="assertPresent">
         <x:annotation>
             <x:documentation>Checks that the element is in the page, even if it is not visible. It waits for the element.</x:documentation>
+            <x:appinfo source="testlum:check"/>
         </x:annotation>
         <x:complexContent>
             <x:extension base="tns:commandWithLocator">
@@ -264,6 +283,7 @@
                             Passes when the element is not in the page. It does not wait for the element to disappear: it fails at once
                             if the element is there, otherwise it waits the whole element timeout before it passes.
                         </x:documentation>
+                        <x:appinfo source="testlum:check"/>
                     </x:annotation>
                 </x:attribute>
             </x:extension>

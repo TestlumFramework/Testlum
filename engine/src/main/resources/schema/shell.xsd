@@ -21,6 +21,7 @@
                     <shellFile>generate_report.sh 2026</shellFile>
                 </shell>
             ]]></x:appinfo>
+            <x:appinfo source="testlum:check"/>
         </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
@@ -42,6 +43,7 @@
                 <x:attribute name="file" type="tns:expectedPattern">
                     <x:annotation>
                         <x:documentation>File with the expected exit code: {"expectedCode": 0}. The same one is used for every command and script inside.</x:documentation>
+                        <x:appinfo source="testlum:check"/>
                     </x:annotation>
                 </x:attribute>
             </x:extension>

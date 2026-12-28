@@ -97,16 +97,19 @@
         It reads once: if the messages come one by one, a single receive can get only a part of them.
         The value of a message must be JSON, plain text fails the command.
       </x:documentation>
+      <x:appinfo source="testlum:check"/>
     </x:annotation>
     <x:choice>
       <x:element name="value" type="tns:nonEmptyString">
         <x:annotation>
           <x:documentation>Expected array as text: [{"key": null, "value": {"id": 1}, "correlationId": null, "headers": null}]. "p(any)" does not match null.</x:documentation>
+          <x:appinfo source="testlum:check"/>
         </x:annotation>
       </x:element>
       <x:element name="file" type="tns:expectedPattern">
         <x:annotation>
           <x:documentation>File with the expected array: "expected_1.json". It is looked for in the scenario folder, then in its parent folders. Variables like {{id}} work in it.</x:documentation>
+          <x:appinfo source="testlum:check"/>
         </x:annotation>
       </x:element>
     </x:choice>

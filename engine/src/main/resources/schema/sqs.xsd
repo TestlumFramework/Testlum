@@ -89,16 +89,19 @@
         A standard queue does not promise the order, and can give fewer messages than it has: it is safer to read one by one.
         Two or more spaces or line breaks in a row are removed from the received text, also inside values: "a  b" becomes "ab".
       </x:documentation>
+      <x:appinfo source="testlum:check"/>
     </x:annotation>
     <x:choice>
       <x:element name="value" type="tns:nonEmptyString">
         <x:annotation>
           <x:documentation>Expected array as text: [{"id": 1}]. If the message is itself an array, it is [[{"id": 1}]].</x:documentation>
+          <x:appinfo source="testlum:check"/>
         </x:annotation>
       </x:element>
       <x:element name="file" type="tns:expectedPattern">
         <x:annotation>
           <x:documentation>File with the expected array: "expected_1.json". It is looked for in the scenario folder, then in its parent folders. Variables like {{id}} work in it.</x:documentation>
+          <x:appinfo source="testlum:check"/>
         </x:annotation>
       </x:element>
     </x:choice>

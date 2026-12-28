@@ -21,6 +21,7 @@
                     <query>SELECT * FROM users WHERE id = '4'</query>
                 </dynamo>
             ]]></x:appinfo>
+            <x:appinfo source="testlum:check"/>
         </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractCommand">
@@ -37,6 +38,7 @@
                 <x:attribute name="file" type="tns:expectedPattern" use="required">
                     <x:annotation>
                         <x:documentation>JSON file with the expected result, next to the scenario. Variables like {{id}} work in it.</x:documentation>
+                        <x:appinfo source="testlum:check"/>
                     </x:annotation>
                 </x:attribute>
                 <x:attribute name="alias" type="tns:aliasPattern" default="DEFAULT">

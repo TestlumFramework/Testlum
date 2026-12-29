@@ -26,6 +26,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public class WebMockRegistry {
 
     private static final String BIDI_CAPABILITY = "webSocketUrl";
+    /**
+     * Safari is not supported, because it can't intercept requests over BiDi
+     */
     private static final List<Browser> SUPPORTED_BROWSERS = List.of(Browser.CHROME, Browser.EDGE, Browser.FIREFOX);
     /**
      * Older Firefox versions crash on a mocked cross-origin request

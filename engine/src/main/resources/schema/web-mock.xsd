@@ -9,6 +9,11 @@
     <x:include schemaLocation="mock.xsd"/>
 
     <x:complexType name="webMock">
+        <x:annotation>
+            <x:documentation>
+                Works in Chrome, Edge and Firefox 144 or newer. Web mocks are not supported in Safari.
+            </x:documentation>
+        </x:annotation>
         <x:complexContent>
             <x:extension base="tns:abstractUiCommand">
                 <x:sequence>

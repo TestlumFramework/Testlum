@@ -47,6 +47,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -80,6 +81,12 @@ abstract class AbstractWebMockBrowserTest {
                     }
                     results.push(text);
                     document.getElementById('result').textContent = text;
+                }
+                function sendWithXhr(url) {
+                    const xhr = new XMLHttpRequest();
+                    xhr.open('POST', url);
+                    xhr.onload = () => results.push(xhr.status + ' ' + xhr.responseText);
+                    xhr.send();
                 }
                 if (location.pathname === '/onload') send('/api/payments', {method: 'POST'});
             </script>
@@ -130,6 +137,15 @@ abstract class AbstractWebMockBrowserTest {
 
         assertEquals(List.of("503 {\"error\": \"Сервіс недоступний\"}"), results(1));
         assertEquals(0, apiCalls.get());
+    }
+
+    @Test
+    void xmlHttpRequestIsMocked() {
+        mockRequest("PAYMENTS", null, 503, "mock");
+
+        ((JavascriptExecutor) driver).executeScript("sendWithXhr('/api/payments'); sendWithXhr('/api/other')");
+
+        assertEquals(Set.of("503 mock", "200 real"), Set.copyOf(results(2)));
     }
 
     @Test

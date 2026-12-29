@@ -32,6 +32,12 @@ class ProjectConfigSnapshotMapperTest {
         return report;
     }
 
+    private static TestRailReport testRailReport(final boolean enabled) {
+        TestRailReport testRail = new TestRailReport();
+        testRail.setEnabled(enabled);
+        return testRail;
+    }
+
     private static Vault vault() {
         Vault vault = new Vault();
         vault.setHost("vault.local");
@@ -98,6 +104,25 @@ class ProjectConfigSnapshotMapperTest {
         assertEquals("demo", snapshot.getProjectName());
         assertTrue(snapshot.getGlobalConfig().getReport().isOnlyFailedScenarios());
         assertEquals("s.token", snapshot.getGlobalConfig().getVault().getToken());
+    }
+
+    @Test
+    void mapsEnabledTestRailAsOn() {
+        config.getReport().setTestRail(testRailReport(true));
+
+        assertTrue(mapper.map().getGlobalConfig().getReport().isTestRailEnabled());
+    }
+
+    @Test
+    void mapsDisabledTestRailAsOff() {
+        config.getReport().setTestRail(testRailReport(false));
+
+        assertFalse(mapper.map().getGlobalConfig().getReport().isTestRailEnabled());
+    }
+
+    @Test
+    void mapsMissingTestRailAsOff() {
+        assertFalse(mapper.map().getGlobalConfig().getReport().isTestRailEnabled());
     }
 
     @Test

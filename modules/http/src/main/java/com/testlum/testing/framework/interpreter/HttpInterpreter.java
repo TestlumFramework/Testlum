@@ -90,12 +90,13 @@ public class HttpInterpreter extends AbstractInterpreter<Http> {
                               final HttpValidator httpValidator,
                               final CommandResult result) {
         String body = getContentIfFile(expected.getFile());
+        result.setActual(stringPrettifier.asJsonResult(actualBody));
         if (StringUtils.isNotBlank(body)) {
-            result.setActual(stringPrettifier.asJsonResult(actualBody));
             result.setExpected(stringPrettifier.asJsonResult(body));
             addComparisonSources(result, expected.getFile());
             httpValidator.validateBody(body, actualBody, Mode.STRICT.equals(expected.getMode()));
         } else {
+            addComparisonSources(result, null);
             logBodyValidationSkipped();
         }
     }

@@ -88,24 +88,29 @@ public class ElasticsearchInterpreter extends AbstractInterpreter<Elasticsearch>
                                     final HttpValidator httpValidator,
                                     final CommandResult result) {
         String expectedBody = getContentIfFile(expectedResponse.getFile());
+        String actualBody = readBody(actual);
+        result.setActual(stringPrettifier.asJsonResult(actualBody));
         if (StringUtils.isNotBlank(expectedBody)) {
-            try {
-                compareBody(expectedResponse, actual, httpValidator, result, expectedBody);
-            } catch (IOException e) {
-                throw new DefaultFrameworkException(e);
-            }
+            compareBody(expectedResponse, actualBody, httpValidator, result, expectedBody);
+        } else {
+            addComparisonSources(result, null);
+        }
+    }
+
+    private String readBody(final Response actual) {
+        try {
+            return Objects.nonNull(actual.getEntity()) ? EntityUtils.toString(actual.getEntity()) : null;
+        } catch (IOException e) {
+            throw new DefaultFrameworkException(e);
         }
     }
 
     private void compareBody(final ElasticSearchResponse expectedResponse,
-                             final Response actual,
+                             final String actualBody,
                              final HttpValidator httpValidator,
                              final CommandResult result,
-                             final String expectedBody) throws IOException {
-        String actualBody = Objects.nonNull(actual.getEntity())
-                ? EntityUtils.toString(actual.getEntity()) : null;
+                             final String expectedBody) {
         setContextBody(getContextBodyKey(expectedResponse.getFile()), actualBody);
-        result.setActual(stringPrettifier.asJsonResult(actualBody));
         result.setExpected(stringPrettifier.asJsonResult(expectedBody));
         addComparisonSources(result, expectedResponse.getFile());
         httpValidator.validateBody(expectedBody, actualBody);

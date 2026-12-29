@@ -93,6 +93,7 @@ public class ProjectConfigSnapshotMapper {
                 .projectName(report.getProjectName())
                 .onlyFailedScenarios(report.isOnlyFailedScenarios())
                 .htmlReportEnabled(report.getHtmlReport() != null && report.getHtmlReport().isEnabled())
+                .testRailEnabled(report.getTestRail() != null && report.getTestRail().isEnabled())
                 .build();
     }
 

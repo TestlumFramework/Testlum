@@ -18,6 +18,7 @@ import jakarta.xml.bind.annotation.XmlType;
  *     &lt;restriction base="{http://www.w3.org/2001/XMLSchema}anyType"&gt;
  *       &lt;all&gt;
  *         &lt;element name="http" type="{http://www.testlum.com/testing/model/global-config}httpRoutes" minOccurs="0"/&gt;
+ *         &lt;element name="web" type="{http://www.testlum.com/testing/model/global-config}webRoutes" minOccurs="0"/&gt;
  *       &lt;/all&gt;
  *     &lt;/restriction&gt;
  *   &lt;/complexContent&gt;
@@ -33,6 +34,7 @@ import jakarta.xml.bind.annotation.XmlType;
 public class Routes {
 
     protected HttpRoutes http;
+    protected WebRoutes web;
 
     /**
      * Gets the value of the http property.
@@ -56,6 +58,30 @@ public class Routes {
      */
     public void setHttp(HttpRoutes value) {
         this.http = value;
+    }
+
+    /**
+     * Gets the value of the web property.
+     * 
+     * @return
+     *     possible object is
+     *     {@link WebRoutes }
+     *     
+     */
+    public WebRoutes getWeb() {
+        return web;
+    }
+
+    /**
+     * Sets the value of the web property.
+     * 
+     * @param value
+     *     allowed object is
+     *     {@link WebRoutes }
+     *     
+     */
+    public void setWeb(WebRoutes value) {
+        this.web = value;
     }
 
 }

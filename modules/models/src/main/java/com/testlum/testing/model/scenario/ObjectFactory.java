@@ -1493,4 +1493,12 @@ public class ObjectFactory {
         return new MockHeader();
     }
 
+    /**
+     * Create an instance of {@link WebMock }
+     *
+     */
+    public WebMock createWebMock() {
+        return new WebMock();
+    }
+
 }

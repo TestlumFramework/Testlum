@@ -11,9 +11,11 @@ import com.testlum.testing.framework.util.DatasetValidator;
 import com.testlum.testing.framework.util.IntegrationsUtil;
 import com.testlum.testing.framework.util.MobileUtil;
 import com.testlum.testing.framework.variations.GlobalVariationsProvider;
+import com.testlum.testing.framework.webmock.WebRoutesForTest;
 import com.testlum.testing.framework.xml.XMLValidator;
 import com.testlum.testing.model.global_config.Api;
 import com.testlum.testing.model.global_config.Apis;
+import com.testlum.testing.model.global_config.Chrome;
 import com.testlum.testing.model.global_config.ClickhouseIntegration;
 import com.testlum.testing.model.global_config.GlobalTestConfiguration;
 import com.testlum.testing.model.global_config.HttpServer;
@@ -341,6 +343,82 @@ class ScenarioValidatorTest {
             route.setEnabled(enabled);
             route.setPath("/hooks/" + alias.toLowerCase());
             return route;
+        }
+    }
+
+    @Nested
+    class WebMockValidation {
+
+        @BeforeEach
+        void enableChrome() {
+            com.testlum.testing.model.global_config.Web web = new com.testlum.testing.model.global_config.Web();
+            web.setEnabled(true);
+            lenient().when(uiConfig.getWeb()).thenReturn(web);
+            lenient().when(browserUtil.filterDefaultEnabledBrowsers()).thenReturn(List.of(new Chrome()));
+            routes.setWeb(WebRoutesForTest.routes(
+                    WebRoutesForTest.webRoute("PAYMENTS", HttpMethod.POST, "/api/payments"),
+                    WebRoutesForTest.webRoute("ORDER", null, "/api/orders/{id}")).getWeb());
+        }
+
+        @Test
+        void webMocksOfEnabledWebRoutesAreValidWithoutTheHttpServer() {
+            assertDoesNotThrow(() -> validate(webMock("PAYMENTS", null), webMock("ORDER", "{{orderId}}")));
+        }
+
+        @Test
+        void unknownRouteIsRejected() {
+            assertRejected(webMock("REFUNDS", null), "Cannot find enabled <web> route with alias <REFUNDS>");
+        }
+
+        @Test
+        void disabledRouteIsRejected() {
+            routes.getWeb().getRoute().get(0).setEnabled(false);
+
+            assertRejected(webMock("PAYMENTS", null), "Cannot find enabled <web> route with alias <PAYMENTS>");
+        }
+
+        @Test
+        void matchValueIsNeededOnlyForAPathWithVariable() {
+            assertRejected(webMock("ORDER", null), "needs matchValue");
+            assertRejected(webMock("PAYMENTS", "42"), "can't use matchValue '42'");
+        }
+
+        @Test
+        void responseWithBodyAndFileIsRejected() {
+            WebMock webMock = webMock("PAYMENTS", null);
+            webMock.getResponse().setBody("{}");
+            webMock.getResponse().setFile("error.json");
+
+            assertRejected(webMock, "both file 'error.json' and an inline <body>");
+        }
+
+        @Test
+        void responseFileMustExist() {
+            when(fileSearcher.searchFileFromDir(any(File.class), eq("missing.json")))
+                    .thenThrow(new DefaultFrameworkException("missing.json is not found"));
+            WebMock webMock = webMock("PAYMENTS", null);
+            webMock.getResponse().setFile("missing.json");
+
+            assertRejected(webMock, "missing.json is not found");
+        }
+
+        private void assertRejected(final WebMock webMock, final String message) {
+            DefaultFrameworkException e = assertThrows(DefaultFrameworkException.class, () -> validate(webMock));
+            assertTrue(e.getMessage().contains(message), e.getMessage());
+        }
+
+        private void validate(final WebMock... webMocks) {
+            com.testlum.testing.model.scenario.Web web = new com.testlum.testing.model.scenario.Web();
+            web.getClickOrInputOrAssert().addAll(List.of(webMocks));
+            validator.validate(createScenario(true, web), xmlFile());
+        }
+
+        private WebMock webMock(final String alias, final String matchValue) {
+            WebMock webMock = new WebMock();
+            webMock.setAlias(alias);
+            webMock.setMatchValue(matchValue);
+            webMock.setResponse(new MockResponse());
+            return webMock;
         }
     }
 

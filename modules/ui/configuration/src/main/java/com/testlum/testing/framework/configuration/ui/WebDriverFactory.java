@@ -3,6 +3,7 @@ package com.testlum.testing.framework.configuration.ui;
 import com.testlum.testing.connection.ConnectionTemplate;
 import com.testlum.testing.connection.ConnectionTemplateImpl;
 import com.testlum.testing.connection.IntegrationHealthCheck;
+import com.testlum.testing.framework.EnvToRoutesMap;
 import com.testlum.testing.framework.EnvironmentLoader;
 import com.testlum.testing.framework.UIConfiguration;
 import com.testlum.testing.framework.constant.ExceptionMessage;
@@ -36,6 +37,7 @@ import java.net.URL;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -49,12 +51,14 @@ import java.util.function.Predicate;
 public class WebDriverFactory {
 
     private static final String DEFAULT_DOCKER_SCREEN_COLORS_DEPTH = "x24";
+    private static final String BIDI_CAPABILITY = "webSocketUrl";
     private static final int MAX_TIMEOUT_SECONDS = 60;
 
     private final SeleniumDriverUtil seleniumDriverUtil;
     private final EnvironmentLoader environmentLoader;
     private final BrowserUtil browserUtil;
     private final UIConfiguration uiConfigs;
+    private final EnvToRoutesMap envToRoutes;
     private final DriverFailureDiagnostic driverFailureDiagnostic;
     private final DriverFailureContextProvider failureContextProvider;
 
@@ -159,6 +163,22 @@ public class WebDriverFactory {
                 .oneOf(browserOptions).config(config).build();
     }
 
+    private MutableCapabilities prepareForWebMocks(final MutableCapabilities browserOptions) {
+        if (hasEnabledWebRoutes()) {
+            browserOptions.setCapability(BIDI_CAPABILITY, true);
+        }
+        return browserOptions;
+    }
+
+    private boolean hasEnabledWebRoutes() {
+        return Optional.ofNullable(envToRoutes.get(EnvManager.currentEnv()))
+                .map(Routes::getWeb)
+                .map(WebRoutes::getRoute)
+                .orElseGet(List::of)
+                .stream()
+                .anyMatch(Route::isEnabled);
+    }
+
     private URL toURL(final String url) {
         return seleniumDriverUtil.toURL(url);
     }
@@ -217,7 +237,7 @@ public class WebDriverFactory {
         }
 
         private WebDriver init(final Chrome browser) {
-            return getWebDriver(browser, getChromeOptions(browser), new ChromeDriverManager());
+            return getWebDriver(browser, prepareForWebMocks(getChromeOptions(browser)), new ChromeDriverManager());
         }
 
         private ChromeOptions getChromeOptions(final Chrome browser) {
@@ -260,7 +280,7 @@ public class WebDriverFactory {
         }
 
         private WebDriver init(final Firefox browser) {
-            return getWebDriver(browser, getFirefoxOptions(browser), new FirefoxDriverManager());
+            return getWebDriver(browser, prepareForWebMocks(getFirefoxOptions(browser)), new FirefoxDriverManager());
         }
 
         private FirefoxOptions getFirefoxOptions(final Firefox browser) {
@@ -297,7 +317,7 @@ public class WebDriverFactory {
         }
 
         private WebDriver init(final Edge browser) {
-            return getWebDriver(browser, getEdgeOptions(browser), new EdgeDriverManager());
+            return getWebDriver(browser, prepareForWebMocks(getEdgeOptions(browser)), new EdgeDriverManager());
         }
 
         private EdgeOptions getEdgeOptions(final Edge browser) {

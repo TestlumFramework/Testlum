@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<x:schema xmlns:x="http://www.w3.org/2001/XMLSchema"
+          targetNamespace="http://www.testlum.com/testing/model/global-config"
+          xmlns:tns="http://www.testlum.com/testing/model/global-config"
+          elementFormDefault="qualified"
+          xmlns:jaxb="https://jakarta.ee/xml/ns/jaxb" jaxb:version="3.0">
+
+    <x:include schemaLocation="shared-config.xsd"/>
+    <x:include schemaLocation="http-routes.xsd"/>
+
+    <x:complexType name="webRoutes">
+        <x:annotation>
+            <x:documentation>
+                Requests that pages of your application send from the browser.
+            </x:documentation>
+        </x:annotation>
+        <x:sequence>
+            <x:element name="route" type="tns:webRoute" maxOccurs="unbounded"/>
+        </x:sequence>
+    </x:complexType>
+
+    <x:complexType name="webRoute">
+        <x:complexContent>
+            <x:extension base="tns:route">
+                <x:attribute name="method" type="tns:webRouteMethod">
+                    <x:annotation>
+                        <x:documentation>
+                            Without a method, requests with any method go to the route.
+                        </x:documentation>
+                    </x:annotation>
+                </x:attribute>
+                <x:attribute name="path" type="tns:webRoutePath" use="required">
+                    <x:annotation>
+                        <x:documentation>
+                            Path of the request, on any host and with any query string:
+                            /api/payments - this path only;
+                            /api/orders/{id} - a path with one variable.
+                            Wildcards and query strings are not supported.
+                        </x:documentation>
+                    </x:annotation>
+                </x:attribute>
+            </x:extension>
+        </x:complexContent>
+    </x:complexType>
+
+    <x:simpleType name="webRouteMethod">
+        <x:restriction base="tns:httpMethod">
+            <x:enumeration value="GET"/>
+            <x:enumeration value="POST"/>
+            <x:enumeration value="PUT"/>
+            <x:enumeration value="PATCH"/>
+            <x:enumeration value="DELETE"/>
+        </x:restriction>
+    </x:simpleType>
+
+    <x:simpleType name="webRoutePath">
+        <x:restriction base="x:string">
+            <x:pattern value="/[^?#*(){}\\\s]*(\{[a-zA-Z_][a-zA-Z_\d]*\}[^?#*(){}\\\s]*)?"/>
+            <x:pattern value=".*\$\{[^{}\s]+\}.*"/>
+        </x:restriction>
+    </x:simpleType>
+
+</x:schema>

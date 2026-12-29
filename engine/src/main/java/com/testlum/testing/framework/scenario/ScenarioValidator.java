@@ -13,6 +13,7 @@ import com.testlum.testing.framework.util.DatasetValidator;
 import com.testlum.testing.framework.util.IntegrationsUtil;
 import com.testlum.testing.framework.util.MobileUtil;
 import com.testlum.testing.framework.variations.GlobalVariationsProvider;
+import com.testlum.testing.framework.webmock.WebRoutePath;
 import com.testlum.testing.framework.xml.XMLValidator;
 import com.testlum.testing.model.global_config.Api;
 import com.testlum.testing.model.global_config.Apis;
@@ -45,6 +46,8 @@ import com.testlum.testing.model.global_config.SmtpIntegration;
 import com.testlum.testing.model.global_config.SqsIntegration;
 import com.testlum.testing.model.global_config.TwilioIntegration;
 import com.testlum.testing.model.global_config.UiConfig;
+import com.testlum.testing.model.global_config.WebRoute;
+import com.testlum.testing.model.global_config.WebRoutes;
 import com.testlum.testing.model.global_config.Websockets;
 import com.testlum.testing.model.scenario.*;
 import jakarta.annotation.PostConstruct;
@@ -147,7 +150,24 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
 
     private void validateMock(final File f, final Mock mock) {
         validateMockRequest(mock, validateHttpRoute("mock", mock.getAlias()));
-        MockResponse response = mock.getResponse();
+        validateMockResponse(f, mock.getResponse());
+    }
+
+    private void validateWebMock(final File f, final WebMock webMock) {
+        WebRoute route = Optional.ofNullable(routes)
+                .map(Routes::getWeb)
+                .map(WebRoutes::getRoute)
+                .orElseGet(List::of)
+                .stream()
+                .filter(webRoute -> webRoute.isEnabled() && webRoute.getAlias().equals(webMock.getAlias()))
+                .findFirst()
+                .orElseThrow(() -> new DefaultFrameworkException(
+                        ExceptionMessage.WEB_ROUTE_NOT_FOUND, webMock.getAlias()));
+        WebRoutePath.checkMatchValue(route, webMock.getMatchValue());
+        validateMockResponse(f, webMock.getResponse());
+    }
+
+    private void validateMockResponse(final File f, final MockResponse response) {
         if (StringUtils.isNotBlank(response.getFile()) && Objects.nonNull(response.getBody())) {
             throw new DefaultFrameworkException(ExceptionMessage.MOCK_BODY_AND_FILE, response.getFile());
         }
@@ -348,6 +368,7 @@ public class ScenarioValidator implements XMLValidator<Scenario> {
         registerUiVarValidators(map);
         registerUiRepeatValidators(map);
         registerUiFileValidators(map);
+        map.put(o -> o instanceof WebMock, (xmlFile, command) -> validateWebMock(xmlFile, (WebMock) command));
         return Collections.unmodifiableMap(map);
     }
 

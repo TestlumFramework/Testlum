@@ -37,6 +37,7 @@ import java.util.List;
  *         &lt;element name="condition" type="{http://www.testlum.com/testing/model/scenario}uiCondition"/&gt;
  *         &lt;element name="repeat" type="{http://www.testlum.com/testing/model/scenario}webRepeat"/&gt;
  *         &lt;element name="ai" type="{http://www.testlum.com/testing/model/scenario}uiAi"/&gt;
+ *         &lt;element name="webMock" type="{http://www.testlum.com/testing/model/scenario}webMock"/&gt;
  *       &lt;/choice&gt;
  *       &lt;attribute name="times" type="{http://www.testlum.com/testing/model/scenario}positiveIntegerMin1" /&gt;
  *       &lt;attribute name="variations" type="{http://www.testlum.com/testing/model/scenario}csv" /&gt;
@@ -75,7 +76,8 @@ public class WebRepeat
         @XmlElement(name = "var", type = WebVar.class),
         @XmlElement(name = "condition", type = UiCondition.class),
         @XmlElement(name = "repeat", type = WebRepeat.class),
-        @XmlElement(name = "ai", type = UiAi.class)
+        @XmlElement(name = "ai", type = UiAi.class),
+        @XmlElement(name = "webMock", type = WebMock.class)
     })
     protected List<AbstractUiCommand> clickOrInputOrAssert;
     @XmlAttribute(name = "times")
@@ -121,6 +123,7 @@ public class WebRepeat
      * {@link UiCondition }
      * {@link WebRepeat }
      * {@link UiAi }
+     * {@link WebMock }
      * 
      * 
      */

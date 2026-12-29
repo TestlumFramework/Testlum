@@ -28,7 +28,8 @@ import jakarta.xml.bind.annotation.XmlType;
 @XmlAccessorType(XmlAccessType.FIELD)
 @XmlType(name = "route")
 @XmlSeeAlso({
-    HttpRoute.class
+    HttpRoute.class,
+    WebRoute.class
 })
 public abstract class Route {
 

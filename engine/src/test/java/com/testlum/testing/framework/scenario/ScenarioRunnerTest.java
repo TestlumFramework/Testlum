@@ -11,6 +11,7 @@ import com.testlum.testing.framework.report.ScenarioResult;
 import com.testlum.testing.framework.util.*;
 import com.testlum.testing.framework.webhook.WebhookBuffer;
 import com.testlum.testing.framework.webhook.mock.HttpMockRegistry;
+import com.testlum.testing.framework.webmock.WebMockRegistry;
 import com.testlum.testing.model.global_config.GlobalTestConfiguration;
 import com.testlum.testing.model.scenario.AbstractCommand;
 import com.testlum.testing.model.scenario.Overview;
@@ -107,6 +108,7 @@ class ScenarioRunnerTest {
         when(ctx.getBean(WebDownloadUtil.class)).thenReturn(webDownloadUtil);
         when(ctx.getBean(WebhookBuffer.class)).thenReturn(new WebhookBuffer(100));
         when(ctx.getBean(HttpMockRegistry.class)).thenReturn(new HttpMockRegistry());
+        when(ctx.getBean(WebMockRegistry.class)).thenReturn(new WebMockRegistry());
 
         when(scanner.getInterpreters()).thenReturn(new CommandToInterpreterClassMap());
         when(config.isStopScenarioOnFailure()).thenReturn(false);

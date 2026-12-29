@@ -853,4 +853,20 @@ public class ObjectFactory {
         return new HttpRoute();
     }
 
+    /**
+     * Create an instance of {@link WebRoutes }
+     *
+     */
+    public WebRoutes createWebRoutes() {
+        return new WebRoutes();
+    }
+
+    /**
+     * Create an instance of {@link WebRoute }
+     *
+     */
+    public WebRoute createWebRoute() {
+        return new WebRoute();
+    }
+
 }

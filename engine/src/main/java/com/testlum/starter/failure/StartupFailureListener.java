@@ -5,11 +5,9 @@ import org.springframework.context.ApplicationListener;
 
 public class StartupFailureListener implements ApplicationListener<ApplicationFailedEvent> {
 
-    private static final String HEADLINE = "Testlum failed to start. Application context was not initialized";
-
     @Override
     public void onApplicationEvent(final ApplicationFailedEvent event) {
-        StartupFailureReporter.report(HEADLINE, event.getException());
+        StartupFailureReporter.report(FailureHeadline.CONTEXT_NOT_INITIALIZED, event.getException());
     }
 
 }

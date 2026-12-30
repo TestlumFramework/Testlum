@@ -1,6 +1,8 @@
 package com.testlum.starter;
 
 import com.testlum.log.Color;
+import com.testlum.starter.failure.FailureHeadline;
+import com.testlum.starter.failure.StacktraceMode;
 import com.testlum.starter.failure.StartupFailureReporter;
 import com.testlum.starter.summary.ExecutionCounts;
 import com.testlum.testing.framework.TestResourceSettings;
@@ -69,7 +71,6 @@ import java.util.function.Supplier;
 public class TESTLUMStarter {
 
     private static final String UNCAUGHT_FAILURE = "Testlum stopped with an unexpected failure";
-    private static final String STARTUP_FAILURE = "Testlum failed to start";
 
     /**
      * Main entry point for Testlum test execution.
@@ -88,12 +89,14 @@ public class TESTLUMStarter {
      *               <li>{@code -c=<file>} or {@code --config=<file>} - configuration file (required)</li>
      *               <li>{@code -p=<path>} or {@code --path=<path>} - test resources path (required)</li>
      *               <li>{@code -s=<path>} or {@code --scenario=<path>} - specific scenarios path (optional)</li>
+     *               <li>{@code --stacktrace} - print the full stack trace of a reported failure (optional)</li>
      *             </ul>
      * @throws IllegalArgumentException if required arguments (config file or path) are not provided
      */
     public static void main(final String[] args) {
-        Thread.setDefaultUncaughtExceptionHandler(
-                (thread, throwable) -> StartupFailureReporter.report(UNCAUGHT_FAILURE, throwable));
+        StartupFailureReporter.showStacktraces(Args.has(args, Args.Param.STACKTRACE));
+        Thread.setDefaultUncaughtExceptionHandler((thread, throwable) ->
+                StartupFailureReporter.report(UNCAUGHT_FAILURE, throwable, StacktraceMode.ALWAYS));
 
         Optional<String> configFileName = Args.read(args, Args.Param.CONFIG_FILE);
         Optional<String> pathToTestResources = Args.read(args, Args.Param.PATH_TO_TEST_RESOURCES);
@@ -119,7 +122,7 @@ public class TESTLUMStarter {
                     .run(args);
         } catch (Exception e) {
             if (!StartupFailureReporter.wasReported(e)) {
-                StartupFailureReporter.report(STARTUP_FAILURE, e);
+                StartupFailureReporter.report(FailureHeadline.STARTUP, e);
             }
             System.exit(ExitCode.INVALID_CONFIGURATION.getExitCode());
         }

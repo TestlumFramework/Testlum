@@ -16,13 +16,18 @@ public class Args {
     public enum Param {
         CONFIG_FILE("^(?:-c|--config)=(.*)$"),
         PATH_TO_TEST_RESOURCES("^(?:-p|--path)=(.*)$"),
-        PATH_TO_SPECIFIC_SCENARIOS("^(?:-s|--scenarios)=(.*)$");
+        PATH_TO_SPECIFIC_SCENARIOS("^(?:-s|--scenarios)=(.*)$"),
+        STACKTRACE("^(--stacktrace)$");
 
         private final String regexp;
     }
 
     public Optional<String> read(final String[] args, final Param param) {
         return tryFindByRegexp(args, param.regexp);
+    }
+
+    public boolean has(final String[] args, final Param param) {
+        return read(args, param).isPresent();
     }
 
     private static Optional<String> tryFindByRegexp(final String[] args, final String regexp) {

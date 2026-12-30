@@ -3,6 +3,7 @@ package com.testlum.starter.summary;
 import com.testlum.log.Color;
 import com.testlum.log.table.DynamicTableBuilder;
 import com.testlum.log.table.TableBuilder;
+import com.testlum.starter.failure.FailureHeadline;
 import com.testlum.starter.failure.StartupFailureReporter;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.platform.launcher.listeners.TestExecutionSummary;
@@ -43,7 +44,7 @@ public class TestExecutionPostProcessor {
             if (StartupFailureReporter.wasReported(failure.getException())) {
                 continue;
             }
-            StartupFailureReporter.report(failure.getTestIdentifier().getDisplayName(), failure.getException());
+            StartupFailureReporter.report(FailureHeadline.of(failure), failure.getException());
         }
     }
 

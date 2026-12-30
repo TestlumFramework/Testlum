@@ -84,6 +84,28 @@ class ArgsTest {
     }
 
     @Nested
+    class Stacktrace {
+
+        @Test
+        void isRequestedByTheSwitch() {
+            String[] args = {"-c=config.xml", "--stacktrace"};
+            assertTrue(Args.has(args, Args.Param.STACKTRACE));
+        }
+
+        @Test
+        void isNotRequestedByDefault() {
+            String[] args = {"-c=config.xml", "-s=stacktrace"};
+            assertFalse(Args.has(args, Args.Param.STACKTRACE));
+        }
+
+        @Test
+        void isNotRequestedByASwitchWithAValue() {
+            String[] args = {"--stacktrace=true"};
+            assertFalse(Args.has(args, Args.Param.STACKTRACE));
+        }
+    }
+
+    @Nested
     class MultipleArgs {
 
         @Test
@@ -123,8 +145,8 @@ class ArgsTest {
         }
 
         @Test
-        void hasThreeValues() {
-            assertEquals(3, Args.Param.values().length);
+        void hasFourValues() {
+            assertEquals(4, Args.Param.values().length);
         }
     }
 }

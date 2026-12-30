@@ -31,8 +31,18 @@ public class ExceptionMessage {
             "No enabled environments found in configuration file";
     public static final String DUPLICATE_ENVIRONMENT_FOLDER =
             "Duplicate environment folder found in configuration file";
-    public static final String REPORT_SERVER_UNREACHABLE =
-            LogFormat.withRed("Testlum report server is enabled, but its RabbitMQ broker is unreachable: %s");
+    public static final String REPORT_SERVER_UNREACHABLE = LogFormat.withRed(
+            "Testlum report server is enabled, but its RabbitMQ broker is unreachable: %s. "
+                    + "Results will not be reported");
+    public static final String REPORT_SERVER_INVALID_API_KEY = LogFormat.withRed(
+            "Testlum report server is enabled, but its API key is invalid, read-only or belongs to an inactive user. "
+                    + "Results will not be reported");
+    public static final String REPORT_SERVER_PROJECT_MISMATCH = LogFormat.withRed(
+            "Testlum report server is enabled, but its API key does not belong to project %s. "
+                    + "Results will not be reported");
+    public static final String REPORT_SERVER_URL_UNREACHABLE = LogFormat.withRed(
+            "Testlum report server is enabled, but it is unreachable at %s. "
+                    + "Results will not be reported");
     public static final String STOP_IF_NON_PARSED_SCENARIO =
             LogFormat.withYellow("The execution has been stopped because of the enabled <StopIfInvalidScenario>");
     public static final String VALID_SCENARIOS_NOT_FOUND =

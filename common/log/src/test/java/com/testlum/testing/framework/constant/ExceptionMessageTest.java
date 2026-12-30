@@ -1,5 +1,6 @@
 package com.testlum.testing.framework.constant;
 
+import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -76,6 +77,17 @@ class ExceptionMessageTest {
         @Test
         void reportServerUnreachableContainsPlaceholder() {
             assertTrue(ExceptionMessage.REPORT_SERVER_UNREACHABLE.contains("%s"));
+        }
+
+        @Test
+        void reportServerFailuresNameTheServerAndTheConsequence() {
+            for (String message : List.of(ExceptionMessage.REPORT_SERVER_UNREACHABLE,
+                    ExceptionMessage.REPORT_SERVER_INVALID_API_KEY,
+                    ExceptionMessage.REPORT_SERVER_PROJECT_MISMATCH,
+                    ExceptionMessage.REPORT_SERVER_URL_UNREACHABLE)) {
+                assertTrue(message.contains("Testlum report server is enabled, but"));
+                assertTrue(message.contains("Results will not be reported"));
+            }
         }
     }
 

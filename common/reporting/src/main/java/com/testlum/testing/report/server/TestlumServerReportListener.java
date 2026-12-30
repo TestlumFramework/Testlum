@@ -14,8 +14,6 @@ import com.testlum.testing.report.GlobalScenarioStatCollector;
 import com.testlum.testing.report.ReportListener;
 import com.testlum.testing.report.ScenarioResult;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.annotation.Lazy;
-import org.springframework.stereotype.Component;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
@@ -25,8 +23,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 @Slf4j
-@Lazy
-@Component
 public class TestlumServerReportListener implements ReportListener {
 
     private static final long DRAIN_TIMEOUT_SECONDS = 60;
@@ -48,13 +44,13 @@ public class TestlumServerReportListener implements ReportListener {
     private volatile long startedAt;
 
     public TestlumServerReportListener(final GlobalTestConfiguration globalTestConfiguration,
-                                       final TestlumReportClientFactory clientFactory,
+                                       final TestlumReportClient client,
                                        final ScenarioReportMapper scenarioReportMapper,
                                        final ProjectConfigSnapshotMapper projectConfigSnapshotMapper) {
         this.globalTestConfiguration = globalTestConfiguration;
         this.scenarioReportMapper = scenarioReportMapper;
         this.projectConfigSnapshotMapper = projectConfigSnapshotMapper;
-        this.client = clientFactory.create(globalTestConfiguration.getReport());
+        this.client = client;
     }
 
     @Override

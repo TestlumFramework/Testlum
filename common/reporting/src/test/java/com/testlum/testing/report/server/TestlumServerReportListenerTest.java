@@ -41,8 +41,6 @@ class TestlumServerReportListenerTest {
     private final Report report = new Report();
     private final GlobalScenarioStatCollector collector = new GlobalScenarioStatCollector();
     @Mock
-    private TestlumReportClientFactory clientFactory;
-    @Mock
     private TestlumReportClient client;
     @Mock
     private ReportPublisher publisher;
@@ -63,11 +61,10 @@ class TestlumServerReportListenerTest {
     void setUp() {
         report.setProjectName("demo");
         globalTestConfiguration.setReport(report);
-        when(clientFactory.create(report)).thenReturn(client);
         when(client.openPublisher()).thenReturn(publisher);
         when(publisher.getLaunchId()).thenReturn("launch-1");
         when(projectConfigSnapshotMapper.map()).thenReturn(ProjectConfigSnapshot.builder().build());
-        listener = new TestlumServerReportListener(globalTestConfiguration, clientFactory,
+        listener = new TestlumServerReportListener(globalTestConfiguration, client,
                 new ScenarioReportMapper(), projectConfigSnapshotMapper);
     }
 

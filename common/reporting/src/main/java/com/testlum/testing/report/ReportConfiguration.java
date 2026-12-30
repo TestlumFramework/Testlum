@@ -6,7 +6,7 @@ import com.testlum.testing.model.global_config.Report;
 import com.testlum.testing.model.global_config.TestRailReport;
 import com.testlum.testing.model.global_config.TestlumReportServer;
 import com.testlum.testing.report.extentreports.ExtentHtmlReportListener;
-import com.testlum.testing.report.server.TestlumServerReportListener;
+import com.testlum.testing.report.server.TestlumServerReportListenerFactory;
 import com.testlum.testing.report.testrail.TestRailReportListener;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
@@ -21,7 +21,7 @@ public class ReportConfiguration {
     @Bean
     public ReportingService reportingService(final GlobalTestConfiguration globalTestConfiguration,
                                              final ObjectProvider<ExtentHtmlReportListener> htmlListener,
-                                             final ObjectProvider<TestlumServerReportListener> serverListener,
+                                             final ObjectProvider<TestlumServerReportListenerFactory> serverListener,
                                              final ObjectProvider<TestRailReportListener> testRailListener) {
         Report report = globalTestConfiguration.getReport();
         List<ReportListener> listeners = new ArrayList<>();
@@ -29,7 +29,7 @@ public class ReportConfiguration {
             listeners.add(htmlListener.getObject());
         }
         if (report != null && isEnabled(report.getTestlumReportServer())) {
-            listeners.add(serverListener.getObject());
+            serverListener.getObject().create().ifPresent(listeners::add);
         }
         if (report != null && isEnabled(report.getTestRail())) {
             listeners.add(testRailListener.getObject());

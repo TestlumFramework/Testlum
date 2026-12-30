@@ -1,6 +1,5 @@
 package com.testlum.report;
 
-import com.testlum.testing.framework.exception.DefaultFrameworkException;
 import com.testlum.testing.model.global_config.GlobalTestConfiguration;
 import com.testlum.testing.model.global_config.HtmlReport;
 import com.testlum.testing.model.global_config.Report;
@@ -10,7 +9,8 @@ import com.testlum.testing.report.GlobalScenarioStatCollector;
 import com.testlum.testing.report.ReportConfiguration;
 import com.testlum.testing.report.ReportingService;
 import com.testlum.testing.report.extentreports.ExtentHtmlReportListener;
-import com.testlum.testing.report.server.TestlumServerReportListener;
+import com.testlum.testing.report.ReportListener;
+import com.testlum.testing.report.server.TestlumServerReportListenerFactory;
 import com.testlum.testing.report.testrail.TestRailReportListener;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,7 +18,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.ObjectProvider;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import java.util.Optional;
+
 import static org.mockito.Mockito.*;
 
 /**
@@ -34,13 +35,15 @@ class ReportConfigurationTest {
     @Mock
     private ObjectProvider<ExtentHtmlReportListener> htmlProvider;
     @Mock
-    private ObjectProvider<TestlumServerReportListener> serverProvider;
+    private ObjectProvider<TestlumServerReportListenerFactory> serverProvider;
     @Mock
     private ObjectProvider<TestRailReportListener> testRailProvider;
     @Mock
     private ExtentHtmlReportListener htmlListener;
     @Mock
-    private TestlumServerReportListener serverListener;
+    private TestlumServerReportListenerFactory serverListenerFactory;
+    @Mock
+    private ReportListener serverListener;
     @Mock
     private TestRailReportListener testRailListener;
 
@@ -97,7 +100,8 @@ class ReportConfigurationTest {
     void createsBothListenersWhenBothAreEnabled() {
         when(globalTestConfiguration.getReport()).thenReturn(report(true, server(null)));
         when(htmlProvider.getObject()).thenReturn(htmlListener);
-        when(serverProvider.getObject()).thenReturn(serverListener);
+        when(serverProvider.getObject()).thenReturn(serverListenerFactory);
+        when(serverListenerFactory.create()).thenReturn(Optional.of(serverListener));
 
         reportingService().onRunStart();
 
@@ -143,11 +147,14 @@ class ReportConfigurationTest {
     }
 
     @Test
-    void failsFastWhenServerListenerCannotBeCreated() {
-        when(globalTestConfiguration.getReport()).thenReturn(report(false, server(true)));
-        when(serverProvider.getObject()).thenThrow(new DefaultFrameworkException("broker unreachable"));
+    void runsWithoutServerListenerWhenServerCannotBeReportedTo() {
+        when(globalTestConfiguration.getReport()).thenReturn(report(true, server(true)));
+        when(htmlProvider.getObject()).thenReturn(htmlListener);
+        when(serverProvider.getObject()).thenReturn(serverListenerFactory);
+        when(serverListenerFactory.create()).thenReturn(Optional.empty());
 
-        assertThrows(DefaultFrameworkException.class,
-                () -> reportingService());
+        reportingService().onRunStart();
+
+        verify(htmlListener).onRunStart();
     }
 }
